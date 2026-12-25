@@ -27,6 +27,13 @@ jobs:
             -derivedDataPath build/DerivedData \
             CODE_SIGNING_ALLOWED=NO \
             build
+      - name: Validate app bundle metadata
+        run: |
+          APP="build/DerivedData/Build/Products/Release-iphoneos/PersonalAICore.app"
+          EXECUTABLE=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleExecutable' "$APP/Info.plist")
+          test -n "$EXECUTABLE"
+          test -f "$APP/$EXECUTABLE"
+          /usr/libexec/PlistBuddy -c 'Print :CFBundleIdentifier' "$APP/Info.plist"
       - name: Package unsigned IPA
         run: |
           mkdir -p build/Payload
