@@ -1,10 +1,18 @@
-.DS_Store
-DerivedData/
-build/
-*.xcuserstate
-xcuserdata/
-*.mobileprovision
-*.p12
-*.cer
-*.key
 .env
+.venv/
+__pycache__/
+*.pyc
+*.pyo
+*.db*
+*.bak
+*.tar.gz
+data/personal_ai.db
+data/corpus/raw/
+data/corpus/backup/
+# Оставляем runs/first_corpus_v1 и stage1 checkpoint в дистрибутиве
+
+# Temporary files and logs
+.pytest_cache/
+*.log
+data/*.db-shm
+data/*.db-wal

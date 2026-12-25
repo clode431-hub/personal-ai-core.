@@ -1,0 +1,32 @@
+{
+  "input_files": [
+    {
+      "path": "data/corpus/raw/wikipedia_ru.jsonl",
+      "read": 4,
+      "saved": 4
+    },
+    {
+      "path": "data/corpus/raw/wikipedia_en.jsonl",
+      "read": 3,
+      "saved": 3
+    },
+    {
+      "path": "data/corpus/raw/wikipedia_sample.jsonl",
+      "read": 5,
+      "saved": 2
+    },
+    {
+      "path": "data/corpus/raw/science_sample.jsonl",
+      "read": 5,
+      "saved": 5
+    }
+  ],
+  "documents_read": 17,
+  "documents_saved": 14,
+  "duplicates": 3,
+  "empty_text": 0,
+  "invalid_lines": 0,
+  "missing_language": 7,
+  "missing_source": 5,
+  "missing_license_status": 14
+}
