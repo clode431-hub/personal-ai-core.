@@ -122,10 +122,13 @@ struct RootView: View {
     private func send() async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !text.isEmpty else { return }
-        draft = ""
         session.isBusy = true
         defer { session.isBusy = false }
-        do { reply = try await session.send(message: text) }
-        catch { session.errorMessage = error.localizedDescription }
+        do {
+            reply = try await session.send(message: text)
+            draft = ""
+        } catch {
+            session.errorMessage = error.localizedDescription
+        }
     }
 }
