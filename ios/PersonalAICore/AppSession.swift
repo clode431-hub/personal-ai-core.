@@ -11,6 +11,7 @@ final class AppSession: ObservableObject {
     @Published private(set) var userEmail: String?
     @Published var isBusy = false
     @Published var errorMessage: String?
+    private var activeConversationID: Int?
 
     private let keychainService = "com.personalai.core"
     private let tokenAccount = "access-token"
@@ -20,6 +21,9 @@ final class AppSession: ObservableObject {
         self.serverURL = UserDefaults.standard.string(forKey: "serverURL") ?? ""
         self.token = Self.readKeychain(service: "com.personalai.core", account: "access-token")
         self.userEmail = Self.readKeychain(service: "com.personalai.core", account: "user-email")
+        if let email = self.userEmail {
+            self.activeConversationID = UserDefaults.standard.object(forKey: Self.conversationKey(email)) as? Int
+        }
     }
 
     var isAuthenticated: Bool { token != nil }
@@ -38,24 +42,39 @@ final class AppSession: ObservableObject {
         userEmail = response.user.email
         Self.writeKeychain(response.accessToken, service: keychainService, account: tokenAccount)
         Self.writeKeychain(response.user.email, service: keychainService, account: emailAccount)
+        activeConversationID = UserDefaults.standard.object(forKey: Self.conversationKey(response.user.email)) as? Int
     }
 
     func logout() {
         token = nil
+        if let email = userEmail { UserDefaults.standard.removeObject(forKey: Self.conversationKey(email)) }
+        activeConversationID = nil
         userEmail = nil
         Self.deleteKeychain(service: keychainService, account: tokenAccount)
         Self.deleteKeychain(service: keychainService, account: emailAccount)
     }
 
     func send(message: String) async throws -> String {
-        let created: ConversationResponse = try await request("/conversations", method: "POST",
-                                                               body: ConversationCreate(title: String(message.prefix(48))),
-                                                               authenticated: true)
-        let result: MessageResponse = try await request("/conversations/\(created.id)/messages",
-                                                        method: "POST",
-                                                        body: MessageCreate(content: message),
-                                                        authenticated: true)
+        guard let email = userEmail else { throw APIError.notAuthenticated }
+        if activeConversationID == nil {
+            let created: ConversationResponse = try await request(
+                "/conversations", method: "POST",
+                body: ConversationCreate(title: String(message.prefix(48))),
+                authenticated: true
+            )
+            activeConversationID = created.id
+            UserDefaults.standard.set(created.id, forKey: Self.conversationKey(email))
+        }
+        guard let conversationID = activeConversationID else { throw APIError.invalidResponse }
+        let result: MessageResponse = try await request(
+            "/conversations/\(conversationID)/messages", method: "POST",
+            body: MessageCreate(content: message), authenticated: true
+        )
         return result.assistantMessage.content
+    }
+
+    private static func conversationKey(_ email: String) -> String {
+        "activeConversation.\(email.lowercased())"
     }
 
     private func request<T: Decodable, Body: Encodable>(_ path: String, method: String,
