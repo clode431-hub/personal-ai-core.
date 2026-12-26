@@ -122,8 +122,16 @@ textarea{resize:none;min-height:48px;max-height:130px}
 <div class="muted">PERSONAL AI CORE • ГОЛОСОВОЙ РЕЖИМ</div>
 <div class="voice-orb" id="voiceOrb">🎙</div>
 <h1 id="voiceState">Готова слушать</h1>
-<p class="muted">Непрерывный разговор будет подключён после установки речевого движка. Эта кнопка пока демонстрационная.</p>
-<button class="primary" onclick="showScreen('chat')">Вернуться в чат</button>
+<p class="muted">Голосовой ввод через распознавание речи браузера. Ответ модели можно озвучивать системным голосом устройства.</p>
+<div class="actions" style="justify-content:center">
+<button class="primary" style="width:auto" id="listenButton" onclick="toggleListening()">🎙 Начать говорить</button>
+<button class="secondary" style="color:white" onclick="stopSpeaking()">■ Остановить голос</button>
+</div>
+<label class="muted" style="display:flex;gap:8px;align-items:center;justify-content:center;margin:14px">
+<input id="speakReplies" type="checkbox" checked> Озвучивать ответы PERSONAL AI CORE
+</label>
+<p class="muted" id="speechSupport">Проверка поддержки микрофона…</p>
+<button class="secondary" onclick="showScreen('chat')">Вернуться в чат</button>
 </div>
 </section>
 </div>
@@ -150,10 +158,36 @@ function addBubble(role,text){$('welcome').classList.add('hidden');const d=docum
 async function newConversation(){try{const c=await api('/conversations',{method:'POST',body:JSON.stringify({title:'Новый диалог'})});currentConversation=c.id;$('messages').innerHTML='';$('welcome').classList.remove('hidden');showScreen('chat');await loadConversations()}catch(e){toast(e.message)}}
 async function loadConversations(){try{conversations=await api('/conversations');const list=$('conversationList');list.innerHTML='';conversations.forEach(c=>{const b=document.createElement('button');b.className='item';b.textContent=c.title||'Новый диалог';b.onclick=()=>openConversation(c.id);list.appendChild(b)})}catch(e){toast(e.message)}}
 async function openConversation(id){try{currentConversation=id;const rows=await api('/conversations/'+id+'/messages');$('messages').innerHTML='';$('welcome').classList.toggle('hidden',rows.length>0);rows.forEach(m=>addBubble(m.role==='user'?'user':'assistant',m.content));showScreen('chat')}catch(e){toast(e.message)}}
-async function sendMessage(){const text=$('message').value.trim();if(!text)return;try{if(!currentConversation){const c=await api('/conversations',{method:'POST',body:JSON.stringify({title:text.slice(0,60)})});currentConversation=c.id}$('message').value='';addBubble('user',text);const result=await api('/conversations/'+currentConversation+'/messages',{method:'POST',body:JSON.stringify({content:text})});if(result.assistant_message)addBubble('assistant',result.assistant_message.content);await loadConversations()}catch(e){addBubble('assistant','Не удалось получить ответ: '+e.message)}}
+async function sendMessage(){const text=$('message').value.trim();if(!text)return;try{if(!currentConversation){const c=await api('/conversations',{method:'POST',body:JSON.stringify({title:text.slice(0,60)})});currentConversation=c.id}$('message').value='';addBubble('user',text);const result=await api('/conversations/'+currentConversation+'/messages',{method:'POST',body:JSON.stringify({content:text})});if(result.assistant_message){addBubble('assistant',result.assistant_message.content);if($('speakReplies')?.checked)speakText(result.assistant_message.content)}await loadConversations()}catch(e){addBubble('assistant','Не удалось получить ответ: '+e.message)}}
+
+// Голосовой интерфейс: распознавание речи и озвучивание ответов средствами браузера/устройства.
+const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+let recognition=null, listening=false;
+function initVoice(){
+ const supported=!!SpeechRecognition;
+ $('speechSupport').textContent=supported?'Микрофон доступен при разрешённом доступе браузера. Язык распознавания: русский.':'В этом браузере нет Web Speech Recognition. Используй диктовку клавиатуры iPhone; озвучивание ответов доступно отдельно.';
+ if(supported){
+  recognition=new SpeechRecognition();recognition.lang='ru-RU';recognition.interimResults=false;recognition.continuous=false;
+  recognition.onstart=()=>{listening=true;$('listenButton').textContent='■ Слушаю…';$('listenButton').classList.add('listening');$('voiceState').textContent='Слушаю'};
+  recognition.onend=()=>{listening=false;$('listenButton').textContent='🎙 Начать говорить';$('listenButton').classList.remove('listening');if($('voiceState'))$('voiceState').textContent='Готова слушать'};
+  recognition.onerror=e=>{toast('Ошибка микрофона: '+e.error);};
+  recognition.onresult=e=>{const phrase=e.results?.[0]?.[0]?.transcript?.trim();if(phrase){$('message').value=phrase;showScreen('chat');sendMessage()}};
+ }
+}
+function toggleListening(){
+ if(!recognition){toast('Распознавание речи не поддерживается. Используй диктовку клавиатуры iPhone.');return}
+ try{if(listening)recognition.stop();else recognition.start()}catch(e){toast('Не удалось запустить микрофон: '+e.message)}
+}
+function speakText(text){
+ if(!('speechSynthesis' in window)){toast('Озвучивание не поддерживается этим браузером');return}
+ window.speechSynthesis.cancel();const utterance=new SpeechSynthesisUtterance(text);utterance.lang='ru-RU';utterance.rate=0.96;utterance.pitch=0.92;window.speechSynthesis.speak(utterance);
+}
+function stopSpeaking(){if('speechSynthesis' in window)window.speechSynthesis.cancel()}
+
 async function loadMemory(){try{const rows=await api('/memory');const list=$('memoryList');list.innerHTML='';rows.forEach(m=>{const d=document.createElement('div');d.className='item';d.textContent=m.content;const small=document.createElement('small');small.textContent=m.memory_type||'general';d.appendChild(small);list.appendChild(d)})}catch(e){toast(e.message)}}
 async function addMemory(){const content=$('memoryText').value.trim();if(!content)return;try{await api('/memory',{method:'POST',body:JSON.stringify({content,memory_type:'general'})});$('memoryText').value='';await loadMemory();toast('Добавлено в память')}catch(e){toast(e.message)}}
 if(token)enterApp();
+initVoice();
 </script>
 </body>
 </html>
