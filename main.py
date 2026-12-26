@@ -9,11 +9,13 @@ from fastapi.responses import FileResponse
 from app.api.auth import router as auth_router
 from app.api.conversations import router as conversations_router
 from app.api.memory import router as memory_router
+from app.api.password_reset import router as password_reset_router
+from app.models.password_reset import PasswordResetCode  # noqa: F401 — регистрирует таблицу
 from app.core.database import Base, engine
 from app.models import entities  # noqa: F401  — регистрирует таблицы
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.0.0"
+VERSION = "1.1.0"
 
 
 @asynccontextmanager
@@ -32,11 +34,17 @@ app = FastAPI(
 app.include_router(auth_router)
 app.include_router(conversations_router)
 app.include_router(memory_router)
+app.include_router(password_reset_router)
 
 
 @app.get("/")
 def home():
     return FileResponse(ROOT / "web" / "index.html")
+
+
+@app.get("/reset-password")
+def password_reset_page():
+    return FileResponse(ROOT / "web" / "reset-password.html")
 
 
 @app.get("/api/info")
