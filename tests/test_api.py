@@ -15,6 +15,7 @@ class ApiTest(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         os.environ["PERSONAL_AI_DB"] = os.path.join(cls.tmp.name, "test.db")
         os.environ["PERSONAL_AI_SECRET"] = "test-secret-" * 4
+        os.environ["PERSONAL_AI_RESET_TOKEN"] = "reset-test-token-" * 3
         os.environ["PERSONAL_AI_ALLOW_REGISTRATION"] = "1"
         from main import app
         cls.client = TestClient(app)
@@ -54,6 +55,22 @@ class ApiTest(unittest.TestCase):
         body = {"email": "c@example.com", "password": "wrong-password"}
         codes = [self.client.post("/auth/login", json=body).status_code for _ in range(6)]
         self.assertEqual(codes[-1], 429)
+
+    def test_password_reset_is_one_time_and_preserves_account(self):
+        token = os.environ["PERSONAL_AI_RESET_TOKEN"]
+        body = {
+            "email": "a@example.com",
+            "reset_token": token,
+            "new_password": "a-new-long-password-456",
+        }
+        response = self.client.post("/auth/password-reset", json=body)
+        self.assertEqual(response.status_code, 200)
+        login = self.client.post("/auth/login", json={
+            "email": "a@example.com", "password": "a-new-long-password-456"
+        })
+        self.assertEqual(login.status_code, 200)
+        self.assertEqual(login.json()["user"]["email"], "a@example.com")
+        self.assertEqual(self.client.post("/auth/password-reset", json=body).status_code, 409)
 
 
 if __name__ == "__main__":
