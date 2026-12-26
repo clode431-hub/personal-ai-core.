@@ -1,0 +1,78 @@
+@import "tailwindcss";
+
+@theme {
+  --color-ink: #0c0616;
+  --color-panel: #1a1028;
+  --color-raised: #2a1840;
+  --color-ivory: #f6f1ff;
+  --color-mist: #b3a6c6;
+  --color-gold: #c084fc;
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
+  --font-serif: "Outfit", ui-sans-serif, system-ui, sans-serif;
+}
+
+@layer base {
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
+
+  html,
+  body {
+    background: var(--color-ink);
+    color: var(--color-ivory);
+  }
+
+  body {
+    font-family: var(--font-sans);
+    min-height: 100dvh;
+  }
+
+  ::selection {
+    background: color-mix(in srgb, var(--color-gold) 35%, transparent);
+    color: var(--color-ivory);
+  }
+}
+
+@keyframes ultra-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ultra-breathe {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.72;
+  }
+  50% {
+    transform: scale(1);
+    opacity: 1;
+  }
+}
+
+.orb-spin {
+  animation: ultra-spin 22s linear infinite;
+}
+
+.orb-breathe {
+  animation: ultra-breathe 3.6s ease-in-out infinite;
+}
+
+.glow-card {
+  background: linear-gradient(180deg, rgba(92, 40, 150, 0.38), rgba(16, 8, 28, 0.92));
+  box-shadow: inset 0 0 0 1px rgba(192, 132, 252, 0.28);
+}
+
+.violet-btn {
+  background: linear-gradient(90deg, #7c3aed, #d946ef);
+  color: white;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .orb-spin,
+  .orb-breathe {
+    animation: none;
+  }
+}
