@@ -1,4 +1,0 @@
-source_id,name,url,language,license,status,notes
-wiki_ru,Russian Wikipedia,https://ru.wikipedia.org/,ru,CC BY-SA 4.0 / GFDL,planned,Verify dump metadata and attribution requirements
-wikisource_ru,Russian Wikisource,https://ru.wikisource.org/,ru,Per-work license,planned,Check license of every work
-own_texts,User-owned texts,,ru,Permission required,planned,Use only materials with confirmed rights
