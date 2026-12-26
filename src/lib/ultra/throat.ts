@@ -277,11 +277,11 @@ export function phonesFor(text: string, timbre: Timbre): Phone[] {
       out.push(pause(0.07 * slow));
       continue;
     }
-    if (c === "," || c === ";" || c === ":" || c === "\u2014" || c === "\u2013") {
+    if (c === "," || c === ";" || c === ":" || c === "—" || c === "–") {
       out.push(pause(0.16 * slow));
       continue;
     }
-    if (c === "." || c === "!" || c === "?" || c === "\u2026") {
+    if (c === "." || c === "!" || c === "?" || c === "…") {
       out.push(pause(0.28 * slow));
       continue;
     }
