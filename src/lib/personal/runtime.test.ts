@@ -1,0 +1,50 @@
+import assert from "node:assert/strict";
+import { describe, it } from "node:test";
+import { findConflicts, remember, searchMessages, solve, verifyMath } from "./runtime.ts";
+
+describe("personal runtime", () => {
+  it("verifies arithmetic instead of inventing it", () => {
+    const turn = solve("Посчитай 17 * 19", []);
+    assert.match(turn.text, /323/);
+    assert.equal(turn.neuralUser, null);
+    assert.equal(turn.via, "проверка");
+    assert.equal(verifyMath("Посчитай 17 * 19", turn.text), true);
+  });
+
+  it("runs two checked steps when the question asks for them", () => {
+    const turn = solve("Посчитай 2 + 2, затем посчитай 3 * 3", []);
+    assert.match(turn.text, /4/);
+    assert.match(turn.text, /9/);
+    assert.equal(turn.neuralUser, null);
+  });
+
+  it("reads a stored fact and does not touch weights", () => {
+    const saved = remember([], "Моего кота зовут Барсик", "fact");
+    assert.match(saved.note, /Веса модели не изменились/);
+    const turn = solve("как зовут моего кота", saved.items);
+    assert.match(turn.text, /Барсик/);
+    assert.equal(turn.via, "память");
+  });
+
+  it("keeps conflicting memories instead of silently merging them", () => {
+    const notes = findConflicts([
+      { id: "a", text: "Меня зовут Анна" },
+      { id: "b", text: "Меня зовут не Анна" },
+    ]);
+    assert.equal(notes.length, 1);
+  });
+
+  it("refuses an unknown coding task instead of faking a compiler", () => {
+    const turn = solve("напиши компилятор rust для квантового компьютера", []);
+    assert.equal(turn.neuralUser, null);
+    assert.match(turn.text, /нет в моей библиотеке|Ближе всего/);
+  });
+
+  it("finds an earlier line in a chat", () => {
+    const hits = searchMessages(
+      [{ id: "c1", title: "Новый", messages: [{ text: "Посчитай 17 * 19" }] }],
+      "17 * 19",
+    );
+    assert.equal(hits[0]?.chatId, "c1");
+  });
+});
