@@ -13,7 +13,7 @@ from app.core.database import Base, engine
 from app.models import entities  # noqa: F401  — регистрирует таблицы
 
 ROOT = Path(__file__).resolve().parent
-VERSION = "1.0.0"
+VERSION = "1.0.1"
 
 
 @asynccontextmanager
@@ -37,6 +37,11 @@ app.include_router(memory_router)
 @app.get("/")
 def home():
     return FileResponse(ROOT / "web" / "index.html")
+
+
+@app.get("/reset-password")
+def password_reset_page():
+    return FileResponse(ROOT / "web" / "reset-password.html")
 
 
 @app.get("/api/info")
