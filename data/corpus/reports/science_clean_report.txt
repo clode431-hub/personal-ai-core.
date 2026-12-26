@@ -1,7 +1,0 @@
-Источник: data/corpus/raw/science_sample.jsonl
-Результат: data/corpus/clean/science_clean.jsonl
-Сохранено документов: 5
-Символов текста: 7921
-Удалено коротких: 0
-Удалено дубликатов: 0
-Ошибочных строк: 0
