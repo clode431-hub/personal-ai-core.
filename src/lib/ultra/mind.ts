@@ -1,0 +1,243 @@
+import { CARDS, type Card } from "./cards.ts";
+
+export type MemoryKind = "fact" | "preference" | "project" | "note";
+
+export type Memory = {
+  id: string;
+  text: string;
+  kind?: MemoryKind;
+  createdAt?: string;
+};
+
+export type Plan =
+  | { kind: "final"; text: string; via: "библиотека" | "память" | "инструмент" }
+  | { kind: "neural"; fallback: string };
+
+const STOP = new Set(
+  "и в на как что это ты я а но или the a to of write напиши сделай функцию function мне для про из с по не да нет ты ли".split(
+    " ",
+  ),
+);
+
+function fold(s: string): string {
+  return s.toLowerCase().replace(/ё/g, "е").replace(/\s+/g, " ").trim();
+}
+
+function tokens(s: string): string[] {
+  return fold(s)
+    .replace(/[^a-zа-я0-9+#.\s-]/gi, " ")
+    .split(/\s+/)
+    .filter((w) => w.length > 1 && !STOP.has(w));
+}
+
+function wantedLang(q: string): string | null {
+  const s = fold(q);
+  if (/python|питон|пайтон/.test(s)) return "py";
+  if (/javascript|\bjs\b|typescript|тайпскрипт/.test(s)) return "js";
+  if (/\bhtml\b|страниц|лендинг|одностранич/.test(s)) return "html";
+  if (/\bcss\b|стили|отцентр/.test(s)) return "css";
+  if (/\bsql\b|join|select /.test(s)) return "sql";
+  return null;
+}
+
+function scoreCard(query: string, card: Card): number {
+  const qTokens = tokens(query);
+  const qn = fold(query);
+  if (!qTokens.length && qn.length < 2) return 0;
+  let s = 0;
+  for (const prompt of card.prompts) {
+    const p = fold(prompt);
+    if (qn === p) s += 8;
+    else if (qn.includes(p) || p.includes(qn)) s += 4;
+    const pt = tokens(prompt);
+    if (!pt.length) continue;
+    const hit = pt.filter((t) => qTokens.includes(t)).length;
+    if (hit / pt.length >= 0.66) s += 1.6 * hit;
+  }
+  const hay = new Set(tokens(`${card.title} ${card.tags.join(" ")} ${card.prompts.join(" ")}`));
+  for (const t of qTokens) {
+    if (hay.has(t)) s += 1.1;
+    else {
+      for (const h of hay) {
+        if (h.length > 3 && (h.startsWith(t) || t.startsWith(h))) {
+          s += 0.45;
+          break;
+        }
+      }
+    }
+  }
+  return s / Math.sqrt(Math.max(1, qTokens.length));
+}
+
+function formatNum(n: number): string {
+  if (Number.isInteger(n)) return String(n);
+  return String(Math.round(n * 1e6) / 1e6);
+}
+
+function tryMath(q: string): string | null {
+  const named = q.match(/(?:посчитай|вычисли|сколько будет|calculate)\s+(.+)/i);
+  let expr = named ? named[1] : "";
+  if (!expr && /^[\d\s.+*/()%,^×÷-]+$/.test(q.trim())) expr = q.trim();
+  if (!expr) return null;
+  expr = expr
+    .replace(/×/g, "*")
+    .replace(/÷/g, "/")
+    .replace(/\^/g, "**")
+    .replace(/,/g, ".")
+    .replace(/[?!=].*$/, "")
+    .trim();
+  if (!/^[\d\s.+*/()%-]+$/.test(expr) || expr.length > 80) return null;
+  try {
+    const value = Function(`"use strict"; return (${expr})`)();
+    if (typeof value !== "number" || !Number.isFinite(value)) return null;
+    return `Получается ${formatNum(value)}.`;
+  } catch {
+    return null;
+  }
+}
+
+function tryWhen(q: string): string | null {
+  if (!/который час|сколько времени|какая сегодня|какое сегодня|какая дата|what time|today'?s date/i.test(q)) {
+    return null;
+  }
+  const formatted = new Intl.DateTimeFormat("ru-RU", {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(new Date());
+  return `Сейчас ${formatted}.`;
+}
+
+function tryPassword(q: string): string | null {
+  if (!/парол|password/i.test(q)) return null;
+  const alphabet = "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+  const bytes = new Uint8Array(18);
+  crypto.getRandomValues(bytes);
+  let password = "";
+  for (const b of bytes) password += alphabet[b % alphabet.length];
+  return `Собрала локально, никуда не отправляла:\n\n\`${password}\`\n\nВ нём нет похожих символов вроде 0 и O. Если нужно другое число знаков — скажи.`;
+}
+
+function explainCode(q: string): string | null {
+  const fence = q.match(/```[a-zA-Z]*\n([\s\S]*?)```/);
+  if (!fence) return null;
+  if (!/объясн|что делает|разбер|review|проверь|зачем/i.test(q) && q.replace(fence[0], "").trim().length > 80) {
+    return null;
+  }
+  const src = fence[1];
+  const fns = new Set<string>();
+  for (const m of src.matchAll(/function\s+([A-Za-z_$][\w$]*)/g)) fns.add(m[1]);
+  for (const m of src.matchAll(/(?:const|let|def)\s+([A-Za-z_$][\w$]*)\s*(?:=|\()/g)) fns.add(m[1]);
+  const loops = (src.match(/\b(for|while)\b/g) || []).length;
+  const conds = (src.match(/\b(if|elif|else)\b/g) || []).length;
+  const lines = src.split("\n").filter((l) => l.trim()).length;
+  const names = [...fns].slice(0, 8);
+  const bits = [
+    `В этом фрагменте ${lines} непустых строк.`,
+    names.length ? `Имена, которые держат логику: ${names.join(", ")}.` : "Отдельных имён функций я не вижу — код линейный.",
+    loops ? `Циклов: ${loops}.` : "Циклов нет.",
+    conds ? `Развилок: ${conds}.` : "Развилок нет.",
+  ];
+  if (/catch|try/.test(src)) bits.push("Есть обработка ошибки — это правильно, если она не глотает причину молча.");
+  if (/eval\(/.test(src)) bits.push("`eval` исполняет строку как код. Оставляй его только на том, что собрал ты сам.");
+  bits.push("Если скажешь, какой вход даёт не тот выход, сузим до одной строки.");
+  return bits.join(" ");
+}
+
+function taskLike(q: string): boolean {
+  return /напиши|сделай|код|функц|html|python|исправ|реализ|create|write|build|скрипт|программ|калькулятор|заметк|sql|css/i.test(
+    q,
+  );
+}
+
+const HONEST =
+  "Этого ещё нет в моей библиотеке. Скажи язык, вход и что должно получиться — или запиши знание на вкладке «Память», и я буду на него опираться. Чужую модель я за ответом не пошлю.";
+
+export function planReply(raw: string, memory: Memory[]): Plan {
+  const q = raw.trim();
+  if (!q) return { kind: "final", text: "Я слушаю.", via: "инструмент" };
+
+  const math = tryMath(q);
+  if (math) return { kind: "final", text: math, via: "инструмент" };
+  const when = tryWhen(q);
+  if (when) return { kind: "final", text: when, via: "инструмент" };
+  const password = tryPassword(q);
+  if (password) return { kind: "final", text: password, via: "инструмент" };
+  const explained = explainCode(q);
+  if (explained) return { kind: "final", text: explained, via: "инструмент" };
+
+  if (/что ты (помнишь|знаешь обо мне)|покажи память|what do you remember/i.test(q)) {
+    if (!memory.length) {
+      return {
+        kind: "final",
+        text: "Память пуста. Открой вкладку «Память» и запиши факт своими словами.",
+        via: "память",
+      };
+    }
+    return {
+      kind: "final",
+      text: "Вот что лежит в твоей памяти:\n\n" + memory.map((m) => `— ${m.text}`).join("\n"),
+      via: "память",
+    };
+  }
+
+  let bestMem = 0;
+  let memText = "";
+  for (const m of memory) {
+    const s = scoreCard(q, {
+      id: m.id,
+      lang: "any",
+      tags: [],
+      prompts: [m.text],
+      title: m.text.slice(0, 48),
+      body: m.text,
+      neural: false,
+    });
+    if (s > bestMem) {
+      bestMem = s;
+      memText = m.text;
+    }
+  }
+
+  const lang = wantedLang(q);
+  let best = 0;
+  let bestCard: Card | null = null;
+  for (const card of CARDS) {
+    if (lang && card.lang !== "any" && card.lang !== lang) continue;
+    const s = scoreCard(q, card);
+    if (s > best) {
+      best = s;
+      bestCard = card;
+    }
+  }
+
+  if (bestMem >= 2.4 && bestMem >= best) {
+    return { kind: "final", text: `Из твоей памяти:\n\n${memText}`, via: "память" };
+  }
+  if (bestCard && best >= 1.85) {
+    return { kind: "final", text: bestCard.body.trim(), via: "библиотека" };
+  }
+  if (taskLike(q)) {
+    if (bestCard && best >= 1.15) {
+      return {
+        kind: "final",
+        text: `Ближе всего у меня есть «${bestCard.title}». Если это оно — вот рабочий текст.\n\n${bestCard.body.trim()}`,
+        via: "библиотека",
+      };
+    }
+    return { kind: "final", text: HONEST, via: "библиотека" };
+  }
+  return { kind: "neural", fallback: HONEST };
+}
+
+export function neuralOk(text: string, meanLogprob: number): boolean {
+  const clean = text.trim();
+  if (clean.length < 2) return false;
+  if (meanLogprob < -4.2 && clean.length < 12) return false;
+  const letters = (clean.match(/[a-zа-яё]/gi) || []).length;
+  if (letters < clean.length * 0.4) return false;
+  if (/(\S{2,})\s+\1\s+\1/i.test(clean)) return false;
+  return true;
+}
