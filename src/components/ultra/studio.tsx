@@ -1,1 +1,1321 @@
-PLACEHOLDER
+import { useEffect, useRef, useState } from "react";
+import {
+  AudioLines,
+  BarChart3,
+  Bell,
+  BookMarked,
+  BookOpen,
+  Code2,
+  Cpu,
+  GraduationCap,
+  Home,
+  LayoutGrid,
+  ListChecks,
+  Menu,
+  MessageSquareText,
+  Mic,
+  Play,
+  Plus,
+  Search,
+  Send,
+  Settings,
+  Square,
+  Trash2,
+} from "lucide-react";
+import { RichText } from "@/components/ultra/render";
+import {
+  adapterFromB64,
+  adapterLearn,
+  adapterToB64,
+  checksum,
+  coreFrom,
+  freshAdapter,
+  promptIds,
+  stepGenerate,
+  type Adapter,
+  type Core,
+  type UltraMeta,
+} from "@/lib/ultra/engine";
+import { neuralOk, type Memory, type MemoryKind } from "@/lib/ultra/mind";
+import { remember, searchMessages, solve } from "@/lib/personal/runtime";
+import { previewPathPrefix } from "@/lib/preview-path-prefix";
+import { canListen, listenOnce, primeVoice, speak, stopSpeech, warmVoices, type Mood, type Timbre } from "@/lib/ultra/voice";
+
+type Tab = "home" | "talk" | "code" | "memory" | "voice" | "learn" | "settings";
+type Profile = { name: string; email: string };
+type Msg = { id: string; role: "user" | "assistant"; text: string; via?: string };
+type Chat = { id: string; title: string; messages: Msg[] };
+type RunResult = { id: string; logs: string[]; result: string; error: string; html?: string; code: string };
+
+const STORAGE = "ultra.studio.v1";
+const MOODS: { id: Mood; label: string }[] = [
+  { id: "calm", label: "Спокойно" },
+  { id: "warm", label: "Тепло" },
+  { id: "joy", label: "Радостно" },
+  { id: "sad", label: "Грустно" },
+  { id: "firm", label: "Твёрдо" },
+];
+
+const NAV: { id: Tab; label: string; icon: typeof Cpu }[] = [
+  { id: "home", label: "Главная", icon: Home },
+  { id: "talk", label: "Чаты", icon: MessageSquareText },
+  { id: "memory", label: "Память", icon: BookMarked },
+  { id: "learn", label: "Обучение", icon: GraduationCap },
+  { id: "settings", label: "Настройки", icon: Settings },
+];
+
+const TOOLS: { id: Tab; title: string; icon: typeof Cpu; memory?: boolean }[] = [
+  { id: "talk", title: "Анализ и прогнозы", icon: BarChart3 },
+  { id: "learn", title: "Обучение и развитие", icon: BookOpen },
+  { id: "code", title: "Код и разработка", icon: Code2 },
+  { id: "memory", title: "Работа с файлами", icon: ListChecks },
+  { id: "memory", title: "Планы и задачи", icon: LayoutGrid, memory: true },
+  { id: "voice", title: "Другие инструменты", icon: AudioLines },
+];
+
+const STARTERS = [
+  "Кто ты",
+  "Переверни строку на JS",
+  "Калькулятор одной страницей",
+  "Как тебя учить",
+];
+
+function assetPath(path: string) {
+  if (typeof window === "undefined") return path;
+  return `${previewPathPrefix(window.location.hostname, window.location.pathname) ?? ""}${path}`;
+}
+
+function uid() {
+  return Math.random().toString(36).slice(2, 10);
+}
+
+function srcDocForJs(code: string, id: string) {
+  const source = JSON.stringify(code).replace(/</g, "\\u003c");
+  return `<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#0e0e0c"></body><script>
+const logs=[];
+console.log=(...a)=>{logs.push(a.map(x=>{try{return typeof x==="string"?x:JSON.stringify(x)}catch(e){return String(x)}}).join(" "))};
+window.onerror=(m)=>{parent.postMessage({type:"ultra-run",id:${JSON.stringify(id)},error:String(m)},"*");};
+try{
+  const result=(0,eval)(${source});
+  const text=result===undefined?"":String(result);
+  parent.postMessage({type:"ultra-run",id:${JSON.stringify(id)},logs,result:text},"*");
+}catch(e){parent.postMessage({type:"ultra-run",id:${JSON.stringify(id)},error:String(e)},"*");}
+<\/script>`;
+}
+
+export function Studio() {
+  const [tab, setTab] = useState<Tab>("home");
+  const [chats, setChats] = useState<Chat[]>([{ id: "home", title: "Новый разговор", messages: [] }]);
+  const [chatId, setChatId] = useState("home");
+  const [memory, setMemory] = useState<Memory[]>([]);
+  const [draft, setDraft] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [timbre, setTimbre] = useState<Timbre>("angelina");
+  const [mood, setMood] = useState<Mood>("calm");
+  const [speakReplies, setSpeakReplies] = useState(true);
+  const [temperature, setTemperature] = useState(0);
+  const [core, setCore] = useState<Core | null>(null);
+  const [coreState, setCoreState] = useState<"loading" | "ready" | "library">("loading");
+  const [checkNote, setCheckNote] = useState("Проверяю веса");
+  const [adapter, setAdapter] = useState<Adapter | null>(null);
+  const [learning, setLearning] = useState(false);
+  const [learnNote, setLearnNote] = useState("");
+  const [fact, setFact] = useState("");
+  const [memKind, setMemKind] = useState<MemoryKind>("fact");
+  const [memNote, setMemNote] = useState("");
+  const [seek, setSeek] = useState("");
+  const [editor, setEditor] = useState(
+    'function reverse(text) {\n  return Array.from(text).reverse().join("");\n}\nconsole.log(reverse("ультра"));\n',
+  );
+  const [run, setRun] = useState<RunResult | null>(null);
+  const [listening, setListening] = useState(false);
+  const [speaking, setSpeaking] = useState(false);
+  const [live, setLive] = useState(false);
+  const [said, setSaid] = useState("");
+  const [heard, setHeard] = useState("");
+  const [voiceError, setVoiceError] = useState("");
+  const [hydrated, setHydrated] = useState(false);
+  const [profile, setProfile] = useState<Profile | null>(null);
+  const scroller = useRef<HTMLDivElement>(null);
+  const gen = useRef(0);
+  const speakCtl = useRef<{ cancel: () => void } | null>(null);
+  const listenCtl = useRef<{ stop: () => void } | null>(null);
+  const liveRef = useRef(false);
+  const hearing = useRef(true);
+  const ear = useRef(0);
+  const coreRef = useRef<Core | null>(null);
+  const adapterRef = useRef<Adapter | null>(null);
+  const memoryRef = useRef<Memory[]>([]);
+  const chat = chats.find((c) => c.id === chatId) ?? chats[0];
+
+  useEffect(() => {
+    coreRef.current = core;
+  }, [core]);
+  useEffect(() => {
+    adapterRef.current = adapter;
+  }, [adapter]);
+  useEffect(() => {
+    memoryRef.current = memory;
+  }, [memory]);
+
+  useEffect(() => {
+    warmVoices();
+    try {
+      const raw = localStorage.getItem(STORAGE);
+      if (raw) {
+        const data = JSON.parse(raw) as {
+          chats?: Chat[];
+          chatId?: string;
+          memory?: Memory[];
+          timbre?: Timbre;
+          mood?: Mood;
+          speakReplies?: boolean;
+          temperature?: number;
+        };
+        if (data.chats?.length) {
+          setChats(data.chats);
+          setChatId(data.chatId && data.chats.some((c) => c.id === data.chatId) ? data.chatId : data.chats[0].id);
+        }
+        if (data.memory) setMemory(data.memory);
+        if (data.timbre) setTimbre(data.timbre);
+        if (data.mood && MOODS.some((m) => m.id === data.mood)) setMood(data.mood);
+        if (typeof data.speakReplies === "boolean") setSpeakReplies(data.speakReplies);
+        if (typeof data.temperature === "number") setTemperature(data.temperature);
+      }
+      const savedAdapter = localStorage.getItem("ultra.adapter.v1");
+      if (savedAdapter) {
+        const parsed = adapterFromB64(savedAdapter, 128);
+        if (parsed) setAdapter(parsed);
+      }
+    } catch {
+      /* keep defaults */
+    }
+    try {
+      const saved = localStorage.getItem("ultra.profile.v1");
+      if (saved) {
+        const parsed = JSON.parse(saved) as Profile;
+        if (parsed?.name) setProfile(parsed);
+      }
+    } catch {
+      /* no profile yet */
+    }
+    setHydrated(true);
+  }, []);
+
+  useEffect(() => {
+    if (!hydrated) return;
+    localStorage.setItem(
+      STORAGE,
+      JSON.stringify({ chats, chatId, memory, timbre, mood, speakReplies, temperature }),
+    );
+  }, [hydrated, chats, chatId, memory, timbre, mood, speakReplies, temperature]);
+
+  useEffect(() => {
+    if (adapter && hydrated) localStorage.setItem("ultra.adapter.v1", adapterToB64(adapter));
+  }, [adapter, hydrated]);
+
+  useEffect(() => {
+    let cancel = false;
+    (async () => {
+      try {
+        const [metaRes, binRes] = await Promise.all([fetch("/ultra/tokenizer.json"), fetch("/ultra/core.bin")]);
+        if (!metaRes.ok || !binRes.ok) throw new Error("нет файла");
+        const meta = (await metaRes.json()) as UltraMeta;
+        const buf = await binRes.arrayBuffer();
+        const loaded = coreFrom(buf, meta);
+        const sum = checksum(loaded, null);
+        const delta = Math.abs(sum - meta.checkSum);
+        if (cancel) return;
+        if (delta > 0.35) {
+          setCoreState("library");
+          setCheckNote("Проверочная сумма не сошлась. Отвечает библиотека ядра.");
+          return;
+        }
+        setCore(loaded);
+        setAdapter((prev) => prev ?? freshAdapter(meta.dim));
+        setCoreState("ready");
+        setCheckNote(`Веса сошлись. ${meta.params.toLocaleString("ru-RU")} параметров на устройстве.`);
+      } catch {
+        if (!cancel) {
+          setCoreState("library");
+          setCheckNote("Языковая сеть не загрузилась. Отвечает библиотека ядра.");
+        }
+      }
+    })();
+    return () => {
+      cancel = true;
+    };
+  }, []);
+
+  useEffect(() => {
+    scroller.current?.scrollTo({ top: scroller.current.scrollHeight });
+  }, [chat.messages, busy, tab]);
+
+  useEffect(() => {
+    const onMsg = (ev: MessageEvent) => {
+      const data = ev.data as { type?: string; id?: string; logs?: string[]; result?: string; error?: string };
+      if (!data || data.type !== "ultra-run" || !data.id) return;
+      setRun((prev) =>
+        prev && prev.id === data.id
+          ? { ...prev, logs: data.logs || [], result: data.result || "", error: data.error || "" }
+          : prev,
+      );
+    };
+    window.addEventListener("message", onMsg);
+    return () => window.removeEventListener("message", onMsg);
+  }, []);
+
+  function patchMessage(id: string, text: string, via?: string) {
+    setChats((prev) =>
+      prev.map((c) =>
+        c.id !== chatId
+          ? c
+          : {
+              ...c,
+              messages: c.messages.map((m) => (m.id === id ? { ...m, text, via: via ?? m.via } : m)),
+            },
+      ),
+    );
+  }
+
+  function say(text: string) {
+    const clean = text
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    setSaid(clean);
+    if (!speakReplies && !liveRef.current) return;
+    primeVoice();
+    setSpeaking(true);
+    speakCtl.current = speak(
+      text,
+      timbre,
+      () => {
+        setSpeaking(false);
+        hearing.current = true;
+        if (liveRef.current) armMic();
+      },
+      mood,
+    );
+  }
+
+  async function reveal(id: string, text: string, token: number) {
+    if (text.length > 700 || text.includes("```")) {
+      patchMessage(id, text);
+      return;
+    }
+    let shown = "";
+    for (const ch of text) {
+      if (gen.current !== token) return;
+      shown += ch;
+      patchMessage(id, shown);
+      if (shown.length % 3 === 0) await new Promise((r) => setTimeout(r, 8));
+    }
+  }
+
+  async function send(text: string) {
+    primeVoice();
+    const q = text.trim();
+    if (!q || busy) return;
+    setDraft("");
+    const token = ++gen.current;
+    const user: Msg = { id: uid(), role: "user", text: q };
+    const asst: Msg = { id: uid(), role: "assistant", text: "…" };
+    setChats((prev) =>
+      prev.map((c) => {
+        if (c.id !== chatId) return c;
+        const title = c.messages.some((m) => m.role === "user") ? c.title : q.slice(0, 42);
+        return { ...c, title, messages: [...c.messages, user, asst] };
+      }),
+    );
+    setBusy(true);
+    let final = "";
+    let via: Msg["via"] = "библиотека";
+    try {
+      const turn = solve(q, memoryRef.current);
+      if (!turn.neuralUser) {
+        final = turn.text;
+        via = turn.via === "проверка" ? "инструмент" : turn.via;
+        await reveal(asst.id, final, token);
+      } else if (coreRef.current && gen.current === token) {
+        const state = { ids: promptIds(coreRef.current, turn.neuralUser), gen: [] as number[], logSum: 0, n: 0 };
+        let chunk = { text: "", done: false, meanLogprob: -10 };
+        while (!chunk.done && gen.current === token) {
+          chunk = stepGenerate(coreRef.current, state, temperature, 64, adapterRef.current);
+          if (chunk.text) patchMessage(asst.id, chunk.text, "сеть");
+          await new Promise((r) => setTimeout(r, 0));
+        }
+        if (gen.current !== token) return;
+        if (neuralOk(chunk.text, chunk.meanLogprob)) {
+          final = chunk.text.trim();
+          via = "сеть";
+        } else {
+          final = turn.text;
+          via = "библиотека";
+        }
+      } else {
+        final = turn.text;
+      }
+      if (gen.current !== token) return;
+      patchMessage(asst.id, final, via);
+    } finally {
+      if (gen.current === token) setBusy(false);
+    }
+    if (gen.current === token && final) say(final);
+    else if (liveRef.current && gen.current === token) {
+      hearing.current = true;
+      armMic();
+    }
+  }
+
+  function stopAll() {
+    liveRef.current = false;
+    hearing.current = false;
+    setLive(false);
+    ear.current += 1;
+    gen.current += 1;
+    setBusy(false);
+    listenCtl.current?.stop();
+    listenCtl.current = null;
+    setListening(false);
+    speakCtl.current?.cancel();
+    stopSpeech();
+    setSpeaking(false);
+  }
+
+  function launch(code: string, lang: "js" | "html") {
+    const id = uid();
+    if (lang === "html") {
+      setRun({ id, logs: [], result: "", error: "", html: code, code });
+      setTab("code");
+      return;
+    }
+    setRun({ id, logs: [], result: "", error: "", code });
+    setTab("code");
+  }
+
+  function runEditor() {
+    const looksHtml = /<html|<body|<!DOCTYPE/i.test(editor);
+    launch(editor, looksHtml ? "html" : "js");
+  }
+
+  function armMic() {
+    if (!liveRef.current || !hearing.current || listenCtl.current) return;
+    const mine = ++ear.current;
+    primeVoice();
+    setVoiceError("");
+    if (!canListen()) {
+      setVoiceError("Этот браузер не отдал микрофон. Набери текст — ядро ответит так же.");
+      liveRef.current = false;
+      setLive(false);
+      return;
+    }
+    const ctl = listenOnce(
+      (text, final) => {
+        if (ear.current !== mine || !hearing.current || !liveRef.current) return;
+        setHeard(text);
+        if (final && text) {
+          hearing.current = false;
+          setListening(false);
+          void send(text);
+        }
+      },
+      () => {
+        if (listenCtl.current === ctl) listenCtl.current = null;
+        if (ear.current !== mine) return;
+        setListening(false);
+        if (liveRef.current && hearing.current) armMic();
+      },
+      true,
+    );
+    if (!ctl) {
+      setListening(false);
+      setVoiceError("Микрофон закрылся. Нажми «Диалог» ещё раз.");
+      liveRef.current = false;
+      setLive(false);
+      return;
+    }
+    listenCtl.current = ctl;
+    setListening(true);
+  }
+
+  function startLive() {
+    if (liveRef.current) return;
+    liveRef.current = true;
+    hearing.current = true;
+    setLive(true);
+    setHeard("");
+    setVoiceError("");
+    setTab("voice");
+    armMic();
+  }
+
+  function beginListen(thenSend: boolean) {
+    if (thenSend) {
+      startLive();
+      return;
+    }
+    primeVoice();
+    setVoiceError("");
+    if (!canListen()) {
+      setVoiceError("Этот браузер не отдал микрофон. Набери текст — ядро ответит так же.");
+      return;
+    }
+    stopSpeech();
+    setSpeaking(false);
+    setListening(true);
+    setHeard("");
+    const ctl = listenOnce(
+      (text) => setHeard(text),
+      () => setListening(false),
+    );
+    if (!ctl) {
+      setListening(false);
+      setVoiceError("Микрофон не открылся. Разреши доступ и попробуй ещё раз.");
+      return;
+    }
+    listenCtl.current = ctl;
+  }
+
+  function downloadFile(name: string) {
+    const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
+    window.open(`${prefix}/${name}`, "_blank", "noopener");
+  }
+
+  function newChat() {
+    const id = uid();
+    setChats((prev) => [{ id, title: "Новый разговор", messages: [] }, ...prev]);
+    setChatId(id);
+    setTab("talk");
+  }
+
+  function trainOnChat() {
+    const loaded = coreRef.current;
+    const personal = adapterRef.current;
+    if (!loaded || !personal) return;
+    const pairs: { user: string; answer: string }[] = [];
+    const msgs = chat.messages;
+    for (let i = 0; i < msgs.length - 1; i++) {
+      if (msgs[i].role === "user" && msgs[i + 1].role === "assistant" && msgs[i + 1].text.trim()) {
+        pairs.push({ user: msgs[i].text.slice(0, 240), answer: msgs[i + 1].text.slice(0, 240) });
+      }
+    }
+    if (!pairs.length) {
+      setLearnNote("В этом разговоре ещё нечего учить.");
+      return;
+    }
+    setLearning(true);
+    setLearnNote("Шаг по личному адаптеру…");
+    window.setTimeout(() => {
+      const result = adapterLearn(loaded, pairs, personal);
+      setAdapter(result.adapter);
+      setLearning(false);
+      setLearnNote(
+        result.loss
+          ? `Шаг сделан. Потеря на твоих репликах: ${result.loss.toFixed(3)}. Базовые веса не тронуты.`
+          : "Не вышло снять шаг — реплики слишком короткие.",
+      );
+    }, 30);
+  }
+
+  const status =
+    coreState === "ready" ? "ядро на устройстве" : coreState === "loading" ? "пробую веса" : "библиотека ядра";
+
+  if (!hydrated) return <div className="h-dvh bg-ink" />;
+  if (!profile) {
+    return (
+      <Intro
+        onDone={(next) => {
+          localStorage.setItem("ultra.profile.v1", JSON.stringify(next));
+          setProfile(next);
+          setTab("home");
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="flex h-dvh flex-col bg-ink text-ivory">
+      <header className="flex items-center gap-3 px-4 py-3 md:px-6">
+        <button type="button" className="text-ivory" onClick={() => setTab("settings")} aria-label="Меню">
+          <Menu className="size-6" />
+        </button>
+        <span className="grid h-9 w-9 place-items-center rounded-full bg-gold/20 text-gold">
+          <Cpu className="size-5" />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold tracking-wide">
+            PERSONAL <span className="text-gold">AI</span>
+          </p>
+          <p className="text-xs text-mist">
+            <span className="text-emerald-400">●</span> {coreState === "ready" ? "Онлайн" : status}
+          </p>
+        </div>
+        <button type="button" className="ml-auto text-ivory" onClick={() => setTab("talk")} aria-label="Поиск">
+          <Search className="size-5" />
+        </button>
+        <button type="button" className="text-ivory" onClick={() => setTab("settings")} aria-label="Настройки">
+          <Bell className="size-5" />
+        </button>
+      </header>
+
+      <div className="flex min-h-0 flex-1">
+        <main className="flex min-h-0 min-w-0 flex-1 flex-col pb-20">
+          {tab === "home" ? (
+            <section className="mx-auto flex w-full max-w-lg flex-1 flex-col overflow-auto px-4 py-2">
+              <div className="flex items-start justify-between gap-3">
+                <div>
+                  <h2 className="text-2xl font-semibold">Привет, {profile.name}!</h2>
+                  <p className="mt-1 text-mist">Чем займёмся сегодня?</p>
+                  <div className="mt-3 flex flex-wrap gap-2">
+                    <button type="button" onClick={() => downloadFile("PERSONAL_AI_FULL.zip")} className="violet-btn h-10 rounded-full px-4 text-sm font-medium">
+                      Скачать всё ZIP
+                    </button>
+                    <button type="button" onClick={() => downloadFile("PERSONAL_AI.ipa")} className="h-10 rounded-full border border-ivory/15 px-4 text-sm">
+                      Скачать IPA
+                    </button>
+                  </div>
+                </div>
+                <img src={assetPath("/robot.jpg")} alt="" className="h-24 w-20 rounded-2xl object-cover object-top shadow-[0_0_24px_rgba(192,132,252,0.45)]" />
+              </div>
+              <div className="mt-5 grid grid-cols-3 gap-3">
+                {TOOLS.map((tool) => (
+                  <button
+                    key={tool.title}
+                    type="button"
+                    onClick={() => {
+                      if (tool.memory) setMemKind("project");
+                      setTab(tool.id);
+                    }}
+                    className="glow-card flex h-28 flex-col items-center justify-center gap-2 rounded-2xl px-2 text-center"
+                  >
+                    <tool.icon className="size-6 text-gold" />
+                    <span className="text-xs leading-tight">{tool.title}</span>
+                  </button>
+                ))}
+              </div>
+              <div className="mt-6 flex items-center justify-between">
+                <h3 className="font-medium">Недавние чаты</h3>
+                <button type="button" className="text-sm text-gold" onClick={() => setTab("talk")}>
+                  Все ›
+                </button>
+              </div>
+              <ul className="mt-3 space-y-2">
+                {chats.slice(0, 4).map((c) => (
+                  <li key={c.id}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setChatId(c.id);
+                        setTab("talk");
+                      }}
+                      className="flex w-full items-center gap-3 rounded-2xl bg-panel/80 px-3 py-3 text-left"
+                    >
+                      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-gold/15 text-gold">
+                        <MessageSquareText className="size-4" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate">{c.title}</span>
+                        <span className="block truncate text-xs text-mist">
+                          {c.messages.length ? `${c.messages.length} реплик` : "пустой разговор"}
+                        </span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <form
+                className="mt-4 flex items-center gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const q = draft.trim();
+                  if (!q) return;
+                  setTab("talk");
+                  void send(q);
+                }}
+              >
+                <button type="button" onClick={newChat} className="grid h-11 w-11 shrink-0 place-items-center rounded-full border border-ivory/15" aria-label="Новый чат">
+                  <Plus className="size-5" />
+                </button>
+                <input
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  placeholder="Напиши сообщение..."
+                  className="h-11 min-w-0 flex-1 rounded-full border border-ivory/10 bg-panel px-4 outline-none"
+                />
+                <button type="button" onClick={() => setTab("voice")} className="text-mist" aria-label="Голос">
+                  <Mic className="size-5" />
+                </button>
+                <button type="submit" className="grid h-11 w-11 shrink-0 place-items-center rounded-full violet-btn" aria-label="Отправить">
+                  <Send className="size-4" />
+                </button>
+              </form>
+            </section>
+          ) : null}
+          {tab === "talk" ? (
+            <>
+              <div className="flex gap-2 overflow-x-auto border-b border-ivory/10 px-4 py-3">
+                <button
+                  type="button"
+                  onClick={newChat}
+                  className="inline-flex h-10 shrink-0 items-center gap-2 rounded-full border border-ivory/10 px-3 text-sm text-mist hover:text-ivory"
+                >
+                  <Plus className="size-4" />
+                  Новый
+                </button>
+                {chats.map((c) => (
+                  <button
+                    key={c.id}
+                    type="button"
+                    onClick={() => setChatId(c.id)}
+                    className={`h-10 max-w-48 shrink-0 truncate rounded-full border px-3 text-sm ${
+                      c.id === chat.id ? "border-gold text-gold" : "border-ivory/10 text-mist"
+                    }`}
+                  >
+                    {c.title}
+                  </button>
+                ))}
+                <input
+                  value={seek}
+                  onChange={(e) => setSeek(e.target.value)}
+                  placeholder="Поиск"
+                  className="h-10 w-28 shrink-0 rounded-full border border-ivory/10 bg-transparent px-3 text-sm outline-none focus:border-gold"
+                />
+              </div>
+              {seek.trim().length > 1 ? (
+                <div className="flex gap-2 overflow-x-auto border-b border-ivory/10 px-4 py-2">
+                  {searchMessages(chats, seek).map((hit) => (
+                    <button
+                      key={`${hit.chatId}-${hit.snippet}`}
+                      type="button"
+                      onClick={() => setChatId(hit.chatId)}
+                      className="h-9 max-w-64 shrink-0 truncate rounded-full border border-ivory/10 px-3 text-xs text-mist"
+                    >
+                      {hit.title}: {hit.snippet}
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              <div ref={scroller} className="min-h-0 flex-1 space-y-8 overflow-y-auto px-4 py-6 md:px-8">
+                {chat.messages.length === 0 ? (
+                  <div className="mx-auto max-w-xl pt-8">
+                    <p className="font-serif text-4xl italic leading-tight text-ivory">Слушаю.</p>
+                    <p className="mt-4 max-w-md text-base leading-relaxed text-mist">
+                      Своя архитектура, свои веса, твоя память. Чужую модель я не вызываю. Спроси про код, счёт или
+                      мысль.
+                    </p>
+                    <div className="mt-6 flex flex-wrap gap-2">
+                      {STARTERS.map((s) => (
+                        <button
+                          key={s}
+                          type="button"
+                          onClick={() => void send(s)}
+                          className="rounded-full border border-ivory/10 px-4 py-2 text-left text-sm text-ivory hover:border-gold"
+                        >
+                          {s}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  chat.messages.map((m) => (
+                    <article key={m.id} className={m.role === "user" ? "ml-auto max-w-xl" : "max-w-2xl"}>
+                      <p
+                        className={`text-xs uppercase tracking-widest ${m.role === "user" ? "text-right text-mist" : "text-gold"}`}
+                      >
+                        {m.role === "user" ? "ты" : "ultra"}
+                        {m.via ? <span className="ml-2 normal-case tracking-normal text-mist">{m.via}</span> : null}
+                      </p>
+                      <div className={`mt-2 ${m.role === "user" ? "border-r border-gold pr-4 text-right font-serif text-lg" : ""}`}>
+                        {m.role === "assistant" ? (
+                          <RichText text={m.text} onRun={launch} />
+                        ) : (
+                          <p className="whitespace-pre-wrap leading-snug">{m.text}</p>
+                        )}
+                      </div>
+                    </article>
+                  ))
+                )}
+              </div>
+              <form
+                className="flex items-end gap-2 border-t border-ivory/10 px-4 py-3 md:px-6"
+                onPointerDown={() => primeVoice()}
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void send(draft);
+                }}
+              >
+                <button
+                  type="button"
+                  aria-label={listening ? "Остановить микрофон" : "Слушать"}
+                  onClick={() => (listening ? stopAll() : beginListen(true))}
+                  className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border ${
+                    listening ? "border-gold text-gold" : "border-ivory/10 text-mist"
+                  }`}
+                >
+                  <Mic className="size-5" />
+                </button>
+                <button
+                  type="button"
+                  aria-label="Произнести последний ответ"
+                  onClick={() => {
+                    primeVoice();
+                    const last = [...chat.messages].reverse().find((m) => m.role === "assistant" && m.text && m.text !== "…");
+                    if (!last) {
+                      setSpeaking(true);
+                      speakCtl.current = speak("Я здесь. Спроси — и я отвечу вслух.", timbre, () => setSpeaking(false), mood);
+                      return;
+                    }
+                    setSpeaking(true);
+                    speakCtl.current = speak(last.text, timbre, () => setSpeaking(false), mood);
+                  }}
+                  className={`grid h-12 w-12 shrink-0 place-items-center rounded-full border ${
+                    speaking ? "border-gold text-gold" : "border-ivory/10 text-mist"
+                  }`}
+                >
+                  <AudioLines className="size-5" />
+                </button>
+                <textarea
+                  value={draft}
+                  onChange={(e) => setDraft(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void send(draft);
+                    }
+                  }}
+                  rows={1}
+                  placeholder="Спроси ядро"
+                  className="max-h-32 min-h-12 flex-1 resize-none rounded-2xl border border-ivory/10 bg-panel px-4 py-3 text-base outline-none placeholder:text-mist focus:border-gold"
+                />
+                {busy ? (
+                  <button
+                    type="button"
+                    onClick={stopAll}
+                    className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gold text-ink"
+                    aria-label="Остановить"
+                  >
+                    <Square className="size-4" />
+                  </button>
+                ) : (
+                  <button
+                    type="submit"
+                    className="grid h-12 w-12 shrink-0 place-items-center rounded-full bg-gold text-ink disabled:opacity-40"
+                    aria-label="Отправить"
+                    disabled={!draft.trim()}
+                  >
+                    <Send className="size-4" />
+                  </button>
+                )}
+              </form>
+            </>
+          ) : null}
+
+          {tab === "code" ? (
+            <section className="grid min-h-0 flex-1 md:grid-cols-2">
+              <div className="flex min-h-0 flex-col border-b border-ivory/10 md:border-r md:border-b-0">
+                <div className="flex items-center gap-2 px-4 py-3">
+                  <h2 className="font-serif text-2xl">Ателье</h2>
+                  <button
+                    type="button"
+                    onClick={runEditor}
+                    className="ml-auto inline-flex h-10 items-center gap-2 rounded-full bg-gold px-4 text-sm font-medium text-ink"
+                  >
+                    <Play className="size-4" />
+                    Запустить
+                  </button>
+                </div>
+                <textarea
+                  value={editor}
+                  onChange={(e) => setEditor(e.target.value)}
+                  spellCheck={false}
+                  className="min-h-64 flex-1 resize-none bg-ink px-4 pb-4 font-mono text-sm leading-relaxed outline-none"
+                  aria-label="Редактор кода"
+                />
+                <div className="flex gap-2 px-4 pb-4">
+                  <button
+                    type="button"
+                    className="h-10 rounded-full border border-ivory/10 px-4 text-sm text-mist"
+                    onClick={() => void send(`Посмотри код и скажи, что он делает:\n\n\`\`\`js\n${editor.slice(0, 1200)}\n\`\`\``)}
+                  >
+                    Спросить ядро
+                  </button>
+                </div>
+              </div>
+              <div className="min-h-0 overflow-auto p-4">
+                <h3 className="text-xs uppercase tracking-widest text-mist">Результат</h3>
+                {!run ? <p className="mt-3 text-mist">Здесь появится вывод или страница.</p> : null}
+                {run?.html ? (
+                  <iframe
+                    title="Превью"
+                    sandbox="allow-scripts"
+                    className="mt-3 h-96 w-full rounded-2xl border border-ivory/10 bg-ink"
+                    srcDoc={run.html}
+                  />
+                ) : null}
+                {run && !run.html ? (
+                  <>
+                    <iframe title="Выполнение" sandbox="allow-scripts" className="h-px w-full opacity-0" key={run.id} srcDoc={srcDocForJs(run.code, run.id)} />
+                    <pre className="mt-3 whitespace-pre-wrap font-mono text-sm text-ivory">
+                      {run.error
+                        ? run.error
+                        : [run.logs.join("\n"), run.result].filter(Boolean).join("\n") || "Жду вывод…"}
+                    </pre>
+                  </>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
+
+          {tab === "memory" ? (
+            <section className="mx-auto flex w-full max-w-xl flex-1 flex-col px-4 py-6">
+              <h2 className="font-serif text-3xl italic">Память</h2>
+              <p className="mt-2 text-mist">
+                Память на устройстве. Она не переписывает веса — для этого отдельный шаг на вкладке «Ядро».
+              </p>
+              <ul className="mt-6 flex flex-1 flex-col gap-3 overflow-auto">
+                {memory.length === 0 ? <li className="text-mist">Пока пусто.</li> : null}
+                {memory.map((m) => (
+                  <li key={m.id} className="flex items-start gap-3 border-b border-ivory/10 py-3">
+                    <p className="flex-1 leading-relaxed">
+                      <span className="mr-2 text-xs uppercase tracking-widest text-gold">
+                        {{ fact: "факт", preference: "вкус", project: "проект", note: "заметка" }[m.kind ?? "fact"]}
+                      </span>
+                      {m.text}
+                    </p>
+                    <button
+                      type="button"
+                      aria-label="Удалить факт"
+                      className="grid h-10 w-10 shrink-0 place-items-center text-mist hover:text-ivory"
+                      onClick={() => setMemory((prev) => prev.filter((x) => x.id !== m.id))}
+                    >
+                      <Trash2 className="size-4" />
+                    </button>
+                  </li>
+                ))}
+              </ul>
+              <form
+                className="mt-4 flex flex-col gap-2"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const text = fact.trim();
+                  if (!text) return;
+                  const saved = remember(memory, text, memKind);
+                  setMemory(saved.items);
+                  setMemNote(saved.note);
+                  setFact("");
+                }}
+              >
+                <div className="flex gap-2">
+                  {(
+                    [
+                      ["fact", "Факт"],
+                      ["preference", "Вкус"],
+                      ["project", "Проект"],
+                    ] as const
+                  ).map(([id, label]) => (
+                    <button
+                      key={id}
+                      type="button"
+                      onClick={() => setMemKind(id)}
+                      className={`h-9 rounded-full border px-3 text-xs ${memKind === id ? "border-gold text-gold" : "border-ivory/10 text-mist"}`}
+                    >
+                      {label}
+                    </button>
+                  ))}
+                </div>
+                <input
+                  value={fact}
+                  onChange={(e) => setFact(e.target.value)}
+                  placeholder="Запомни: меня зовут…"
+                  className="h-12 flex-1 rounded-2xl border border-ivory/10 bg-panel px-4 outline-none focus:border-gold"
+                />
+                <button type="submit" className="h-12 rounded-full bg-gold px-4 text-sm font-medium text-ink">
+                  Записать
+                </button>
+              </form>
+              {memNote ? <p className="mt-3 text-sm text-mist">{memNote}</p> : null}
+            </section>
+          ) : null}
+
+          {tab === "learn" ? (
+            <section className="mx-auto w-full max-w-lg flex-1 overflow-auto px-4 py-6">
+              <h2 className="text-3xl font-semibold">Обучение</h2>
+              <p className="mt-3 leading-relaxed text-mist">
+                Один шаг по репликам открытого разговора. Меняется только личный адаптер, базовые веса остаются.
+              </p>
+              <button
+                type="button"
+                disabled={learning}
+                onClick={trainOnChat}
+                className="violet-btn mt-6 h-12 w-full rounded-full text-sm font-medium disabled:opacity-60"
+              >
+                {learning ? "Считаю шаг…" : "Учить на этом разговоре"}
+              </button>
+              {learnNote ? <p className="mt-4 text-sm">{learnNote}</p> : null}
+            </section>
+          ) : null}
+
+          {tab === "voice" ? (
+            <section className="mx-auto flex w-full max-w-lg flex-1 flex-col items-center px-4 py-8 text-center">
+              <div className={`relative grid h-52 w-52 place-items-center ${listening || speaking ? "orb-live" : ""}`}>
+                <span className="orb-spin absolute inset-2 rounded-full border border-dashed border-gold" />
+                <span className="orb-breathe absolute inset-10 rounded-full border border-gold" />
+                <span className="h-8 w-8 rounded-full bg-gold" />
+              </div>
+              <h2 className="mt-6 text-3xl font-semibold">
+                {listening ? "Слушаю" : speaking || busy ? "Говорю" : live ? "Диалог" : MOODS.find((m) => m.id === mood)?.label}
+              </h2>
+              <p className="mt-3 max-w-sm leading-relaxed text-mist">
+                Нажми «Диалог» один раз. Говори — я отвечу и снова слушаю, пока не нажмёшь «Стоп».
+              </p>
+              {heard ? <p className="mt-4 text-sm text-mist">Ты: {heard}</p> : null}
+              {said ? (
+                <p className="mt-2 max-w-sm font-serif text-xl italic leading-snug text-ivory">{said}</p>
+              ) : (
+                <p className="mt-4 min-h-6 text-ivory" />
+              )}
+              {voiceError ? <p className="mt-2 text-sm text-gold">{voiceError}</p> : null}
+              <div className="mt-6 flex flex-wrap justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (liveRef.current || listening || speaking || busy) {
+                      stopAll();
+                      return;
+                    }
+                    startLive();
+                  }}
+                  className="h-12 rounded-full bg-gold px-5 text-sm font-medium text-ink"
+                >
+                  {live || listening || speaking || busy ? "Стоп" : "Диалог"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => (listening ? stopAll() : beginListen(true))}
+                  className="h-12 rounded-full border border-ivory/10 px-5 text-sm text-ivory"
+                >
+                  {listening ? "Слышу…" : "Микрофон"}
+                </button>
+              </div>
+              <div className="mt-4 flex flex-wrap justify-center gap-2">
+                {MOODS.map((item) => (
+                  <button
+                    key={item.id}
+                    type="button"
+                    onClick={() => setMood(item.id)}
+                    className={`h-9 rounded-full px-3 text-sm ${mood === item.id ? "bg-gold font-medium text-ink" : "border border-ivory/10 text-ivory"}`}
+                  >
+                    {item.label}
+                  </button>
+                ))}
+              </div>
+            </section>
+          ) : null}
+
+          {tab === "settings" ? (
+            <section className="mx-auto w-full max-w-2xl flex-1 overflow-auto px-4 py-6 md:px-8">
+              <h2 className="text-3xl font-semibold">Настройки</h2>
+              <p className="mt-3 leading-relaxed text-mist">{checkNote}</p>
+              <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-ivory/10 bg-ivory/10 sm:grid-cols-3">
+                {[
+                  ["Норма", "RMSNorm"],
+                  ["Позиции", "RoPE"],
+                  ["Внимание", "GQA 4/2"],
+                  ["Блок", "SwiGLU"],
+                  ["Связь", "общие веса"],
+                  ["Слои", "4 × 128"],
+                ].map(([k, v]) => (
+                  <div key={k} className="bg-ink p-4">
+                    <dt className="text-xs uppercase tracking-widest text-mist">{k}</dt>
+                    <dd className="mt-1 text-ivory">{v}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-8 space-y-4">
+                <label className="flex items-center justify-between gap-4">
+                  <span>Произносить ответы</span>
+                  <input
+                    type="checkbox"
+                    checked={speakReplies}
+                    onChange={(e) => setSpeakReplies(e.target.checked)}
+                    className="h-5 w-5 accent-gold"
+                  />
+                </label>
+                <label className="block">
+                  <span className="text-sm text-mist">Температура сети: {temperature.toFixed(2)}</span>
+                  <input
+                    type="range"
+                    min={0}
+                    max={0.9}
+                    step={0.05}
+                    value={temperature}
+                    onChange={(e) => setTemperature(Number(e.target.value))}
+                    className="mt-2 w-full accent-gold"
+                  />
+                </label>
+                <p className="text-sm leading-relaxed text-mist">
+                  Ноль — сеть повторяет выученное точно. Выше — свободнее и менее надёжно. Код и расчёты идут из
+                  библиотеки и инструментов, не из чужого облака.
+                </p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    disabled={learning || coreState !== "ready"}
+                    onClick={trainOnChat}
+                    className="h-11 rounded-full bg-gold px-4 text-sm font-medium text-ink disabled:opacity-40"
+                  >
+                    {learning ? "Учусь…" : "Шаг на этом диалоге"}
+                  </button>
+                  <button
+                    type="button"
+                    className="h-11 rounded-full border border-ivory/10 px-4 text-sm"
+                    onClick={() => {
+                      setAdapter(freshAdapter(128));
+                      setLearnNote("Личный адаптер сброшен. Базовые веса на месте.");
+                    }}
+                  >
+                    Сбросить адаптер
+                  </button>
+                  <button
+                    type="button"
+                    className="h-11 rounded-full border border-ivory/10 px-4 text-sm"
+                    onClick={() => {
+                      const blob = new Blob([JSON.stringify({ memory, chats }, null, 2)], { type: "application/json" });
+                      const url = URL.createObjectURL(blob);
+                      const a = document.createElement("a");
+                      a.href = url;
+                      a.download = "ultra-memory.json";
+                      a.click();
+                      URL.revokeObjectURL(url);
+                    }}
+                  >
+                    Забрать память
+                  </button>
+                  <button
+                    type="button"
+                    className="h-11 rounded-full border border-ivory/10 px-4 text-sm"
+                    onClick={() => {
+                      const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
+                      const a = document.createElement("a");
+                      a.href = `${prefix}/PERSONAL_AI_ULTIMATE.zip`;
+                      a.download = "PERSONAL_AI_ULTIMATE.zip";
+                      document.body.appendChild(a);
+                      a.click();
+                      a.remove();
+                    }}
+                  >
+                    Скачать проект
+                  </button>
+                  <button type="button" className="violet-btn h-11 rounded-full px-4 text-sm" onClick={() => downloadFile("PERSONAL_AI_FULL.zip")}>
+                    Скачать всё ZIP
+                  </button>
+                  <button type="button" className="h-11 rounded-full border border-ivory/15 px-4 text-sm" onClick={() => downloadFile("PERSONAL_AI.ipa")}>
+                    Скачать IPA
+                  </button>
+                </div>
+                {learnNote ? <p className="text-sm text-ivory">{learnNote}</p> : null}
+              </div>
+              <div className="mt-8">
+                <button
+                  type="button"
+                  className="text-sm text-mist underline-offset-4 hover:text-ivory hover:underline"
+                  onClick={() => {
+                    const rest = chats.filter((c) => c.id !== chat.id);
+                    if (!rest.length) {
+                      const fresh = { id: uid(), title: "Новый разговор", messages: [] as Msg[] };
+                      setChats([fresh]);
+                      setChatId(fresh.id);
+                      return;
+                    }
+                    setChats(rest);
+                    setChatId(rest[0].id);
+                  }}
+                >
+                  Удалить текущий разговор
+                </button>
+                <button
+                  type="button"
+                  className="mt-4 block text-sm text-mist underline-offset-4 hover:text-ivory hover:underline"
+                  onClick={() => {
+                    localStorage.removeItem("ultra.profile.v1");
+                    setProfile(null);
+                  }}
+                >
+                  Выйти из профиля
+                </button>
+              </div>
+            </section>
+          ) : null}
+        </main>
+      </div>
+
+      <nav className="fixed inset-x-0 bottom-0 z-20 grid grid-cols-5 border-t border-ivory/10 bg-ink/95 backdrop-blur" aria-label="Разделы">
+        {NAV.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            onClick={() => setTab(item.id)}
+            className={`flex h-16 flex-col items-center justify-center gap-1 text-[11px] ${
+              tab === item.id ? "text-gold" : "text-mist"
+            }`}
+          >
+            <item.icon className="size-5" />
+            {item.label}
+          </button>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+function Intro({ onDone }: { onDone: (profile: Profile) => void }) {
+  const [step, setStep] = useState<"welcome" | "tour" | "account">("welcome");
+  const [slide, setSlide] = useState(0);
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [repeat, setRepeat] = useState("");
+  const [note, setNote] = useState("");
+  const portrait = assetPath("/robot.jpg");
+
+  if (step === "welcome") {
+    return (
+      <div className="mx-auto flex h-dvh w-full max-w-md flex-col bg-ink px-6 py-8 text-ivory">
+        <div className="text-center">
+          <span className="mx-auto grid h-14 w-14 place-items-center rounded-full bg-gold/20 text-gold shadow-[0_0_24px_rgba(192,132,252,0.6)]">
+            <Cpu className="size-7" />
+          </span>
+          <h1 className="mt-4 text-3xl font-semibold tracking-wide">
+            PERSONAL <span className="text-gold">AI</span>
+          </h1>
+          <p className="mt-1 text-sm text-mist">Твой персональный искусственный интеллект</p>
+        </div>
+        <img src={portrait} alt="" className="mx-auto mt-4 h-64 w-52 rounded-[2rem] object-cover object-top shadow-[0_0_40px_rgba(168,85,247,0.45)]" />
+        <h2 className="mt-4 text-center text-2xl font-semibold leading-tight">
+          Умный помощник
+          <br />
+          для любых задач
+        </h2>
+        <p className="mt-3 text-center text-xs uppercase tracking-widest text-mist">
+          Анализ · Обучение · Автоматизация
+          <br />
+          Планирование · Развитие
+        </p>
+        <button type="button" className="violet-btn mt-auto h-12 rounded-full text-sm font-medium" onClick={() => setStep("tour")}>
+          Начать
+        </button>
+        <button type="button" className="mt-3 text-sm text-mist" onClick={() => setStep("account")}>
+          Уже есть аккаунт? <span className="text-gold">Войти</span>
+        </button>
+      </div>
+    );
+  }
+
+  if (step === "tour") {
+    const slides = [
+      {
+        title: "Общайся.",
+        accent: "Учись. Развивайся.",
+        body: "Анализ, ответы, обучение и помощь — в одном приложении на этом устройстве.",
+      },
+      {
+        title: "Код, память, голос.",
+        accent: "Всё рядом.",
+        body: "Пиши задачи, сохраняй факты и слушай ответ. Чужие облачные модели не подключаются.",
+      },
+    ];
+    const current = slides[slide];
+    return (
+      <div className="mx-auto flex h-dvh w-full max-w-md flex-col bg-ink px-6 py-6 text-ivory">
+        <button type="button" className="self-end text-sm text-mist" onClick={() => onDone({ name: "друг", email: "" })}>
+          Пропустить
+        </button>
+        <div className="relative mx-auto mt-4 h-64 w-64">
+          <img src={portrait} alt="" className="absolute left-6 top-0 h-40 w-40 rounded-full object-cover object-top ring-2 ring-gold/60" />
+          <img src={portrait} alt="" className="absolute bottom-0 right-2 h-28 w-28 rounded-full object-cover object-[50%_20%] ring-2 ring-fuchsia-400/50" />
+          <img src={portrait} alt="" className="absolute bottom-2 left-0 h-24 w-24 rounded-full object-cover object-[50%_30%] ring-2 ring-gold/40" />
+        </div>
+        <h2 className="mt-6 text-center text-3xl font-semibold">
+          {current.title}
+          <br />
+          <span className="text-gold">{current.accent}</span>
+        </h2>
+        <p className="mt-3 text-center text-sm leading-relaxed text-mist">{current.body}</p>
+        <div className="mt-auto flex items-center justify-between">
+          <div className="flex gap-1.5">
+            {slides.map((_, i) => (
+              <span key={i} className={`h-1.5 rounded-full ${i === slide ? "w-6 bg-gold" : "w-1.5 bg-ivory/25"}`} />
+            ))}
+          </div>
+          <button
+            type="button"
+            className="grid h-12 w-12 place-items-center rounded-full violet-btn"
+            onClick={() => (slide < slides.length - 1 ? setSlide(slide + 1) : setStep("account"))}
+            aria-label="Дальше"
+          >
+            <Send className="size-4 rotate-[-40deg]" />
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="mx-auto flex h-dvh w-full max-w-md flex-col overflow-auto bg-ink px-6 py-8 text-ivory">
+      <div className="text-center">
+        <span className="mx-auto grid h-12 w-12 place-items-center rounded-full bg-gold/20 text-gold">
+          <Cpu className="size-6" />
+        </span>
+        <h1 className="mt-3 text-2xl font-semibold">
+          PERSONAL <span className="text-gold">AI</span>
+        </h1>
+        <h2 className="mt-4 text-xl font-semibold">Создание аккаунта</h2>
+        <p className="mt-2 text-sm text-mist">Профиль хранится только на этом устройстве. Пароль никуда не отправляется и не сохраняется.</p>
+      </div>
+      <label className="mt-6 block">
+        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Имя" className="h-12 w-full rounded-2xl border border-ivory/10 bg-panel px-4 outline-none" />
+      </label>
+      <label className="mt-3 block">
+        <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" className="h-12 w-full rounded-2xl border border-ivory/10 bg-panel px-4 outline-none" />
+      </label>
+      <label className="mt-3 block">
+        <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" type="password" className="h-12 w-full rounded-2xl border border-ivory/10 bg-panel px-4 outline-none" />
+      </label>
+      <label className="mt-3 block">
+        <input value={repeat} onChange={(e) => setRepeat(e.target.value)} placeholder="Повторите пароль" type="password" className="h-12 w-full rounded-2xl border border-ivory/10 bg-panel px-4 outline-none" />
+      </label>
+      <button
+        type="button"
+        className="violet-btn mt-5 h-12 rounded-full text-sm font-medium"
+        onClick={() => {
+          if (name.trim().length < 2) {
+            setNote("Напиши имя — им я буду здороваться.");
+            return;
+          }
+          if (password.length < 4 || password !== repeat) {
+            setNote("Пароль короткий или повтор не совпал. Он не сохранится, это только проверка.");
+            return;
+          }
+          onDone({ name: name.trim(), email: email.trim() });
+        }}
+      >
+        Создать аккаунт
+      </button>
+      {note ? <p className="mt-3 text-center text-sm text-gold">{note}</p> : null}
+      <p className="mt-4 text-center text-xs text-mist">Apple, Google и Telegram сюда не подключены.</p>
+      <div className="mt-3 grid grid-cols-3 gap-3">
+        {["Apple", "Google", "Telegram"].map((brand) => (
+          <button
+            key={brand}
+            type="button"
+            onClick={() => setNote(`${brand} не подключён. Создай профиль на этом устройстве.`)}
+            className="h-12 rounded-2xl border border-ivory/10 text-xs"
+          >
+            {brand}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
