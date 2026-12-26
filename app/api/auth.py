@@ -30,7 +30,7 @@ reset_limiter = SlidingWindowLimiter(limit=5, window=900)
 # Argon2 требует много памяти: не больше двух хеширований одновременно.
 hash_slots = threading.BoundedSemaphore(2)
 DUMMY_HASH = hash_password("dummy-password-for-constant-time")
-EMAIL = re.compile(r"[^@\\s]+@[^@\\s]+\\.[^@\\s]+")
+EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
 
 
 def throttle(limiter, key):
