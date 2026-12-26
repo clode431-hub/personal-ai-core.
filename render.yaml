@@ -1,0 +1,10 @@
+services:
+  - type: web
+    name: personal-ai
+    runtime: node
+    plan: starter
+    buildCommand: npm install && npm run build
+    startCommand: node scripts/with-app-env.mjs vite preview --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: NODE_VERSION
+        value: "22"

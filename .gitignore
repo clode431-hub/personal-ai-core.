@@ -1,18 +1,19 @@
-.env
-.venv/
+node_modules/
+dist/
+.output/
+.vercel/
+.grok/
+.project_id
+.node_modules.lock
 __pycache__/
 *.pyc
-*.pyo
-*.db*
-*.bak
-*.tar.gz
-data/personal_ai.db
-data/corpus/raw/
-data/corpus/backup/
-# Оставляем runs/first_corpus_v1 и stage1 checkpoint в дистрибутиве
-
-# Temporary files and logs
-.pytest_cache/
+ios/PersonalAI/.build/
+ios/PersonalAI/web/
+PERSONAL_AI_FULL.zip
+public/*.zip
+public/PERSONAL_AI.ipa
+attachments/
+artifacts/
+screenshots/
 *.log
-data/*.db-shm
-data/*.db-wal
+.DS_Store
