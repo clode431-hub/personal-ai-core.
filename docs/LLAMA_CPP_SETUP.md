@@ -128,3 +128,18 @@ Do not train the 1.7B or 4B foundation model on the current iPhone or CPU-only V
 - preserve rollback and the base model checksum.
 
 Training on unreviewed chat history is disabled by design. A lower training loss is not sufficient evidence of improved answers.
+
+
+## Real web search
+
+The Studio search path uses an authenticated server function in `src/lib/personal/web-search.ts`. It expects a SearXNG-compatible JSON endpoint and never sends the search request directly from browser code.
+
+Configure the application server with a private or trusted SearXNG instance:
+
+```sh
+SEARCH_URL=https://search.example.org/search
+```
+
+The server appends `format=json` and the user query, validates result URLs as HTTP(S), limits the request to 20 seconds and the response to 2 MB, and returns a small set of title/URL/snippet results. The endpoint must have JSON format enabled in its SearXNG settings. Replace the example hostname with the actual instance you control; no search provider is bundled or provisioned automatically.
+
+A successful web-search request currently returns source links and snippets to the chat. It does not yet crawl full pages, extract PDFs, cross-check claims across sources, or run a multi-step research agent. Those are subsequent capabilities. If `SEARCH_URL` is absent or the search service is unavailable, the UI falls back to the existing on-device/library response and must not claim that a live search succeeded.
