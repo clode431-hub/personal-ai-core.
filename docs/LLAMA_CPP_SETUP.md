@@ -112,9 +112,11 @@ The Studio chat now has an authenticated server-side integration path through `s
 LLAMA_SERVER_URL=http://127.0.0.1:8081
 LLAMA_MODEL=qwen3-1.7b
 LLAMA_API_KEY=<same secret passed to llama-server, if enabled>
+LLAMA_MAX_TOKENS=8192
+LLAMA_TIMEOUT_MS=120000
 ```
 
-Keep these variables server-only (never prefix them with `VITE_`). If the application server and llama.cpp run on different machines, use a private network address reachable only by the application server and protect the connection; do not expose the inference port publicly. The gateway currently uses non-streaming chat completions with a 45-second timeout and a bounded response. The compact on-device engine remains the fallback when the sidecar is unavailable. Streaming, cancellation propagation and durable per-user rate limiting remain follow-up engineering work.
+Keep these variables server-only (never prefix them with `VITE_`). If the application server and llama.cpp run on different machines, use a private network address reachable only by the application server and protect the connection; do not expose the inference port publicly. The gateway currently uses non-streaming chat completions. It accepts up to 64 history messages (32K characters each) and 64K characters of memory context. Generation limits are configurable through `LLAMA_MAX_TOKENS` (default 8192; accepted range 256–131072) and `LLAMA_TIMEOUT_MS` (default 120000; accepted range 5000–300000). These are request safeguards, not the model's native context window: configure llama.cpp `--ctx-size` and available memory separately. The compact on-device engine remains the fallback when the sidecar is unavailable. Streaming, cancellation propagation and durable per-user rate limiting remain follow-up engineering work.
 
 ## Fine-tuning path
 
