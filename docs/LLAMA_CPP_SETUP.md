@@ -2,40 +2,46 @@
 
 Status: deployment recipe; model weights are not committed to this repository.
 
-## Selected starting model
+## Model choice by available hardware
 
-Use the official `Qwen/Qwen3-4B-GGUF` repository and start with `Q4_K_M`.
+The existing Yandex Cloud VM is a small CPU-only instance: Ubuntu 24.04, 2 vCPU, about 3.86 GB RAM and no GPU. That changes the deployment choice.
 
-- 4.0B parameters, 36 layers, GQA (32 query heads / 8 KV heads).
-- Native context: 32,768 tokens; do not enable long context until RAM has been measured.
-- Official Q4_K_M artifact is approximately 2.5 GB.
-- Model card declares Apache-2.0. Keep the upstream license with any redistribution.
-- Qwen3 supports thinking and non-thinking modes and multilingual instruction following.
+| Profile | Model | Approx. Q4 file size | Intended use |
+|---|---|---:|---|
+| Current VM trial | Qwen3-1.7B Q4_K_M | about 1.28 GB | First local inference test, 2K context, one slot; memory and speed must be measured |
+| Small fallback | Qwen3-0.6B Q4_K_M | about 0.48 GB | If 1.7B exceeds RAM or is too slow |
+| Larger target | Qwen3-4B Q4_K_M | about 2.5 GB | A server with materially more RAM or GPU; not recommended on the current 3.86 GB VM |
+
+Qwen3-1.7B is a 1.7B-parameter multilingual instruction model with 28 layers, GQA (16 query heads / 8 KV heads) and a native 32,768-token context. Its official model card declares Apache-2.0. A published GGUF Q4_K_M conversion is approximately 1.28 GB; the actual official repository artifact should be checked after download.
+
+Qwen3-0.6B is also Apache-2.0 and its Q4_K_M GGUF conversion is approximately 0.48 GB.
+
+Qwen3-4B has 4.0B parameters, 36 layers and a Q4_K_M artifact around 2.5 GB. That is the next quality target, not a sensible always-on choice for the current VM.
 
 Sources:
+- https://huggingface.co/Qwen/Qwen3-1.7B-GGUF
+- https://huggingface.co/Qwen/Qwen3-0.6B-GGUF
+- https://huggingface.co/ggml-org/Qwen3-1.7B-GGUF
 - https://huggingface.co/Qwen/Qwen3-4B-GGUF
 - https://github.com/QwenLM/Qwen3
 - https://github.com/ggml-org/llama.cpp
 
-Qwen3-8B is the next candidate only after measuring server RAM, CPU and latency. It has about 8.2B parameters and a larger memory footprint. Do not select it solely because the parameter count is larger.
+Parameter count is not a quality guarantee. Benchmark Russian responses, instruction following, coding and tool use against a fixed test set before promoting a model.
 
 ## Why this is separate from the current browser engine
 
 The existing `src/lib/ultra/engine.ts` loads a custom compact binary format. It cannot load GGUF. Do not rename a GGUF file to `core.bin` or pass it to `coreFrom()`. Keep the compact on-device model as a fallback; run Qwen3 as a separate server inference process.
 
-## Download the official model
+## Download the current-VM model
 
-Install the Hugging Face CLI on the server, then:
+Install the Hugging Face CLI on the server, then run the repository helper:
 
 ```sh
-python3 -m pip install -U "huggingface_hub[cli]"
-mkdir -p /opt/personal-ai/models/qwen3-4b
-hf download Qwen/Qwen3-4B-GGUF Qwen3-4B-Q4_K_M.gguf \
-  --local-dir /opt/personal-ai/models/qwen3-4b
-sha256sum /opt/personal-ai/models/qwen3-4b/Qwen3-4B-Q4_K_M.gguf
+python3 -m pip install -U huggingface_hub
+MODEL_DIR=/opt/personal-ai/models/qwen3-1.7b sh scripts/models/download-qwen3-1.7b.sh
 ```
 
-Record the resulting SHA-256 in the deployment inventory. The checksum must be calculated from the downloaded file; do not copy a checksum from an unrelated mirror. Keep model files outside Git.
+The helper downloads only files matching Q4_K_M from the official Qwen repository and prints the resulting SHA-256. Record that hash in the private deployment inventory. Do not copy a checksum from an unrelated mirror and do not commit model weights to Git.
 
 ## Build llama.cpp
 
@@ -44,16 +50,17 @@ https://github.com/ggml-org/llama.cpp
 
 The binary used below must be `llama-server` and support the Qwen3 GGUF architecture.
 
-## Start the inference server
+## Start with conservative memory settings
 
 ```sh
-MODEL_PATH=/opt/personal-ai/models/qwen3-4b/Qwen3-4B-Q4_K_M.gguf \
-LLAMA_CTX_SIZE=8192 \
+MODEL_PATH=/opt/personal-ai/models/qwen3-1.7b/Qwen3-1.7B-Q4_K_M.gguf \
+LLAMA_CTX_SIZE=2048 \
+LLAMA_PARALLEL=1 \
 LLAMA_PORT=8081 \
 sh scripts/models/run-llama-server.sh
 ```
 
-The launcher binds to `127.0.0.1` by default. This is intentional: do not expose the inference port directly to the public internet. If remote access is required, use a TLS reverse proxy, authentication, rate limiting, and request-size limits. Set `LLAMA_API_KEY` to enable llama.cpp API-key checking. Never put this key in browser code or a VITE_ variable.
+If the downloaded filename differs, use the exact path printed by the download helper. The launcher defaults to loopback (`127.0.0.1`), a 2K context, one parallel slot and reduced batch sizes. It does not expose the inference server publicly.
 
 Health check:
 
@@ -66,34 +73,29 @@ Chat completion smoke test:
 ```sh
 curl --fail http://127.0.0.1:8081/v1/chat/completions \
   -H 'Content-Type: application/json' \
-  -H "Authorization: Bearer ${LLAMA_API_KEY}" \
   -d '{
-    "model": "qwen3-4b",
+    "model": "qwen3-1.7b",
     "messages": [
       {"role": "system", "content": "Отвечай по-русски. Если не знаешь — скажи."},
       {"role": "user", "content": "Кратко объясни, что такое attention в Transformer."}
     ],
     "temperature": 0.6,
-    "max_tokens": 256,
+    "max_tokens": 128,
     "stream": false
   }'
 ```
 
-If no API key is configured, omit the Authorization header. The API is OpenAI-compatible; use the upstream llama.cpp documentation for the exact options supported by the installed build.
+If `LLAMA_API_KEY` is set when launching the server, add `-H "Authorization: Bearer $LLAMA_API_KEY"` to the request. Never put this key in browser code or a `VITE_` variable.
 
-## Memory planning
+## Memory and performance checks
 
-The Q4_K_M weight file alone is about 2.5 GB. Runtime memory also includes the KV cache, compute buffers, server process, OS and concurrent requests. Context length directly affects memory use. Begin with 8,192 context and one parallel slot; increase only after observing peak resident memory under real requests. A 2.5 GB file does **not** mean a 2.5 GB RAM server is sufficient.
+The GGUF file size is not peak RAM. Runtime memory also includes the KV cache, compute buffers, server process, OS and concurrent requests. Start at 2K context and one parallel slot. Measure peak resident memory, CPU use, time-to-first-token and tokens/second during real requests. If the process is killed, reduce context and batch sizes or use the 0.6B fallback. Do not increase context until there is memory headroom.
 
-Record before choosing Qwen3-8B:
-- VM RAM and available RAM at idle;
-- CPU model and vCPU count;
-- GPU model and VRAM, if any;
-- tokens/second and time-to-first-token;
-- peak resident memory at 2K, 4K and 8K context;
-- concurrent request count.
+The current VM's 2 vCPU may make generation slow even when the model fits. It is a backend and small-model test machine, not a training server.
 
-## Integration contract
+## Security and application integration
+
+The inference server binds to `127.0.0.1` by default. Do not expose port 8081 directly to the public internet. If remote access is required, use a TLS reverse proxy, authentication, rate limiting and request-size limits. Set `LLAMA_API_KEY` to enable llama.cpp API-key checking.
 
 The app should call a same-origin authenticated server endpoint, not the llama.cpp port from the browser. The application server should:
 1. authenticate the user;
@@ -104,11 +106,11 @@ The app should call a same-origin authenticated server endpoint, not the llama.c
 6. redact secrets from logs;
 7. return normalized assistant text and model/provider metadata.
 
-The existing browser UI is not yet wired to this sidecar. This recipe only starts and verifies the model server; it does not claim that chat integration is complete.
+The browser UI is not yet wired to this sidecar. This recipe downloads and starts a model server; it does not claim that chat integration is complete.
 
 ## Fine-tuning path
 
-Do not train the 4B foundation model on the current iPhone or a CPU-only VM. First establish a measured inference baseline. For future adaptation:
+Do not train the 1.7B or 4B foundation model on the current iPhone or CPU-only VM. First establish a measured inference baseline. For future adaptation:
 - keep the foundation model immutable;
 - create a reviewed instruction dataset with train/validation/test splits;
 - use LoRA/QLoRA with a compatible framework and GPU;
