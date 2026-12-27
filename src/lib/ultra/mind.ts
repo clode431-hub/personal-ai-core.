@@ -199,7 +199,7 @@ function explainCode(q: string): string | null {
 }
 
 function taskLike(q: string): boolean {
-  return /напиши|сделай|код|функц|html|python|исправ|реализ|create|write|build|скрипт|программ|калькулятор|заметк|sql|css/i.test(
+  return /напиши|сделай|помоги|помочь|продолжи|разработ|создай|код|функц|html|python|исправ|реализ|create|write|build|скрипт|программ|калькулятор|заметк|sql|css/i.test(
     q,
   );
 }
