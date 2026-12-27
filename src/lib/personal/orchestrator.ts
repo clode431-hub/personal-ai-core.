@@ -1,5 +1,5 @@
 import { planReply, retrieveMemories, type Memory } from "../ultra/mind.ts";
-import { runTool } from "../ultra/tools.ts";
+import { runToolWithPolicy } from "./tool-policy.ts";
 import { classifyTask } from "./reasoning.ts";
 import { createTaskPlan, type TaskPlan } from "./task-plan.ts";
 
@@ -51,7 +51,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
   }
 
   if (wantsTime(clean)) {
-    const result = runTool("time", {}, ctx);
+    const result = runToolWithPolicy("time", {}, ctx);
     return {
       text: result.text,
       via: "инструмент",
@@ -64,7 +64,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
 
   const expression = mathExpression(clean);
   if (expression) {
-    const result = runTool("math", { expression }, ctx);
+    const result = runToolWithPolicy("math", { expression }, ctx);
     return {
       text: result.ok ? result.text : "Выражение не сошлось. Проверь скобки и деление на ноль.",
       via: "инструмент",
