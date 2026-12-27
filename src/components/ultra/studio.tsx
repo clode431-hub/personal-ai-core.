@@ -337,34 +337,59 @@ export function Studio() {
         final = turn.text;
         via = turn.via === "проверка" ? "инструмент" : turn.via;
         await reveal(asst.id, final, token);
-      } else if (coreRef.current && gen.current === token) {
-        const state = {
-          ids: promptIds(
-            coreRef.current,
-            turn.neuralUser,
-            chat.messages.map((message) => ({ role: message.role, text: message.text })),
-            turn.neuralContext,
-          ),
-          gen: [] as number[],
-          logSum: 0,
-          n: 0,
-        };
-        let chunk = { text: "", done: false, meanLogprob: -10 };
-        while (!chunk.done && gen.current === token) {
-          chunk = stepGenerate(coreRef.current, state, temperature, 64, adapterRef.current);
-          if (chunk.text) patchMessage(asst.id, chunk.text, "сеть");
-          await new Promise((r) => setTimeout(r, 0));
-        }
-        if (gen.current !== token) return;
-        if (neuralOk(chunk.text, chunk.meanLogprob)) {
-          final = chunk.text.trim();
-          via = "сеть";
-        } else {
-          final = turn.text;
-          via = "библиотека";
-        }
       } else {
-        final = turn.text;
+        // Prefer the full local foundation model when the server-side gateway
+        // is configured. Keep the compact on-device core as an automatic
+        // fallback; neither path replaces or deletes the other.
+        try {
+          const { generateWithLocalModel } = await import("@/lib/personal/model-gateway");
+          const reply = await generateWithLocalModel({
+            data: {
+              question: turn.neuralUser,
+              history: chat.messages.slice(-12).map((message) => ({
+                role: message.role,
+                text: message.text,
+              })),
+              memoryContext: turn.neuralContext,
+            },
+          });
+          if (gen.current === token) {
+            final = reply.text;
+            via = `модель · ${reply.model}`;
+          }
+        } catch {
+          // A missing/unavailable sidecar must not disable the existing local
+          // model or the established library fallback.
+        }
+        if (!final && coreRef.current && gen.current === token) {
+          const state = {
+            ids: promptIds(
+              coreRef.current,
+              turn.neuralUser,
+              chat.messages.map((message) => ({ role: message.role, text: message.text })),
+              turn.neuralContext,
+            ),
+            gen: [] as number[],
+            logSum: 0,
+            n: 0,
+          };
+          let chunk = { text: "", done: false, meanLogprob: -10 };
+          while (!chunk.done && gen.current === token) {
+            chunk = stepGenerate(coreRef.current, state, temperature, 64, adapterRef.current);
+            if (chunk.text) patchMessage(asst.id, chunk.text, "сеть");
+            await new Promise((r) => setTimeout(r, 0));
+          }
+          if (gen.current !== token) return;
+          if (neuralOk(chunk.text, chunk.meanLogprob)) {
+            final = chunk.text.trim();
+            via = "сеть";
+          } else {
+            final = turn.text;
+            via = "библиотека";
+          }
+        } else if (!final) {
+          final = turn.text;
+        }
       }
       if (gen.current !== token) return;
       patchMessage(asst.id, final, via);
