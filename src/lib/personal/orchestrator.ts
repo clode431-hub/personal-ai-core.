@@ -4,6 +4,7 @@ import { parseDateRequest } from "../ultra/dates.ts";
 import { parseAverage, parsePercent } from "../ultra/calc.ts";
 import { outOfScope, searchQuery, wantsSearch } from "../ultra/web.ts";
 import { buildStarter, wantsBuild } from "../ultra/builder.ts";
+import { buildProject, formatProject, wantsProject } from "./coding-agent.ts";
 import { chainCountable, formatChain } from "./chain.ts";
 import { runToolWithPolicy } from "./tool-policy.ts";
 import { reflect } from "./reflect.ts";
@@ -79,6 +80,18 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
 
   if (!clean) {
     return finish("Я слушаю.", "инструмент", mode, plan, [], null);
+  }
+
+  if (wantsProject(clean)) {
+    const project = buildProject(clean);
+    return finish(
+      formatProject(project),
+      "инструмент",
+      mode,
+      plan,
+      project.files.map((file) => ({ kind: "tool", id: "coding-agent", text: file.path })),
+      null,
+    );
   }
 
   if (wantsBuild(clean)) {
