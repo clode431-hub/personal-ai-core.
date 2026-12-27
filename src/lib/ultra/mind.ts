@@ -268,7 +268,11 @@ export function planReply(raw: string, memory: Memory[]): Plan {
     }
   }
 
-  if (bestMem >= 0.18 && bestMem >= best && !taskLike(q)) {
+  if (
+    bestMem >= 0.18 &&
+    !taskLike(q) &&
+    (bestMem >= best || memoryHits[0]?.memory.kind === "fact" || memoryHits[0]?.memory.kind === "preference")
+  ) {
     return { kind: "final", text: memoryAnswer(relevantMemory, "Из твоей памяти:"), via: "память" };
   }
   if (bestCard && best >= 1.85 && !taskLike(q)) {
