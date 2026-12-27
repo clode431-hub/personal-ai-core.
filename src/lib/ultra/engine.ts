@@ -65,13 +65,19 @@ export function adapterToB64(a: Adapter): string {
 
 export function adapterFromB64(raw: string, dim: number): Adapter | null {
   try {
+    if (!Number.isSafeInteger(dim) || dim <= 0 || typeof raw !== "string" || raw.length > 64_000_000) {
+      return null;
+    }
     const bin = atob(raw);
     const buf = new Uint8Array(bin.length);
     for (let i = 0; i < bin.length; i++) buf[i] = bin.charCodeAt(i);
     const rank = ADAPTER_RANK;
-    const need = (dim * rank + rank * dim) * 4;
-    if (buf.byteLength !== need) return null;
+    const need = (dim * rank + rank * dim) * Float32Array.BYTES_PER_ELEMENT;
+    if (!Number.isSafeInteger(need) || buf.byteLength !== need) return null;
     const floats = new Float32Array(buf.buffer);
+    for (const value of floats) {
+      if (!Number.isFinite(value) || Math.abs(value) > 1_000) return null;
+    }
     const aLen = dim * rank;
     return { rank, A: floats.slice(0, aLen), B: floats.slice(aLen) };
   } catch {
