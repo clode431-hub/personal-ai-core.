@@ -539,6 +539,32 @@ export function stepGenerate(
   maxNew: number,
   adapter: Adapter | null,
 ): GenChunk {
+  if (
+    !state ||
+    !Array.isArray(state.ids) ||
+    !Array.isArray(state.gen) ||
+    !Number.isSafeInteger(state.n) ||
+    state.n < 0 ||
+    state.n !== state.gen.length ||
+    !Number.isFinite(state.logSum) ||
+    state.ids.length === 0 ||
+    state.gen.some((id) => !Number.isSafeInteger(id) || id < 0 || id >= core.meta.vocab.length)
+  ) {
+    throw new Error("Состояние генерации некорректно");
+  }
+  if (!Number.isFinite(temperature) || temperature < 0 || temperature > 2) {
+    throw new Error("Температура должна быть в диапазоне от 0 до 2");
+  }
+  if (!Number.isSafeInteger(maxNew) || maxNew < 0 || maxNew > core.meta.maxLen * 4) {
+    throw new Error("Лимит генерации некорректен");
+  }
+  if (state.n >= maxNew) {
+    return {
+      text: decode(core, state.gen),
+      done: true,
+      meanLogprob: state.n ? state.logSum / state.n : -10,
+    };
+  }
   const window = state.ids.slice(-core.meta.maxLen);
   const { logits } = forward(core, window, adapter, true);
   const row = logits;
