@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { adapterFromB64, adapterToB64, freshAdapter, coreFrom, type UltraMeta } from "./engine.ts";
+import { adapterFromB64, adapterToB64, freshAdapter, coreFrom, forward, type UltraMeta } from "./engine.ts";
 
 const meta: UltraMeta = {
   vocab: ["<|system|>", "<|user|>", "<|knowledge|>", "<|assistant|>", "<|end|>", "<|unk|>"],
@@ -76,6 +76,30 @@ describe("model binary validation", () => {
     const buffer = validBuffer();
     new DataView(buffer).setUint32(0, 0, true);
     assert.throws(() => coreFrom(buffer, meta), /повреждён/);
+  });
+});
+
+describe("inference input validation", () => {
+  it("rejects empty, oversized and out-of-vocabulary token sequences", () => {
+    const core = coreFrom(validBuffer(), meta);
+    assert.throws(() => forward(core, [], null), /Длина входной последовательности/);
+    assert.throws(() => forward(core, Array(meta.maxLen + 1).fill(0), null), /Длина входной последовательности/);
+    assert.throws(() => forward(core, [meta.vocab.length], null), /Идентификатор токена/);
+    assert.throws(() => forward(core, [1.5], null), /Идентификатор токена/);
+  });
+
+  it("rejects adapters with incompatible dimensions", () => {
+    const core = coreFrom(validBuffer(), meta);
+    const invalid = { rank: 2, A: new Float32Array(8), B: new Float32Array(8) };
+    assert.throws(() => forward(core, [0], invalid), /Размеры персонального адаптера/);
+  });
+
+  it("rejects invalid adapter dimensions and learning rates", () => {
+    assert.throws(() => freshAdapter(0), /Размер адаптера/);
+    const core = coreFrom(validBuffer(), meta);
+    const adapter = freshAdapter(meta.dim);
+    assert.throws(() => adapterLearn(core, [], adapter, 0), /Скорость обучения/);
+    assert.throws(() => adapterLearn(core, [], adapter, 1.1), /Скорость обучения/);
   });
 });
 
