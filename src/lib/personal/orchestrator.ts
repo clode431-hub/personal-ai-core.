@@ -3,6 +3,7 @@ import { parseConversion } from "../ultra/units.ts";
 import { parseDateRequest } from "../ultra/dates.ts";
 import { parseAverage, parsePercent } from "../ultra/calc.ts";
 import { outOfScope, searchQuery, wantsSearch } from "../ultra/web.ts";
+import { buildStarter, wantsBuild } from "../ultra/builder.ts";
 import { chainCountable, formatChain } from "./chain.ts";
 import { runToolWithPolicy } from "./tool-policy.ts";
 import { reflect } from "./reflect.ts";
@@ -78,6 +79,10 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
 
   if (!clean) {
     return finish("Я слушаю.", "инструмент", mode, plan, [], null);
+  }
+
+  if (wantsBuild(clean)) {
+    return finish(buildStarter(clean), "инструмент", mode, plan, [{ kind: "tool", id: "builder", text: clean }], null);
   }
 
   const blocked = outOfScope(clean);
