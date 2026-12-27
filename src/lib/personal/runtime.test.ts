@@ -63,6 +63,30 @@ describe("personal runtime", () => {
     assert.match(turn.text, /нет в моей библиотеке|Ближе всего/);
   });
 
+  it("does not store duplicate memory entries", () => {
+    const first = remember([], "Предпочитаю точные ответы", "preference");
+    const duplicate = remember(first.items, "  ПРЕДПОЧИТАЮ точные ответы  ", "preference");
+    assert.equal(duplicate.items.length, 1);
+    assert.match(duplicate.note, /Дубликат не добавлен/);
+  });
+
+  it("rejects oversized memory entries without changing existing data", () => {
+    const existing = remember([], "Сохранённый факт", "fact");
+    const rejected = remember(existing.items, "x".repeat(20_001));
+    assert.equal(rejected.items, existing.items);
+    assert.match(rejected.note, /20 000 символов/);
+  });
+
+  it("retrieves a relevant memory from a bounded large archive", () => {
+    const archive = Array.from({ length: 5_100 }, (_, index) => ({
+      id: String(index),
+      text: `Общая заметка номер ${index}`,
+    }));
+    archive[archive.length - 1] = { id: "target", text: "Проект PERSONAL AI использует TypeScript" };
+    const hits = retrieveMemories("на каком языке проект PERSONAL AI", archive);
+    assert.equal(hits[0]?.memory.id, "target");
+  });
+
   it("finds an earlier line in a chat", () => {
     const hits = searchMessages(
       [{ id: "c1", title: "Новый", messages: [{ role: "user", text: "Посчитай 17 * 19" }] }],
