@@ -340,24 +340,38 @@ export function Studio() {
         // is configured. Keep the compact on-device core as an automatic
         // fallback; neither path replaces or deletes the other.
         try {
-          const { generateWithLocalModel } = await import("@/lib/personal/model-gateway");
-          const reply = await generateWithLocalModel({
-            data: {
-              question: turn.neuralUser,
-              history: chat.messages.slice(-12).map((message) => ({
-                role: message.role,
-                text: message.text,
-              })),
-              memoryContext: turn.neuralContext,
-            },
-          });
-          if (gen.current === token) {
-            final = reply.text;
-            via = `модель · ${reply.model}`;
+          if (turn.neuralContext?.startsWith("Пользователь просит найти в интернете:")) {
+            const { searchWeb } = await import("@/lib/personal/web-search");
+            const { formatHits } = await import("@/lib/ultra/web");
+            const result = await searchWeb({
+              data: { query: turn.neuralUser, limit: 6 },
+            });
+            if (gen.current === token) {
+              final = result.results.length
+                ? `Результаты веб-поиска по запросу «${result.query}»:\n\n${formatHits(result.results)}\n\nПроверьте первоисточники по ссылкам; сниппеты поисковой системы могут быть неполными.`
+                : `По запросу «${result.query}» поисковая система не вернула результатов.`;
+              via = "веб-поиск · SearXNG";
+            }
+          } else {
+            const { generateWithLocalModel } = await import("@/lib/personal/model-gateway");
+            const reply = await generateWithLocalModel({
+              data: {
+                question: turn.neuralUser,
+                history: chat.messages.slice(-12).map((message) => ({
+                  role: message.role,
+                  text: message.text,
+                })),
+                memoryContext: turn.neuralContext,
+              },
+            });
+            if (gen.current === token) {
+              final = reply.text;
+              via = `модель · ${reply.model}`;
+            }
           }
         } catch {
-          // A missing/unavailable sidecar must not disable the existing local
-          // model or the established library fallback.
+          // An unavailable search/model sidecar must not disable the existing
+          // on-device fallback or the established library fallback.
         }
         if (!final && coreRef.current && gen.current === token) {
           const state = {
