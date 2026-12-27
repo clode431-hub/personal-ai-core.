@@ -84,12 +84,27 @@ export function retrieveMemories(query: string, memory: Memory[], limit = 4): Me
     throw new Error("Лимит поиска памяти должен быть от 1 до 10");
   }
 
-  const documents = memory.map((item) => ({
-    memory: item,
-    terms: tokens(item.text),
-    normalized: fold(item.text),
-  }));
+  // Bound work even if old localStorage contains an unexpectedly large archive.
+  const source = memory.slice(-5_000).filter(
+    (item): item is Memory => Boolean(item && typeof item.id === "string" && typeof item.text === "string"),
+  );
+  if (!source.length) return [];
+
+  const documents = source.map((item) => {
+    const terms = tokens(item.text);
+    const frequencies = new Map<string, number>();
+    for (const term of terms) frequencies.set(term, (frequencies.get(term) ?? 0) + 1);
+    return { memory: item, terms, frequencies, normalized: fold(item.text) };
+  });
+  const documentFrequency = new Map<string, number>();
+  for (const doc of documents) {
+    for (const term of doc.frequencies.keys()) {
+      documentFrequency.set(term, (documentFrequency.get(term) ?? 0) + 1);
+    }
+  }
+
   const averageLength = documents.reduce((sum, doc) => sum + doc.terms.length, 0) / documents.length || 1;
+  const normalizedQuery = fold(query);
   const ranked: MemoryHit[] = [];
 
   for (const doc of documents) {
@@ -97,14 +112,13 @@ export function retrieveMemories(query: string, memory: Memory[], limit = 4): Me
     const length = doc.terms.length;
     let score = 0;
     for (const term of queryTerms) {
-      const frequency = doc.terms.filter((word) => word === term).length;
+      const frequency = doc.frequencies.get(term) ?? 0;
       if (!frequency) continue;
-      const documentFrequency = documents.filter((candidate) => candidate.terms.includes(term)).length;
-      const inverseFrequency = Math.log(1 + (documents.length - documentFrequency + 0.5) / (documentFrequency + 0.5));
+      const count = documentFrequency.get(term) ?? 0;
+      const inverseFrequency = Math.log(1 + (documents.length - count + 0.5) / (count + 0.5));
       const denominator = frequency + 1.2 * (0.25 + 0.75 * length / averageLength);
       score += inverseFrequency * (frequency * 2.2) / denominator;
     }
-    const normalizedQuery = fold(query);
     if (normalizedQuery.length > 3 && doc.normalized.includes(normalizedQuery)) score += 1.5;
     if (doc.memory.kind === "fact" || doc.memory.kind === "preference") score *= 1.05;
     if (score > 0) ranked.push({ memory: doc.memory, score });
