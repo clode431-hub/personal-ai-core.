@@ -182,14 +182,14 @@ export function remember(
 export function searchMessages(
   chats: Chat[],
   seek: string,
-): { chatId: string; snippet: string }[] {
+): { chatId: string; title: string; snippet: string }[] {
   const query = fold(seek);
   if (!query) return [];
-  const hits: { chatId: string; snippet: string }[] = [];
+  const hits: { chatId: string; title: string; snippet: string }[] = [];
   for (const chat of chats) {
     for (const message of chat.messages) {
       if (fold(message.text).includes(query)) {
-        hits.push({ chatId: chat.id, snippet: message.text.slice(0, 120) });
+        hits.push({ chatId: chat.id, title: chat.title, snippet: message.text.slice(0, 120) });
       }
     }
   }
