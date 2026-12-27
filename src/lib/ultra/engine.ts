@@ -347,7 +347,7 @@ export function forward(
   const { dim, heads, kvHeads, hidden, layers } = core.meta;
   const hd = dim / heads;
   const t = ids.length;
-  let x = new Float32Array(t * dim);
+  const x = new Float32Array(t * dim);
   for (let pos = 0; pos < t; pos++) {
     const id = ids[pos];
     x.set(core.emb.subarray(id * dim, (id + 1) * dim), pos * dim);
