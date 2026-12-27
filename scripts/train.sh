@@ -1,11 +1,18 @@
 #!/bin/sh
-# Training entry point. The trainer must be present before any model file can be changed.
+# Fine-tunes an open base model on a reviewed dataset.
+# Does not rewrite base weights and does not claim Claude/Astra/Grok quality.
 set -eu
 cd "$(dirname "$0")/.."
-TRAINER="scripts/ultra_train.py"
+TRAINER="scripts/training/finetune-qwen.py"
+DATASET="${1:-data/train.jsonl}"
 if [ ! -f "$TRAINER" ]; then
-  echo "Training is unavailable: $TRAINER is not present in this repository." >&2
-  echo "No weights were changed. Restore the reviewed trainer and dataset before training." >&2
+  echo "Training is unavailable: $TRAINER is missing." >&2
+  echo "No weights were changed." >&2
   exit 2
 fi
-python3 "$TRAINER" "${1:-400}" "${2:-0.003}"
+if [ ! -f "$DATASET" ]; then
+  echo "Dataset not found: $DATASET" >&2
+  echo "Copy data/train.example.jsonl to data/train.jsonl and add approved pairs." >&2
+  exit 2
+fi
+python3 "$TRAINER" "$DATASET"
