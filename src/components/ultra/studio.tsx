@@ -500,14 +500,22 @@ export function Studio() {
         pairs.push({ user: msgs[i].text.slice(0, 240), answer: msgs[i + 1].text.slice(0, 240) });
       }
     }
-    if (!pairs.length) {
-      setLearnNote("В этом разговоре ещё нечего учить.");
+    const sensitive = /(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|password|парол[ья]|секрет|токен|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[A-Za-z0-9]{20,})/i;
+    const reviewedPairs = pairs.filter(
+      (pair) => !sensitive.test(pair.user) && !sensitive.test(pair.answer),
+    );
+    if (!reviewedPairs.length) {
+      setLearnNote("Нет безопасных примеров для обучения. Удали секреты и добавь проверенные ответы.");
       return;
     }
+    const accepted = window.confirm(
+      `Будут обновлены только личные веса адаптера на ${reviewedPairs.length} парах текущего диалога. Продолжай, только если ты проверил ответы на точность и в них нет личных секретов. Базовые веса не изменятся. Продолжить?`,
+    );
+    if (!accepted) return;
     setLearning(true);
-    setLearnNote("Шаг по личному адаптеру…");
+    setLearnNote("Шаг по проверенным репликам…");
     window.setTimeout(() => {
-      const result = adapterLearn(loaded, pairs, personal);
+      const result = adapterLearn(loaded, reviewedPairs, personal);
       setAdapter(result.adapter);
       setLearning(false);
       setLearnNote(
@@ -942,7 +950,7 @@ export function Studio() {
             <section className="mx-auto w-full max-w-lg flex-1 overflow-auto px-4 py-6">
               <h2 className="text-3xl font-semibold">Обучение</h2>
               <p className="mt-3 leading-relaxed text-mist">
-                Один шаг по репликам открытого разговора. Меняется только личный адаптер, базовые веса остаются.
+                Обучение использует только текущий разговор после твоего подтверждения. Перед запуском проверь ответы: неверные примеры ухудшают модель. Секреты и похожие токены автоматически исключаются. Меняется только личный адаптер, базовые веса остаются.
               </p>
               <button
                 type="button"
