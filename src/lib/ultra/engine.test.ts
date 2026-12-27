@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { adapterFromB64, adapterToB64, freshAdapter, adapterLearn, coreFrom, forward, stepGenerate, type UltraMeta } from "./engine.ts";
+import { adapterFromB64, adapterToB64, freshAdapter, adapterLearn, coreFrom, encode, forward, promptIds, stepGenerate, type UltraMeta } from "./engine.ts";
 
 const meta: UltraMeta = {
   vocab: ["<|system|>", "<|user|>", "<|knowledge|>", "<|assistant|>", "<|end|>", "<|unk|>"],
@@ -97,6 +97,25 @@ describe("model binary validation", () => {
   it("rejects unsafe model dimensions before allocating tensors", () => {
     const invalid = { ...meta, maxLen: 1_000_000 };
     assert.throws(() => coreFrom(validBuffer(), invalid), /Метаданные/);
+  });
+});
+
+describe("input and numerical safety limits", () => {
+  it("rejects oversized tokenizer and prompt inputs", () => {
+    const core = coreFrom(validBuffer(), meta);
+    assert.throws(() => encode(core, "x".repeat(16_385)), /лимит 16 384/);
+    assert.throws(() => promptIds(core, "x".repeat(16_385)), /лимит 16 384/);
+  });
+
+  it("rejects invalid prompt token ids and non-finite model logits", () => {
+    const core = coreFrom(validBuffer(), meta);
+    const state = { ids: [meta.vocab.length], gen: [], logSum: 0, n: 0 };
+    assert.throws(() => stepGenerate(core, state, 0.7, 4, null), /Состояние генерации/);
+    core.emb[0] = Number.POSITIVE_INFINITY;
+    assert.throws(
+      () => stepGenerate(core, { ids: [0], gen: [], logSum: 0, n: 0 }, 0.7, 4, null),
+      /NaN или Infinity/,
+    );
   });
 });
 
