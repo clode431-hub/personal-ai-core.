@@ -14,38 +14,7 @@ const requestSchema = z.object({
 
 export type ModelRequest = z.infer<typeof requestSchema>;
 
-export type ModelReply = {
-  text: string;
-  model: string;
-};
-
-function modelEndpoint(): URL {
-  const raw = env("LLAMA_SERVER_URL");
-  if (!raw) throw new Error("Локальная языковая модель не настроена: задайте LLAMA_SERVER_URL.");
-  const url = new URL(raw);
-  if (!["http:", "https:"].includes(url.protocol)) {
-    throw new Error("Недопустимый протокол адреса языковой модели.");
-  }
-  if (url.username || url.password || url.search || url.hash) {
-    throw new Error("Адрес языковой модели содержит запрещённые параметры.");
-  }
-  return new URL("/v1/chat/completions", url);
-}
-
-export function parseModelReply(payload: unknown): ModelReply | null {
-  if (!payload || typeof payload !== "object") return null;
-  const choices = (payload as { choices?: unknown }).choices;
-  if (!Array.isArray(choices) || !choices.length) return null;
-  const message = (choices[0] as { message?: unknown } | null)?.message;
-  if (!message || typeof message !== "object") return null;
-  const text = (message as { content?: unknown }).content;
-  if (typeof text !== "string" || !text.trim()) return null;
-  const model = (payload as { model?: unknown }).model;
-  return {
-    text: text.trim().slice(0, 32_000),
-    model: typeof model === "string" ? model.slice(0, 120) : "local-model",
-  };
-}
+import { parseModelReply, type ModelReply } from "./model-contract.ts";
 
 /**
  * Authenticated same-origin gateway to a separately hosted llama.cpp server.
