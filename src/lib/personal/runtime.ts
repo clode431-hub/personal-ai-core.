@@ -222,10 +222,14 @@ export function searchMessages(
       const normalized = fold(message.text);
       if (!normalized) continue;
 
+      const messageTerms = normalized.match(/[a-zа-я0-9+#]{2,}/gi) ?? [];
+      const frequencies = new Map<string, number>();
+      for (const term of messageTerms) frequencies.set(term, (frequencies.get(term) ?? 0) + 1);
+
       let matched = 0;
       let score = 0;
       for (const term of terms) {
-        const occurrences = normalized.split(term).length - 1;
+        const occurrences = frequencies.get(term) ?? 0;
         if (occurrences > 0) {
           matched += 1;
           score += Math.min(3, occurrences);
