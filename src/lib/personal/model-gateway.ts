@@ -24,14 +24,15 @@ const requestSchema = z.object({
   question: z.string().trim().min(1).max(12_000),
   history: z.array(z.object({
     role: z.enum(["user", "assistant"]),
-    text: z.string().max(12_000),
-  })).max(16).default([]),
-  memoryContext: z.string().max(8_000).optional(),
+    text: z.string().max(32_000),
+  })).max(64).default([]),
+  memoryContext: z.string().max(64_000).optional(),
 });
 
 export type ModelRequest = z.infer<typeof requestSchema>;
 
 import { parseModelReply, type ModelReply } from "./model-contract.ts";
+import { readModelRuntimeConfig } from "./model-runtime-config.ts";
 
 /**
  * Authenticated same-origin gateway to a separately hosted llama.cpp server.
@@ -45,6 +46,7 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
     const endpoint = modelEndpoint();
     const apiKey = env("LLAMA_API_KEY");
     const model = env("LLAMA_MODEL") ?? "local-model";
+    const runtime = readModelRuntimeConfig(env);
     const messages = [
       {
         role: "system",
@@ -56,7 +58,7 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
           data.memoryContext ? `Контекст личной памяти:\n${data.memoryContext}` : "",
         ].filter(Boolean).join("\n\n"),
       },
-      ...data.history.slice(-12).map((item) => ({
+      ...data.history.slice(-64).map((item) => ({
         role: item.role,
         content: item.text,
       })),
@@ -72,10 +74,10 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
         model,
         messages,
         temperature: 0.25,
-        max_tokens: 1_200,
+        max_tokens: runtime.maxTokens,
         stream: false,
       }),
-      signal: AbortSignal.timeout(45_000),
+      signal: AbortSignal.timeout(runtime.timeoutMs),
     });
     if (!response.ok) {
       throw new Error(`Локальная модель вернула HTTP ${response.status}.`);
