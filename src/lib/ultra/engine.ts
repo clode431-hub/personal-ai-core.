@@ -103,8 +103,14 @@ export function coreFrom(buf: ArrayBuffer, meta: UltraMeta): Core {
     !meta.vocab.every((token) => typeof token === "string" && token.length > 0) ||
     new Set(meta.vocab).size !== meta.vocab.length ||
     !meta.merges.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every((token) => typeof token === "string")) ||
-    !meta.specials.every((token) => typeof token === "string" && token.length > 0) ||
+    !meta.specials.every((token) => typeof token === "string" && token.length > 0 && meta.vocab.includes(token)) ||
+    new Set(meta.specials).size !== meta.specials.length ||
+    !meta.merges.every((pair) => meta.vocab.includes(pair[0]) && meta.vocab.includes(pair[1]) && meta.vocab.includes(pair[0] + pair[1])) ||
     typeof meta.system !== "string" ||
+    meta.system.length > 20_000 ||
+    !Number.isFinite(meta.checkSum) ||
+    !Number.isFinite(meta.params) ||
+    meta.params <= 0 ||
     !Array.isArray(meta.checkIds) ||
     !meta.checkIds.every((id) => Number.isSafeInteger(id) && id >= 0 && id < meta.vocab.length) ||
     !Number.isSafeInteger(meta.dim) ||
@@ -113,12 +119,13 @@ export function coreFrom(buf: ArrayBuffer, meta: UltraMeta): Core {
     !Number.isSafeInteger(meta.kvHeads) ||
     !Number.isSafeInteger(meta.hidden) ||
     !Number.isSafeInteger(meta.maxLen) ||
-    meta.dim <= 0 ||
-    meta.layers <= 0 ||
-    meta.heads <= 0 ||
-    meta.kvHeads <= 0 ||
-    meta.hidden <= 0 ||
-    meta.maxLen <= 0 ||
+    meta.dim <= 0 || meta.dim > 4096 ||
+    meta.layers <= 0 || meta.layers > 128 ||
+    meta.heads <= 0 || meta.heads > 256 ||
+    meta.kvHeads <= 0 || meta.kvHeads > 256 ||
+    meta.hidden <= 0 || meta.hidden > 32_768 ||
+    meta.maxLen <= 0 || meta.maxLen > 8192 ||
+    meta.vocab.length > 500_000 ||
     meta.dim % meta.heads !== 0 ||
     meta.heads % meta.kvHeads !== 0
   ) {
