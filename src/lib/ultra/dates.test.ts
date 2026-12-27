@@ -15,3 +15,14 @@ test("parses a russian day-count request", () => {
   assert.equal(parsed?.kind, "between");
   if (parsed?.kind === "between") assert.equal(daysBetween(parsed.from, parsed.to), 10);
 });
+
+test("rejects impossible calendar dates instead of normalizing them", () => {
+  assert.equal(daysBetween("31.02.2026", "05.03.2026"), null);
+  assert.equal(daysBetween("2026-02-29", "2026-03-01"), null);
+  assert.equal(shiftDate("2026-13-01", 1), null);
+});
+
+test("supports leap days and negative date shifts", () => {
+  assert.equal(shiftDate("28.02.2024", 1), "29.02.2024");
+  assert.equal(shiftDate("01.03.2024", -1), "29.02.2024");
+});
