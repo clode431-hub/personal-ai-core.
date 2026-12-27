@@ -207,10 +207,19 @@ const HONEST =
   "Этого ещё нет в моей библиотеке. Скажи язык, вход и что должно получиться — или запиши знание на вкладке «Память», и я буду на него опираться. Чужую модель я за ответом не пошлю.";
 
 const MAX_CONTEXT = 8_000;
+const MAX_LIST = 40;
 
 function memoryContext(bestMem: number, relevantMemory: string[]): string | undefined {
   if (bestMem < 0.5 || !relevantMemory.length) return undefined;
   return relevantMemory.join("\n").slice(0, MAX_CONTEXT);
+}
+
+function memoryAnswer(lines: string[], intro: string, total?: number): string {
+  const shown = lines.slice(0, MAX_LIST);
+  const body = shown.map((item) => `— ${item.slice(0, 2_000)}`).join("\n");
+  const hidden = (total ?? lines.length) - shown.length;
+  const tail = hidden > 0 ? `\n\nЕщё ${hidden} записей не показал. Уточни запрос.` : "";
+  return `${intro}\n\n${body}${tail}`.slice(0, MAX_CONTEXT);
 }
 
 export function planReply(raw: string, memory: Memory[]): Plan {
@@ -236,7 +245,7 @@ export function planReply(raw: string, memory: Memory[]): Plan {
     }
     return {
       kind: "final",
-      text: "Вот что лежит в твоей памяти:\n\n" + memory.map((m) => `— ${m.text}`).join("\n"),
+      text: memoryAnswer(memory.map((item) => item.text), "Вот что лежит в твоей памяти:", memory.length),
       via: "память",
     };
   }
@@ -260,7 +269,7 @@ export function planReply(raw: string, memory: Memory[]): Plan {
   }
 
   if (bestMem >= 0.18 && bestMem >= best && !taskLike(q)) {
-    return { kind: "final", text: `Из твоей памяти:\n\n${relevantMemory.map((item) => `— ${item}`).join("\n")}`, via: "память" };
+    return { kind: "final", text: memoryAnswer(relevantMemory, "Из твоей памяти:"), via: "память" };
   }
   if (bestCard && best >= 1.85 && !taskLike(q)) {
     return { kind: "final", text: bestCard.body.trim(), via: "библиотека" };
