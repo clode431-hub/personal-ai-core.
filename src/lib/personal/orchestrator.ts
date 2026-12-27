@@ -1,7 +1,9 @@
 import { planReply, retrieveMemories, type Memory } from "../ultra/mind.ts";
 import { parseConversion } from "../ultra/units.ts";
+import { parseDateRequest } from "../ultra/dates.ts";
 import { runToolWithPolicy } from "./tool-policy.ts";
 import { reflect } from "./reflect.ts";
+import { withSources } from "./compose.ts";
 import { classifyTask } from "./reasoning.ts";
 import { createTaskPlan, type TaskPlan } from "./task-plan.ts";
 
@@ -52,7 +54,7 @@ function finish(
   neuralUser: string | null,
   neuralContext?: string,
 ): OrchestratedTurn {
-  const checked = reflect(text, plan);
+  const checked = reflect(withSources(text, sources), plan);
   return {
     text: checked.text,
     via,
@@ -78,6 +80,19 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
   if (wantsTime(clean)) {
     const result = runToolWithPolicy("time", {}, ctx);
     return finish(result.text, "инструмент", mode, plan, [{ kind: "tool", id: "time", text: result.text }], null);
+  }
+
+  const dateRequest = parseDateRequest(clean);
+  if (dateRequest) {
+    const result = runToolWithPolicy("dates", dateRequest, ctx);
+    return finish(
+      result.ok ? result.text : "Не разобрал даты. Напиши 01.01.2026 или 2026-01-01.",
+      "инструмент",
+      mode,
+      plan,
+      [{ kind: "tool", id: "dates", text: clean }],
+      null,
+    );
   }
 
   const conversion = parseConversion(clean);
