@@ -7,19 +7,19 @@ export type TaskMode = "coding" | "analysis" | "research" | "planning" | "math" 
  */
 export function classifyTask(text: string): TaskMode {
   const q = text.trim().toLowerCase();
-  if (/(?:посчитай|вычисли|сколько будет|\\bcalculate\\b|\\bsolve\\b)|^[\\d\\s.+*/()%×÷,-]+$/.test(q)) {
+  if (/(?:посчитай|вычисли|сколько будет|calculate|solve)|^[0-9\s.+*/()%×÷,-]+$/.test(q)) {
     return "math";
   }
   if (/(?:код|функци|программ|скрипт|typescript|javascript|python|rust|sql|html|css|debug|реализ|исправ|напиши)/.test(q)) {
     return "coding";
   }
-  if (/(?:найди источники|исследуй|актуальн|последни[ей]|сравни источники|\\bresearch\\b|\\bsources\\b)/.test(q)) {
+  if (/(?:найди источники|исследуй|актуальн|последни[ей]|сравни источники|research|sources)/.test(q)) {
     return "research";
   }
   if (/(?:план|расписани|этап|стратеги|организуй|roadmap)/.test(q)) {
     return "planning";
   }
-  if (/(?:проанализируй|анализ|оцени|сравни|почему|причин|разбери|\\baudit\\b|\\banaly[sz]e\\b)/.test(q)) {
+  if (/(?:проанализируй|анализ|оцени|сравни|почему|причин|разбери|audit|analy[sz]e)/.test(q)) {
     return "analysis";
   }
   return "general";
