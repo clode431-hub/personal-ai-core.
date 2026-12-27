@@ -107,6 +107,35 @@ describe("input and numerical safety limits", () => {
     assert.throws(() => promptIds(core, "x".repeat(16_385)), /лимит 16 384/);
   });
 
+  it("includes recent user and assistant turns before the current request", () => {
+    const core = coreFrom(validBuffer(), meta);
+    const ids = promptIds(core, "current", [
+      { role: "user", text: "previous question" },
+      { role: "assistant", text: "previous answer" },
+    ]);
+    assert.ok(ids.length <= meta.maxLen);
+    assert.equal(ids[0], 0, "system marker should lead the prompt");
+    assert.equal(ids.at(-1), 3, "assistant generation marker should end the prompt");
+    assert.ok(ids.filter((id) => id === 1).length >= 2, "history and current user markers should both be present");
+    assert.ok(ids.filter((id) => id === 3).length >= 2, "assistant history and generation markers should both be present");
+  });
+
+  it("bounds and validates supplied conversation history", () => {
+    const core = coreFrom(validBuffer(), meta);
+    assert.throws(
+      () => promptIds(core, "hello", [{ role: "system" as "user", text: "bad role" }]),
+      /некорректный формат/,
+    );
+    assert.throws(
+      () => promptIds(core, "hello", Array(101).fill({ role: "user", text: "x" })),
+      /слишком велика/,
+    );
+    assert.throws(
+      () => promptIds(core, "hello", [{ role: "user", text: "x".repeat(8_001) }]),
+      /некорректный формат/,
+    );
+  });
+
   it("rejects invalid prompt token ids and non-finite model logits", () => {
     const core = coreFrom(validBuffer(), meta);
     const state = { ids: [meta.vocab.length], gen: [], logSum: 0, n: 0 };
