@@ -44,6 +44,7 @@ export const ADAPTER_RANK = 8;
 const SPECIALS_FALLBACK = ["<|system|>", "<|user|>", "<|knowledge|>", "<|assistant|>", "<|end|>", "<|unk|>"];
 
 export function freshAdapter(dim: number): Adapter {
+  if (!Number.isSafeInteger(dim) || dim <= 0) throw new Error("Размер адаптера некорректен");
   const rank = ADAPTER_RANK;
   const A = new Float32Array(dim * rank);
   let s = 0x554c54;
@@ -344,7 +345,22 @@ export function forward(
   adapter: Adapter | null,
   lastOnly = false,
 ): { logits: Float32Array; hidden: Float32Array; t: number } {
-  const { dim, heads, kvHeads, hidden, layers } = core.meta;
+  const { dim, heads, kvHeads, hidden, layers, maxLen } = core.meta;
+  if (!Array.isArray(ids) || ids.length === 0 || ids.length > maxLen) {
+    throw new Error("Длина входной последовательности некорректна");
+  }
+  for (const id of ids) {
+    if (!Number.isSafeInteger(id) || id < 0 || id >= core.meta.vocab.length) {
+      throw new Error("Идентификатор токена вне словаря");
+    }
+  }
+  if (adapter && (
+    adapter.rank !== ADAPTER_RANK ||
+    adapter.A.length !== dim * adapter.rank ||
+    adapter.B.length !== adapter.rank * dim
+  )) {
+    throw new Error("Размеры персонального адаптера не соответствуют модели");
+  }
   const hd = dim / heads;
   const t = ids.length;
   const x = new Float32Array(t * dim);
@@ -557,6 +573,12 @@ export function adapterLearn(
   lr = 0.08,
 ): { adapter: Adapter; loss: number } {
   const dim = core.meta.dim;
+  if (!Number.isFinite(lr) || lr <= 0 || lr > 1) throw new Error("Скорость обучения должна быть в диапазоне (0, 1]");
+  if (
+    adapter.rank !== ADAPTER_RANK ||
+    adapter.A.length !== dim * adapter.rank ||
+    adapter.B.length !== adapter.rank * dim
+  ) throw new Error("Размеры персонального адаптера не соответствуют модели");
   const rank = adapter.rank;
   const A = adapter.A.slice();
   const B = adapter.B.slice();
