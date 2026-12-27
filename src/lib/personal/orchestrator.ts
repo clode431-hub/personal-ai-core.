@@ -2,6 +2,7 @@ import { planReply, retrieveMemories, type Memory } from "../ultra/mind.ts";
 import { parseConversion } from "../ultra/units.ts";
 import { parseDateRequest } from "../ultra/dates.ts";
 import { parseAverage, parsePercent } from "../ultra/calc.ts";
+import { chainCountable, formatChain } from "./chain.ts";
 import { runToolWithPolicy } from "./tool-policy.ts";
 import { reflect } from "./reflect.ts";
 import { withSources } from "./compose.ts";
@@ -76,6 +77,18 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
 
   if (!clean) {
     return finish("Я слушаю.", "инструмент", mode, plan, [], null);
+  }
+
+  const chain = chainCountable(clean, memory, now);
+  if (chain.length > 1) {
+    return finish(
+      formatChain(chain),
+      "инструмент",
+      mode,
+      plan,
+      chain.map((hit) => ({ kind: "tool", id: hit.tool, text: hit.text })),
+      null,
+    );
   }
 
   if (wantsTime(clean)) {
