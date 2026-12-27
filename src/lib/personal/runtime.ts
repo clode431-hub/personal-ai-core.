@@ -53,7 +53,11 @@ export function findConflicts(memory: Memory[]): MemoryConflict[] {
     for (let j = i + 1; j < memory.length; j += 1) {
       const right = claimOf(memory[j].text);
       if (!right) continue;
-      if (left.key === right.key && left.value === right.value && left.negated !== right.negated) {
+      const sameClaim = left.key === right.key;
+      const contradictory =
+        left.negated !== right.negated ||
+        (left.key !== "preference" && left.value !== right.value);
+      if (sameClaim && contradictory) {
         conflicts.push({
           leftId: memory[i].id,
           rightId: memory[j].id,
