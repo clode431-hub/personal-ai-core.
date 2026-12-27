@@ -134,12 +134,12 @@ export function verifyMath(question: string, answer: string): boolean {
 }
 
 export function solve(question: string, memory: Memory[]): PersonalTurn {
-  const steps = question.split(/\\s*(?:,?\\s+затем\\s+|,?\\s+потом\\s+|;\\s*)/i).filter(Boolean);
+  const steps = question.split(/\s*(?:,?\s+затем\s+|,?\s+потом\s+|;\s*)/i).filter(Boolean);
   if (steps.length > 1 && steps.length <= 4) {
     const results = steps.map((step) => solveSingle(step, memory));
     if (results.every((result) => result.neuralUser === null)) {
       return {
-        text: results.map((result, index) => `${index + 1}. ${result.text}`).join("\\n"),
+        text: results.map((result, index) => `${index + 1}. ${result.text}`).join("\n"),
         via: "проверка",
         neuralUser: null,
       };
