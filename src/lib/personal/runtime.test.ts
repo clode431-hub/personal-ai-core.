@@ -34,7 +34,16 @@ describe("personal runtime", () => {
     assert.equal(notes.length, 1);
   });
 
-  it("refuses an unknown coding task instead of faking a compiler", () => {
+
+  it("detects two different values for a single-valued identity claim", () => {
+    const notes = findConflicts([
+      { id: "a", text: "Меня зовут Анна" },
+      { id: "b", text: "Меня зовут Мария" },
+    ]);
+    assert.equal(notes.length, 1);
+    assert.equal(notes[0]?.claim, "name");
+  });
+\n  it("refuses an unknown coding task instead of faking a compiler", () => {
     const turn = solve("напиши компилятор rust для квантового компьютера", []);
     assert.equal(turn.neuralUser, null);
     assert.match(turn.text, /нет в моей библиотеке|Ближе всего/);
