@@ -1,4 +1,5 @@
-import { planReply, type Memory, type MemoryKind } from "../ultra/mind.ts";
+import { type Memory, type MemoryKind } from "../ultra/mind.ts";
+import { orchestrate } from "./orchestrator.ts";
 
 export type Chat = {
   id: string;
@@ -154,18 +155,18 @@ export function solve(question: string, memory: Memory[]): PersonalTurn {
 }
 
 function solveSingle(question: string, memory: Memory[]): PersonalTurn {
-  const plan = planReply(question, memory);
-  if (plan.kind === "neural") {
+  const turn = orchestrate(question, memory);
+  if (turn.neuralUser) {
     return {
-      text: plan.fallback,
+      text: turn.text,
       via: "библиотека",
-      neuralUser: question.trim(),
-      ...(plan.context ? { neuralContext: plan.context } : {}),
+      neuralUser: turn.neuralUser,
+      ...(turn.neuralContext ? { neuralContext: turn.neuralContext } : {}),
     };
   }
   return {
-    text: plan.text,
-    via: verifyMath(question, plan.text) ? "проверка" : plan.via,
+    text: turn.text,
+    via: verifyMath(question, turn.text) ? "проверка" : turn.via === "ядро" ? "библиотека" : turn.via,
     neuralUser: null,
   };
 }
@@ -242,8 +243,6 @@ export function searchMessages(
         }
       }
       if (!matched) continue;
-      // Reward coverage of the query and exact phrase matches; do not require
-      // identical word order, which makes archive search more useful.
       score = (score / terms.length) * (matched / terms.length);
       if (normalized.includes(query)) score += 2;
       hits.push({
