@@ -690,12 +690,10 @@ export function promptIds(core: Core, user: string, history: PromptMessage[] = [
 
   const currentBody = encode(core, escapePromptSpecials(core, user));
   const currentBudget = Math.max(0, maxLen - systemPart.length - 2);
-  const currentPart = [userId, ...currentBody.slice(-currentBudget || (currentBudget === 0 ? currentBody.length : currentBudget)), assistantId];
-  // If the request itself exceeds the remaining context, keep its tail while
-  // retaining the user/assistant markers. A zero text budget means no body.
-  if (currentPart.length > currentBudget + 2) {
-    currentPart.splice(1, currentPart.length - 2 - currentBudget);
-  }
+  const currentText = currentBody.length > currentBudget
+    ? currentBody.slice(-currentBudget)
+    : currentBody;
+  const currentPart = [userId, ...currentText, assistantId];
 
   const availableHistory = maxLen - systemPart.length - currentPart.length;
   const selectedHistory: number[][] = [];
