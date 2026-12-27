@@ -29,6 +29,6 @@ jobs:
       - name: Tests
         run: npm test
       - name: Shell syntax
-        run: sh -n scripts/models/run-llama-server.sh scripts/train.sh
+        run: sh -n scripts/models/run-llama-server.sh && sh -n scripts/train.sh
       - name: Lint
         run: npm run lint
