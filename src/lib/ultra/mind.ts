@@ -70,6 +70,49 @@ function scoreCard(query: string, card: Card): number {
   return s / Math.sqrt(Math.max(1, qTokens.length));
 }
 
+export type MemoryHit = { memory: Memory; score: number };
+
+/**
+ * Lightweight BM25-style retrieval for personal notes. It ranks relevant
+ * records instead of returning the first substring match; it does not invent
+ * facts or modify stored memory.
+ */
+export function retrieveMemories(query: string, memory: Memory[], limit = 4): MemoryHit[] {
+  const queryTerms = [...new Set(tokens(query))];
+  if (!queryTerms.length || !Array.isArray(memory) || !memory.length) return [];
+  if (!Number.isSafeInteger(limit) || limit < 1 || limit > 10) {
+    throw new Error("Лимит поиска памяти должен быть от 1 до 10");
+  }
+
+  const documents = memory.map((item) => ({
+    memory: item,
+    terms: tokens(item.text),
+    normalized: fold(item.text),
+  }));
+  const averageLength = documents.reduce((sum, doc) => sum + doc.terms.length, 0) / documents.length || 1;
+  const ranked: MemoryHit[] = [];
+
+  for (const doc of documents) {
+    if (!doc.terms.length) continue;
+    const length = doc.terms.length;
+    let score = 0;
+    for (const term of queryTerms) {
+      const frequency = doc.terms.filter((word) => word === term).length;
+      if (!frequency) continue;
+      const documentFrequency = documents.filter((candidate) => candidate.terms.includes(term)).length;
+      const inverseFrequency = Math.log(1 + (documents.length - documentFrequency + 0.5) / (documentFrequency + 0.5));
+      const denominator = frequency + 1.2 * (0.25 + 0.75 * length / averageLength);
+      score += inverseFrequency * (frequency * 2.2) / denominator;
+    }
+    const normalizedQuery = fold(query);
+    if (normalizedQuery.length > 3 && doc.normalized.includes(normalizedQuery)) score += 1.5;
+    if (doc.memory.kind === "fact" || doc.memory.kind === "preference") score *= 1.05;
+    if (score > 0) ranked.push({ memory: doc.memory, score });
+  }
+
+  return ranked.sort((a, b) => b.score - a.score).slice(0, limit);
+}
+
 function formatNum(n: number): string {
   if (Number.isInteger(n)) return String(n);
   return String(Math.round(n * 1e6) / 1e6);
@@ -178,23 +221,11 @@ export function planReply(raw: string, memory: Memory[]): Plan {
     };
   }
 
-  let bestMem = 0;
-  let memText = "";
-  for (const m of memory) {
-    const s = scoreCard(q, {
-      id: m.id,
-      lang: "any",
-      tags: [],
-      prompts: [m.text],
-      title: m.text.slice(0, 48),
-      body: m.text,
-      neural: false,
-    });
-    if (s > bestMem) {
-      bestMem = s;
-      memText = m.text;
-    }
-  }
+  const memoryHits = retrieveMemories(q, memory, 4);
+  const bestMem = memoryHits[0]?.score ?? 0;
+  const relevantMemory = memoryHits
+    .filter((hit) => hit.score >= bestMem * 0.65)
+    .map((hit) => hit.memory.text);
 
   const lang = wantedLang(q);
   let best = 0;
@@ -208,8 +239,8 @@ export function planReply(raw: string, memory: Memory[]): Plan {
     }
   }
 
-  if (bestMem >= 2.4 && bestMem >= best) {
-    return { kind: "final", text: `Из твоей памяти:\n\n${memText}`, via: "память" };
+  if (bestMem >= 0.5 && bestMem >= best) {
+    return { kind: "final", text: `Из твоей памяти:\n\n${relevantMemory.map((item) => `— ${item}`).join("\\n")}`, via: "память" };
   }
   if (bestCard && best >= 1.85) {
     return { kind: "final", text: bestCard.body.trim(), via: "библиотека" };
