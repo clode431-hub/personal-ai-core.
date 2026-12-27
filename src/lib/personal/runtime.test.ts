@@ -57,10 +57,18 @@ describe("personal runtime", () => {
     assert.equal(notes[0]?.claim, "name");
   });
 
-  it("refuses an unknown coding task instead of faking a compiler", () => {
+  it("routes unsupported coding tasks to neural inference instead of stopping at a canned reply", () => {
     const turn = solve("напиши компилятор rust для квантового компьютера", []);
-    assert.equal(turn.neuralUser, null);
-    assert.match(turn.text, /нет в моей библиотеке|Ближе всего/);
+    assert.equal(turn.neuralUser, "напиши компилятор rust для квантового компьютера");
+    assert.match(turn.text, /нет в моей библиотеке/);
+  });
+
+  it("attaches relevant stored memory to a neural task", () => {
+    const turn = solve("Помоги продолжить проект PERSONAL AI на TypeScript", [
+      { id: "p1", kind: "project", text: "Проект PERSONAL AI написан на TypeScript и использует локальную память" },
+    ]);
+    assert.equal(turn.neuralUser, "Помоги продолжить проект PERSONAL AI на TypeScript");
+    assert.match(turn.neuralContext ?? "", /PERSONAL AI/);
   });
 
   it("does not store duplicate memory entries", () => {
