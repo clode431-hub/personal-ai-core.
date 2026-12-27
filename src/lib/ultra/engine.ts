@@ -40,6 +40,8 @@ export type Core = {
 export type Adapter = { rank: number; A: Float32Array; B: Float32Array };
 
 export const ADAPTER_RANK = 8;
+const MAX_MODEL_BYTES = 512 * 1024 * 1024;
+const MAX_INPUT_CHARS = 16_384;
 
 const SPECIALS_FALLBACK = ["<|system|>", "<|user|>", "<|knowledge|>", "<|assistant|>", "<|end|>", "<|unk|>"];
 
@@ -94,6 +96,7 @@ function take(buf: ArrayBuffer, offset: number, n: number): { arr: Float32Array;
 
 export function coreFrom(buf: ArrayBuffer, meta: UltraMeta): Core {
   if (buf.byteLength < 40) throw new Error("Файл ядра слишком короткий");
+  if (buf.byteLength > MAX_MODEL_BYTES) throw new Error("Файл модели превышает безопасный лимит 512 МиБ");
   if (
     !meta ||
     !Array.isArray(meta.vocab) ||
@@ -216,6 +219,9 @@ function specialsOf(core: Core): string[] {
 }
 
 export function encode(core: Core, text: string): number[] {
+  if (typeof text !== "string" || text.length > MAX_INPUT_CHARS) {
+    throw new Error("Текст токенизации превышает лимит 16 384 символа");
+  }
   const specials = [...specialsOf(core)].sort((a, b) => b.length - a.length);
   const ids: number[] = [];
   let i = 0;
@@ -581,6 +587,7 @@ export function stepGenerate(
     state.n !== state.gen.length ||
     !Number.isFinite(state.logSum) ||
     state.ids.length === 0 ||
+    state.ids.some((id) => !Number.isSafeInteger(id) || id < 0 || id >= core.meta.vocab.length) ||
     state.gen.some((id) => !Number.isSafeInteger(id) || id < 0 || id >= core.meta.vocab.length)
   ) {
     throw new Error("Состояние генерации некорректно");
@@ -601,6 +608,12 @@ export function stepGenerate(
   const window = state.ids.slice(-core.meta.maxLen);
   const { logits } = forward(core, window, adapter, true);
   const row = logits;
+  if (row.length !== core.meta.vocab.length || row.length === 0) {
+    throw new Error("Модель вернула логиты некорректной размерности");
+  }
+  for (const value of row) {
+    if (!Number.isFinite(value)) throw new Error("Модель вернула NaN или Infinity в логитах");
+  }
   const ban = new Set(specialsOf(core).map((s) => core.toId.get(s) ?? -1));
   const { id, logprob } = sampleId(row, temperature, state.gen, ban, core.endId);
   if (id === core.endId || state.n >= maxNew) {
@@ -618,6 +631,9 @@ export function stepGenerate(
 }
 
 export function promptIds(core: Core, user: string): number[] {
+  if (typeof user !== "string" || user.length > MAX_INPUT_CHARS) {
+    throw new Error("Пользовательский запрос превышает лимит 16 384 символа");
+  }
   const text = `<|system|>${core.meta.system}<|user|>${user}<|assistant|>`;
   const ids = encode(core, text);
   const room = core.meta.maxLen - 1;
