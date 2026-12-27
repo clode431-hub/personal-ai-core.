@@ -240,7 +240,7 @@ export function planReply(raw: string, memory: Memory[]): Plan {
   }
 
   if (bestMem >= 0.5 && bestMem >= best) {
-    return { kind: "final", text: `Из твоей памяти:\n\n${relevantMemory.map((item) => `— ${item}`).join("\\n")}`, via: "память" };
+    return { kind: "final", text: `Из твоей памяти:\n\n${relevantMemory.map((item) => `— ${item}`).join("\n")}`, via: "память" };
   }
   if (bestCard && best >= 1.85) {
     return { kind: "final", text: bestCard.body.trim(), via: "библиотека" };
