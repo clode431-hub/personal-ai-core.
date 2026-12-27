@@ -105,6 +105,21 @@ describe("inference input validation", () => {
     assert.throws(() => forward(core, [0], invalid), /Размеры персонального адаптера/);
   });
 
+  it("rejects non-finite adapter values during inference and training", () => {
+    const core = coreFrom(validBuffer(), meta);
+    const adapter = freshAdapter(meta.dim);
+    adapter.A[0] = Number.NaN;
+    assert.throws(() => forward(core, [0], adapter), /адаптер содержит некорректные числа/);
+    assert.throws(() => adapterLearn(core, [], adapter), /адаптер содержит некорректные числа/);
+  });
+
+  it("rejects malformed or oversized training examples", () => {
+    const core = coreFrom(validBuffer(), meta);
+    const adapter = freshAdapter(meta.dim);
+    assert.throws(() => adapterLearn(core, [{ user: 12, answer: "x" }], adapter), /корректные текстовые поля/);
+    assert.throws(() => adapterLearn(core, Array(10_001).fill({ user: "x", answer: "y" }), adapter), /слишком велика/);
+  });
+
   it("rejects invalid adapter dimensions and learning rates", () => {
     assert.throws(() => freshAdapter(0), /Размер адаптера/);
     const core = coreFrom(validBuffer(), meta);
