@@ -86,6 +86,29 @@ function take(buf: ArrayBuffer, offset: number, n: number): { arr: Float32Array;
 }
 
 export function coreFrom(buf: ArrayBuffer, meta: UltraMeta): Core {
+  if (buf.byteLength < 40) throw new Error("Файл ядра слишком короткий");
+  if (
+    !meta ||
+    !Array.isArray(meta.vocab) ||
+    !Array.isArray(meta.merges) ||
+    !Array.isArray(meta.specials) ||
+    !Number.isSafeInteger(meta.dim) ||
+    !Number.isSafeInteger(meta.layers) ||
+    !Number.isSafeInteger(meta.heads) ||
+    !Number.isSafeInteger(meta.kvHeads) ||
+    !Number.isSafeInteger(meta.hidden) ||
+    !Number.isSafeInteger(meta.maxLen) ||
+    meta.dim <= 0 ||
+    meta.layers <= 0 ||
+    meta.heads <= 0 ||
+    meta.kvHeads <= 0 ||
+    meta.hidden <= 0 ||
+    meta.maxLen <= 0 ||
+    meta.dim % meta.heads !== 0 ||
+    meta.heads % meta.kvHeads !== 0
+  ) {
+    throw new Error("Метаданные ядра некорректны");
+  }
   const view = new DataView(buf);
   const magic = view.getUint32(0, true);
   if (magic !== 0x5552544c) throw new Error("Файл ядра повреждён");
@@ -95,15 +118,31 @@ export function coreFrom(buf: ArrayBuffer, meta: UltraMeta): Core {
   const heads = view.getUint32(20, true);
   const kvHeads = view.getUint32(24, true);
   const hidden = view.getUint32(28, true);
-  if (vocab !== meta.vocab.length || dim !== meta.dim || layers !== meta.layers) {
-    throw new Error("Ядро и словарь не совпадают");
+  if (
+    vocab !== meta.vocab.length ||
+    dim !== meta.dim ||
+    layers !== meta.layers ||
+    heads !== meta.heads ||
+    kvHeads !== meta.kvHeads ||
+    hidden !== meta.hidden ||
+    heads === 0 ||
+    kvHeads === 0 ||
+    dim % heads !== 0 ||
+    heads % kvHeads !== 0
+  ) {
+    throw new Error("Ядро и метаданные не совпадают");
   }
   const hd = dim / heads;
+  const kvDim = kvHeads * hd;
+  const floatsPerLayer = dim + dim * dim + dim * kvDim * 2 + dim * dim + dim + dim * hidden * 2 + hidden * dim;
+  const expectedBytes = 40 + (vocab * dim + layers * floatsPerLayer + dim) * Float32Array.BYTES_PER_ELEMENT;
+  if (!Number.isSafeInteger(expectedBytes) || buf.byteLength !== expectedBytes) {
+    throw new Error("Размер файла ядра не соответствует архитектуре");
+  }
   let offset = 40;
   const emb = take(buf, offset, vocab * dim);
   offset = emb.offset;
   const blocks: BlockW[] = [];
-  const kvDim = kvHeads * hd;
   for (let i = 0; i < layers; i++) {
     const rms1 = take(buf, offset, dim);
     const wq = take(buf, rms1.offset, dim * dim);
