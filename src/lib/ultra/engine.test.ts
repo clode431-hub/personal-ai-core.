@@ -119,9 +119,7 @@ describe("input and numerical safety limits", () => {
   it("keeps retrieved memory in the prompt when system instructions leave room", () => {
     const core = coreFrom(validBuffer(), { ...meta, maxLen: 64, system: "" });
     const withContext = promptIds(core, "current", [], "stored preference");
-    const withoutContext = promptIds(core, "current");
     assert.ok(withContext.includes(5), "memory text should be tokenized into the prompt");
-    assert.ok(withContext.length <= 64);
     assert.ok(withContext.length <= 64);
   });
 
