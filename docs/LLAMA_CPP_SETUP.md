@@ -106,7 +106,15 @@ The app should call a same-origin authenticated server endpoint, not the llama.c
 6. redact secrets from logs;
 7. return normalized assistant text and model/provider metadata.
 
-The browser UI is not yet wired to this sidecar. This recipe downloads and starts a model server; it does not claim that chat integration is complete.
+The Studio chat now has an authenticated server-side integration path through `src/lib/personal/model-gateway.ts`. For the integration to answer with this model, configure the application server environment:
+
+```sh
+LLAMA_SERVER_URL=http://127.0.0.1:8081
+LLAMA_MODEL=qwen3-1.7b
+LLAMA_API_KEY=<same secret passed to llama-server, if enabled>
+```
+
+Keep these variables server-only (never prefix them with `VITE_`). If the application server and llama.cpp run on different machines, use a private network address reachable only by the application server and protect the connection; do not expose the inference port publicly. The gateway currently uses non-streaming chat completions with a 45-second timeout and a bounded response. The compact on-device engine remains the fallback when the sidecar is unavailable. Streaming, cancellation propagation and durable per-user rate limiting remain follow-up engineering work.
 
 ## Fine-tuning path
 
