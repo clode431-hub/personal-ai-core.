@@ -87,6 +87,29 @@ describe("personal runtime", () => {
     assert.equal(hits[0]?.memory.id, "target");
   });
 
+  it("ranks archive messages by multi-term relevance, independent of word order", () => {
+    const hits = searchMessages(
+      [
+        {
+          id: "c1",
+          title: "Случайное",
+          messages: [
+            { role: "user", text: "Один факт о теннисе" },
+            { role: "assistant", text: "Проект PERSONAL AI использует TypeScript и локальную память" },
+          ],
+        },
+        {
+          id: "c2",
+          title: "Точное совпадение",
+          messages: [{ role: "user", text: "Локальная память PERSONAL AI проекта" }],
+        },
+      ],
+      "PERSONAL AI локальная память",
+    );
+    assert.equal(hits[0]?.chatId, "c2");
+    assert.equal(hits.length, 2);
+  });
+
   it("finds an earlier line in a chat", () => {
     const hits = searchMessages(
       [{ id: "c1", title: "Новый", messages: [{ role: "user", text: "Посчитай 17 * 19" }] }],
