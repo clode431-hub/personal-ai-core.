@@ -379,8 +379,13 @@ export function forward(
   )) {
     throw new Error("Размеры персонального адаптера не соответствуют модели");
   }
-  if (adapter && (![...adapter.A, ...adapter.B].every(Number.isFinite))) {
-    throw new Error("Персональный адаптер содержит некорректные числа");
+  if (adapter) {
+    for (const value of adapter.A) {
+      if (!Number.isFinite(value)) throw new Error("Персональный адаптер содержит некорректные числа");
+    }
+    for (const value of adapter.B) {
+      if (!Number.isFinite(value)) throw new Error("Персональный адаптер содержит некорректные числа");
+    }
   }
   const hd = dim / heads;
   const t = ids.length;
@@ -635,8 +640,11 @@ export function adapterLearn(
     adapter.A.length !== dim * adapter.rank ||
     adapter.B.length !== adapter.rank * dim
   ) throw new Error("Размеры персонального адаптера не соответствуют модели");
-  if (![...adapter.A, ...adapter.B].every(Number.isFinite)) {
-    throw new Error("Персональный адаптер содержит некорректные числа");
+  for (const value of adapter.A) {
+    if (!Number.isFinite(value)) throw new Error("Персональный адаптер содержит некорректные числа");
+  }
+  for (const value of adapter.B) {
+    if (!Number.isFinite(value)) throw new Error("Персональный адаптер содержит некорректные числа");
   }
   const rank = adapter.rank;
   const A = adapter.A.slice();
