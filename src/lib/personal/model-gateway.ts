@@ -94,7 +94,21 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
     if (!response.ok) {
       throw new Error(`Локальная модель вернула HTTP ${response.status}.`);
     }
-    const reply = parseModelReply(await response.json());
+    const contentType = response.headers.get("content-type") ?? "";
+    if (!contentType.toLowerCase().includes("application/json")) {
+      throw new Error("Локальная модель вернула ответ не в JSON.");
+    }
+    const raw = await response.text();
+    if (raw.length > 1_000_000) {
+      throw new Error("Ответ локальной модели превышает допустимый размер.");
+    }
+    let payload: unknown;
+    try {
+      payload = JSON.parse(raw);
+    } catch {
+      throw new Error("Локальная модель вернула повреждённый JSON.");
+    }
+    const reply = parseModelReply(payload);
     if (!reply) throw new Error("Локальная модель вернула ответ в неизвестном формате.");
     return reply;
   });
