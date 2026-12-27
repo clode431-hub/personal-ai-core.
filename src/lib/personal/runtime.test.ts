@@ -43,7 +43,8 @@ describe("personal runtime", () => {
     assert.equal(notes.length, 1);
     assert.equal(notes[0]?.claim, "name");
   });
-\n  it("refuses an unknown coding task instead of faking a compiler", () => {
+
+  it("refuses an unknown coding task instead of faking a compiler", () => {
     const turn = solve("напиши компилятор rust для квантового компьютера", []);
     assert.equal(turn.neuralUser, null);
     assert.match(turn.text, /нет в моей библиотеке|Ближе всего/);
