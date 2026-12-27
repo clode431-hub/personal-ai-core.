@@ -17,7 +17,7 @@
 
 Для отдельного серверного профиля подготовлена инструкция по Qwen3-4B GGUF и llama.cpp:
 
-- [Установка и запуск Qwen3 / llama.cpp](docs/LLAMA_CPP_SETUP.md)
+- [Установка и запуск Qwen3 / llama.cpp](docs/LLAMA_CPP_SETUP.md) — для текущего CPU-сервера сначала Qwen3-1.7B Q4; Qwen3-4B требует более мощной машины
 - [Архитектура и дорожная карта](docs/GPT6_MENTORING_AND_ROADMAP.md)
 - [Правила подготовки датасета](docs/TRAINING_DATASET.md)
 
