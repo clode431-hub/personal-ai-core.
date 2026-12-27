@@ -1,5 +1,6 @@
 import { evaluateArithmeticExpression } from "./safe-math.ts";
 import { retrieveMemories, type Memory } from "./mind.ts";
+import { convertUnits } from "./units.ts";
 
 export type ToolResult = {
   ok: boolean;
@@ -78,7 +79,24 @@ const memorySearch: Tool = {
   },
 };
 
-export const TOOLS: Tool[] = [math, time, memorySearch];
+const units: Tool = {
+  name: "units",
+  description: "Переводит длину, массу, время и температуру.",
+  timeoutMs: 50,
+  dangerous: false,
+  run(args) {
+    const value = typeof args.value === "number" ? args.value : Number(args.value);
+    const from = typeof args.from === "string" ? args.from : "";
+    const to = typeof args.to === "string" ? args.to : "";
+    const converted = convertUnits(value, from, to);
+    if (converted === null) {
+      return { ok: false, text: "Такие единицы не сводятся.", error: "invalid" };
+    }
+    return { ok: true, text: `${formatNum(value)} ${from} = ${formatNum(converted)} ${to}.`, data: converted };
+  },
+};
+
+export const TOOLS: Tool[] = [math, time, memorySearch, units];
 
 export function findTool(name: string): Tool | undefined {
   return TOOLS.find((tool) => tool.name === name);
