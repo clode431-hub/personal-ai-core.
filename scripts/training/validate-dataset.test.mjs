@@ -29,16 +29,16 @@ describe("training dataset validation", () => {
   it("rejects duplicate ids and cross-split prompt leakage", () => {
     const result = validateDatasetText([
       row("same", "train", { prompt: "same prompt" }),
-      row("same", "test", { prompt: " SAME   PROMPT " }),
+      row(" same ", "test", { prompt: " SAME   PROMPT " }),
       row("c", "validation"),
     ].join("\n"));
     assert.ok(result.errors.some((error) => error.includes("duplicate id")));
     assert.ok(result.errors.some((error) => error.includes("prompt leakage")));
   });
 
-  it("rejects credential-like content", () => {
+  it("rejects credential-like content in metadata fields too", () => {
     const result = validateDatasetText([
-      row("a", "train", { target: "api_key=supersecretvalue" }),
+      row("a", "train", { source: "api_key=supersecretvalue" }),
       row("b", "validation"),
       row("c", "test"),
     ].join("\n"));
