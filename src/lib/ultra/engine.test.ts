@@ -55,7 +55,9 @@ describe("model binary validation", () => {
   it("rejects truncated or appended weight data", () => {
     const buffer = validBuffer();
     assert.throws(() => coreFrom(buffer.slice(0, buffer.byteLength - 4), meta), /Размер файла/);
-    assert.throws(() => coreFrom(new ArrayBuffer(buffer.byteLength + 4), meta), /Размер файла/);
+    const appended = new Uint8Array(buffer.byteLength + 4);
+    appended.set(new Uint8Array(buffer));
+    assert.throws(() => coreFrom(appended.buffer, meta), /Размер файла/);
   });
 
   it("rejects architecture metadata that differs from the binary header", () => {
