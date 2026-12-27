@@ -280,11 +280,28 @@ export function planReply(raw: string, memory: Memory[]): Plan {
 }
 
 export function neuralOk(text: string, meanLogprob: number): boolean {
+  if (typeof text !== "string" || !Number.isFinite(meanLogprob)) return false;
   const clean = text.trim();
   if (clean.length < 2) return false;
   if (meanLogprob < -4.2 && clean.length < 12) return false;
+  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(clean)) return false;
+
   const letters = (clean.match(/[a-zа-яё]/gi) || []).length;
   if (letters < clean.length * 0.4) return false;
   if (/(\S{2,})\s+\1\s+\1/i.test(clean)) return false;
+
+  // A generation ending inside a fenced code block is usually truncated.
+  const fenceMarker = String.fromCharCode(96).repeat(3);
+  const fenceCount = clean.split(fenceMarker).length - 1;
+  if (fenceCount % 2 !== 0) return false;
+
+  const lines = clean.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length >= 12);
+  const lineCounts = new Map<string, number>();
+  for (const line of lines) {
+    const normalized = line.toLowerCase().replace(/\s+/g, " ");
+    const count = (lineCounts.get(normalized) || 0) + 1;
+    if (count >= 3) return false;
+    lineCounts.set(normalized, count);
+  }
   return true;
 }
