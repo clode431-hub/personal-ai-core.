@@ -42,7 +42,7 @@ export type Adapter = { rank: number; A: Float32Array; B: Float32Array };
 export const ADAPTER_RANK = 8;
 const MAX_MODEL_BYTES = 512 * 1024 * 1024;
 const MAX_INPUT_CHARS = 16_384;
-const MAX_TOKENIZE_CHARS = 64_000;
+const MAX_TOKENIZE_CHARS = 40_000;
 
 const SPECIALS_FALLBACK = ["<|system|>", "<|user|>", "<|knowledge|>", "<|assistant|>", "<|end|>", "<|unk|>"];
 
@@ -221,7 +221,7 @@ function specialsOf(core: Core): string[] {
 
 export function encode(core: Core, text: string): number[] {
   if (typeof text !== "string" || text.length > MAX_TOKENIZE_CHARS) {
-    throw new Error("Текст токенизации превышает лимит 64 000 символов");
+    throw new Error("Текст токенизации превышает лимит 40 000 символов");
   }
   const specials = [...specialsOf(core)].sort((a, b) => b.length - a.length);
   const ids: number[] = [];
