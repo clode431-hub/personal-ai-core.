@@ -1,96 +1,78 @@
-# PERSONAL AI CORE — GPT-6 mentor workflow and development roadmap
+# PERSONAL AI CORE — масштабирование до полноценной AI-платформы
 
-Status: working plan for branch `improve/runtime-contract`.
-Date: 2026-12-27.
+Дата: 2026-12-27  
+Рабочая ветка: `improve/runtime-contract`
 
-## 1. Operating model
+## Цель
 
-GPT-6 is an external development mentor used through the ChatGPT conversation. It can help design modules, review code, generate candidate examples, explain failures, and design evaluations. It is not embedded in this repository, does not run inside the user's server, and does not transfer GPT-6 model weights.
+Развивать один продукт с единым интерфейсом, памятью, инструментами, голосом и модельным runtime. Цель по качеству — приблизиться к современным универсальным ассистентам. Это инженерная цель, а не утверждение о текущем качестве.
 
-The repository remains the source of truth for the user's code, model artifacts, datasets, and test results. Until a separately authorized integration exists, mentor contributions are transferred into the project deliberately by reviewed commits or manually curated training records. No paid model API is required for this workflow.
+## Текущее подтверждённое состояние
 
-## 2. Current repository audit
+- React/Vite приложение с браузерным runtime.
+- Компактный Transformer inference engine и низкоранговый персональный адаптер.
+- Детерминированные инструменты для арифметики и локальная библиотека ответов.
+- Локальная память и поиск по сохранённым диалогам.
+- Локальный синтез речи через ONNX.
+- Проверки входов, бинарных весов, адаптеров, токенизатора и обучающих примеров.
+- Автоматические typecheck, unit tests и lint в GitHub Actions.
 
-The default branch is `main`. The current application is a Vite/TanStack React application with a browser-side inference engine under `src/lib/ultra`.
+**Ограничение:** репозиторий не содержит подтверждённых `public/ultra/core.bin`, `public/ultra/tokenizer.json` и `scripts/ultra_train.py`. Следовательно, нельзя подтвердить загрузку базовой модели или обучение её весов. Описанная в `docs/ULTIMATE.md` сеть 760 960 параметров — компактный прототип, а не конкурент GPT/Claude.
 
-Observed facts in the current branch:
+## Целевая архитектура
 
-- `src/components/ultra/studio.tsx` loads `/ultra/tokenizer.json` and `/ultra/core.bin`, then performs local generation through `stepGenerate`.
-- `src/lib/ultra/engine.ts` defines a compact Transformer inference path and a low-rank personal adapter.
-- `src/lib/ultra/mind.ts` routes some requests to deterministic tools and a local answer library, and sends other prompts to the local neural engine.
-- `trainOnChat()` currently collects adjacent user/assistant messages and trains the personal adapter on them. This is not a quality-controlled training dataset: an incorrect assistant answer can become a target.
-- `src/lib/personal/runtime.ts` was a stub while the existing runtime test expected `solve`, `verifyMath`, and `findConflicts`. The branch restores that runtime contract and delegates intent planning to `planReply`.
-- The current GitHub tree does not contain `public/ultra/core.bin` or `public/ultra/tokenizer.json`, although the UI requests them. A local/archive-only artifact may exist, but this repository snapshot alone cannot prove it. Do not claim that the on-device model loads until both artifacts are recovered and checksum-verified.
-- `docs/ULTIMATE.md` describes a 760,960-parameter, 4-layer, 128-dimensional model. That is a useful compact prototype, not a model at GPT-6 capability.
+1. **Foundation model:** отдельная проверенная открытая базовая модель с известной лицензией, архитектурой, контрольной суммой и токенизатором. Не генерировать фиктивные веса.
+2. **Inference runtime:** единый контракт для локального запуска, потоковой генерации, отмены, лимитов памяти, контекста и структурированного результата.
+3. **Orchestrator:** маршрутизация между моделью, поиском, вычислителями, памятью и голосом; явные тайм-ауты и обработка ошибок.
+4. **Memory:** разделение краткосрочного контекста, долговременных фактов, предпочтений и проектной памяти; поиск с источниками, удаление и экспорт.
+5. **Tools:** изолированные инструменты с JSON-схемами, подтверждением опасных действий и журналом вызовов.
+6. **Voice:** потоковое распознавание речи, синтез, прерывание и управление очередью аудио.
+7. **Multimodal:** обработка изображений и документов отдельными адаптерами; не объявлять функцию активной до интеграционных тестов.
+8. **Learning:** отбор примеров, разметка, train/validation/test, LoRA/QLoRA только при совместимой модели и наличии подходящего оборудования.
+9. **Evaluation:** фиксированные тесты качества, безопасности, памяти, инструментов, русского языка и регрессий; сравнение с базовой версией.
+10. **Deployment:** профиль iPhone/browser для компактной модели и профиль облачного сервера для более крупной модели. Не пытаться загружать многогигабайтную модель в браузер телефона.
 
-## 3. Training data policy
+## План реализации
 
-Do not train on every conversation automatically.
+### Этап 1 — надёжный runtime
+- Защита от некорректных метаданных, бесконечных значений, слишком больших входов и чрезмерных файлов.
+- Проверка токенизатора и состояния генерации.
+- Покрытие тестами и CI.
 
-Each candidate example must have:
-- `prompt`: the user task, with secrets and unnecessary personal data removed;
-- `target`: a reviewed, correct answer;
-- `source`: human-reviewed, deterministic tool, documentation, or mentor-assisted;
-- `status`: `candidate`, `approved`, or `rejected`;
-- `reviewer`: who or what verified it;
-- `created_at`: timestamp;
-- `dataset_version`: immutable dataset version;
-- optional task labels and evaluation notes.
+### Этап 2 — вернуть настоящую модель
+- Найти оригинальные артефакты и trainer.
+- Проверить происхождение, лицензию, SHA-256, формат тензоров и совместимость.
+- Создать конвертер с round-trip тестами.
+- Получить baseline perplexity/loss и task benchmark до любого обучения.
 
-Only `approved` records may enter a training run. Mentor-generated answers are candidates, not automatically ground truth. User corrections should be retained as feedback, but must be reviewed before they become training targets.
+### Этап 3 — увеличить возможности
+- Сначала выбрать базовую модель по качеству русского языка, лицензии и аппаратным ограничениям.
+- Развернуть quantized inference на сервере и оставить локальный компактный режим.
+- Добавить tool calling и retrieval с проверкой источников.
+- Разделить адаптеры по задачам; не обучать один адаптер на сырых диалогах.
 
-Keep train, validation, and test partitions separate. Deduplicate near-identical examples and prevent test examples from leaking into training. Never include API keys, passwords, session cookies, private keys, or raw authentication tokens in a dataset.
+### Этап 4 — память и мультимодальность
+- Векторный и полнотекстовый поиск, дедупликация, provenance, экспорт/удаление.
+- ASR и TTS с потоковой передачей.
+- OCR и vision с явным обозначением источника и уверенности.
 
-## 4. Evaluation gates
+### Этап 5 — обучение и контроль качества
+- Только утверждённые записи из JSONL.
+- Не использовать test split для обучения или подбора параметров.
+- Сравнивать base vs candidate на неизменном наборе задач.
+- Сохранять предыдущую версию весов и возможность отката.
+- Обучение не запускать, пока не восстановлен совместимый trainer.
 
-Every model or adapter change must be compared against a fixed baseline.
+## Ограничения ресурсов
 
-Minimum evaluation suite:
-1. Runtime unit tests and type checking.
-2. Held-out language and instruction-following examples.
-3. Arithmetic/tool correctness tests.
-4. Memory retrieval and contradictory-memory tests.
-5. Hallucination/abstention tests for unsupported questions.
-6. Regression tests for previously solved tasks.
-7. Model artifact checksum and tokenizer compatibility checks.
+- iPhone браузер: малые квантованные модели и ограниченный контекст; не целевая среда для обучения foundation model.
+- Облачный CPU: подходит для API, памяти, retrieval, тестов и небольших адаптеров, но не для быстрого обучения крупной модели.
+- GPU: необходим для практичного fine-tuning средних и крупных моделей. При отсутствии бюджета сначала использовать уже опубликованные совместимые веса и бесплатные лимиты, если они доступны.
+- Количество параметров само по себе не измеряет интеллект. Важны данные, обучение, inference, инструменты и held-out оценки.
 
-Do not promote a new adapter just because training loss decreased. Promote only if held-out quality improves and critical regression tests do not deteriorate. Keep the previous adapter and a rollback path.
+## Правила релизов
 
-## 5. Development sequence
-
-### Phase A — restore a trustworthy baseline
-- Make the runtime API and tests agree.
-- Recover the exact model and tokenizer artifacts used by the app.
-- Run `npm run typecheck`, `npm test`, and `npm run lint` in the same environment used to build the app.
-- Record baseline evaluation results.
-
-### Phase B — separate runtime, memory, and learning
-- Keep inference separate from memory retrieval and deterministic tools.
-- Add an explicit feedback/approval step before a chat answer becomes a training target.
-- Version adapters and datasets; preserve rollback artifacts.
-- Make the UI report whether a reply came from a tool, memory, local model, or a mentor-assisted candidate.
-
-### Phase C — improve model capability
-- Measure the current model before selecting a larger open-weight model.
-- Select a model compatible with available compute, license, language coverage, and deployment format.
-- Use LoRA/QLoRA only when the hardware and model architecture support it.
-- Distill reviewed examples and tool traces; do not represent this as copying GPT-6 weights.
-
-### Phase D — reduce mentor dependence
-- Build an evaluation set for each skill.
-- Let the local model answer first.
-- Route only low-confidence or unsupported tasks to a human/mentor review workflow.
-- Promote improvements only after held-out evaluation.
-- Keep the system fully usable without a mentor connection.
-
-## 6. Non-goals and constraints
-
-- No attempt to place third-party code or model weights inside GPT-6 infrastructure.
-- No hidden or automatic external API calls.
-- No automatic training on unreviewed private conversations.
-- No claim of GPT-level capability based only on parameter count, training loss, or a successful demo.
-- Preserve existing user data and working components; use feature branches and reversible commits.
-
-## 7. Immediate next action
-
-Recover the exact `core.bin` and `tokenizer.json` that match the metadata and checksum expected by `studio.tsx`. Then run the existing tests and typecheck in the project environment before changing the model or training pipeline.
+- Все изменения — через рабочую ветку и PR.
+- Не менять `main` и не сливать PR без отдельного разрешения.
+- Не публиковать секреты и пользовательские данные.
+- Не называть функцию готовой без теста, не называть модель обученной без артефакта и отчёта.
