@@ -633,6 +633,25 @@ export function stepGenerate(
 
 export type PromptMessage = { role: "user" | "assistant"; text: string };
 
+function escapePromptSpecials(core: Core, value: string): string {
+  let safe = value;
+  for (const token of specialsOf(core)) {
+    if (token && safe.includes(token)) safe = safe.split(token).join(token.replace("<|", "<\\u200b|"));
+  }
+  return safe;
+}
+
+function requiredToken(core: Core, token: string): number {
+  const id = core.toId.get(token);
+  if (id === undefined) throw new Error(`Токенизатор не содержит обязательный токен ${token}`);
+  return id;
+}
+
+/**
+ * Builds a bounded multi-turn prompt without slicing through structural
+ * markers. The current request is prioritized over history; system text gets
+ * a bounded prefix, and recent history is added only as complete messages.
+ */
 export function promptIds(core: Core, user: string, history: PromptMessage[] = []): number[] {
   if (typeof user !== "string" || user.length > MAX_INPUT_CHARS) {
     throw new Error("Пользовательский запрос превышает лимит 16 384 символа");
@@ -657,27 +676,48 @@ export function promptIds(core: Core, user: string, history: PromptMessage[] = [
   }
 
   const maxLen = core.meta.maxLen;
-  const currentIds = encode(core, `<|user|>${user}<|assistant|>`);
-  if (currentIds.length >= maxLen) return currentIds.slice(-maxLen);
+  if (maxLen < 4) throw new Error("Окно модели слишком мало для системного и диалогового маркеров");
 
-  // The system instruction has priority over history, while the current user
-  // turn is always kept in full whenever it fits the model context.
-  const systemIds = encode(core, `<|system|>${core.meta.system}<|end|>`);
-  const systemBudget = Math.min(systemIds.length, maxLen - currentIds.length);
-  const systemPart = systemIds.slice(0, systemBudget);
-  const historyBudget = maxLen - systemPart.length - currentIds.length;
+  const systemId = requiredToken(core, "<|system|>");
+  const userId = requiredToken(core, "<|user|>");
+  const assistantId = requiredToken(core, "<|assistant|>");
+  const endId = requiredToken(core, "<|end|>");
 
-  if (historyBudget <= 0 || history.length === 0) {
-    return [...systemPart, ...currentIds];
+  // Reserve room for all structural markers before allocating text tokens.
+  const systemBody = encode(core, escapePromptSpecials(core, core.meta.system));
+  const systemBudget = Math.min(systemBody.length, Math.floor(maxLen / 4), maxLen - 4);
+  const systemPart = [systemId, ...systemBody.slice(0, systemBudget), endId];
+
+  const currentBody = encode(core, escapePromptSpecials(core, user));
+  const currentBudget = Math.max(0, maxLen - systemPart.length - 2);
+  const currentPart = [userId, ...currentBody.slice(-currentBudget || (currentBudget === 0 ? currentBody.length : currentBudget)), assistantId];
+  // If the request itself exceeds the remaining context, keep its tail while
+  // retaining the user/assistant markers. A zero text budget means no body.
+  if (currentPart.length > currentBudget + 2) {
+    currentPart.splice(1, currentPart.length - 2 - currentBudget);
   }
 
-  const recent = history.slice(-24);
-  const historyText = recent
-    .map((message) => `<|${message.role}|>${message.text}<|end|>`)
-    .join("");
-  const historyIds = encode(core, historyText);
-  const selectedHistory = historyIds.slice(-historyBudget);
-  return [...systemPart, ...selectedHistory, ...currentIds];
+  const availableHistory = maxLen - systemPart.length - currentPart.length;
+  const selectedHistory: number[][] = [];
+  let remaining = availableHistory;
+  if (remaining > 0) {
+    for (const message of history.slice(-24).reverse()) {
+      if (remaining < 3) break;
+      const marker = message.role === "user" ? userId : assistantId;
+      const body = encode(core, escapePromptSpecials(core, message.text));
+      const bodyBudget = remaining - 2;
+      if (body.length > bodyBudget) {
+        if (selectedHistory.length === 0 && bodyBudget > 0) {
+          selectedHistory.push([marker, ...body.slice(-bodyBudget), endId]);
+        }
+        break;
+      }
+      selectedHistory.push([marker, ...body, endId]);
+      remaining -= body.length + 2;
+    }
+  }
+
+  return [...systemPart, ...selectedHistory.reverse().flat(), ...currentPart];
 }
 
 /** One Adam-free SGD step on the personal adapter. Frozen trunk. */
