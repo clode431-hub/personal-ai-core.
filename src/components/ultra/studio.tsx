@@ -25,7 +25,6 @@ import {
 import { RichText } from "@/components/ultra/render";
 import {
   adapterFromB64,
-  adapterLearn,
   adapterToB64,
   checksum,
   coreFrom,
@@ -118,7 +117,6 @@ export function Studio() {
   const [coreState, setCoreState] = useState<"loading" | "ready" | "library">("loading");
   const [checkNote, setCheckNote] = useState("Проверяю веса");
   const [adapter, setAdapter] = useState<Adapter | null>(null);
-  const [learning, setLearning] = useState(false);
   const [learnNote, setLearnNote] = useState("");
   const [fact, setFact] = useState("");
   const [memKind, setMemKind] = useState<MemoryKind>("fact");
@@ -524,42 +522,6 @@ export function Studio() {
     setTab("talk");
   }
 
-  function trainOnChat() {
-    const loaded = coreRef.current;
-    const personal = adapterRef.current;
-    if (!loaded || !personal) return;
-    const pairs: { user: string; answer: string }[] = [];
-    const msgs = chat.messages;
-    for (let i = 0; i < msgs.length - 1; i++) {
-      if (msgs[i].role === "user" && msgs[i + 1].role === "assistant" && msgs[i + 1].text.trim()) {
-        pairs.push({ user: msgs[i].text.slice(0, 240), answer: msgs[i + 1].text.slice(0, 240) });
-      }
-    }
-    const sensitive = /(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|password|парол[ья]|секрет|токен|-----BEGIN [A-Z ]*PRIVATE KEY-----|sk-[A-Za-z0-9]{20,})/i;
-    const reviewedPairs = pairs.filter(
-      (pair) => !sensitive.test(pair.user) && !sensitive.test(pair.answer),
-    );
-    if (!reviewedPairs.length) {
-      setLearnNote("Нет безопасных примеров для обучения. Удали секреты и добавь проверенные ответы.");
-      return;
-    }
-    const accepted = window.confirm(
-      `Будут обновлены только личные веса адаптера на ${reviewedPairs.length} парах текущего диалога. Продолжай, только если ты проверил ответы на точность и в них нет личных секретов. Базовые веса не изменятся. Продолжить?`,
-    );
-    if (!accepted) return;
-    setLearning(true);
-    setLearnNote("Шаг по проверенным репликам…");
-    window.setTimeout(() => {
-      const result = adapterLearn(loaded, reviewedPairs, personal);
-      setAdapter(result.adapter);
-      setLearning(false);
-      setLearnNote(
-        result.loss
-          ? `Шаг сделан. Потеря на твоих репликах: ${result.loss.toFixed(3)}. Базовые веса не тронуты.`
-          : "Не вышло снять шаг — реплики слишком короткие.",
-      );
-    }, 30);
-  }
 
   const status =
     coreState === "ready" ? "ядро на устройстве" : coreState === "loading" ? "пробую веса" : "библиотека ядра";
@@ -985,17 +947,15 @@ export function Studio() {
             <section className="mx-auto w-full max-w-lg flex-1 overflow-auto px-4 py-6">
               <h2 className="text-3xl font-semibold">Обучение</h2>
               <p className="mt-3 leading-relaxed text-mist">
-                Обучение использует только текущий разговор после твоего подтверждения. Перед запуском проверь ответы: неверные примеры ухудшают модель. Секреты и похожие токены автоматически исключаются. Меняется только личный адаптер, базовые веса остаются.
+                Базовая модель поставляется предварительно подготовленной. Переписка, ответы и личная память не используются для изменения весов. Пользовательское дообучение в приложении отключено.
               </p>
-              <button
-                type="button"
-                disabled={learning}
-                onClick={trainOnChat}
-                className="violet-btn mt-6 h-12 w-full rounded-full text-sm font-medium disabled:opacity-60"
-              >
-                {learning ? "Считаю шаг…" : "Учить на этом разговоре"}
-              </button>
-              {learnNote ? <p className="mt-4 text-sm">{learnNote}</p> : null}
+              <div className="mt-6 rounded-2xl border border-ivory/10 bg-panel p-4">
+                <h3 className="font-medium">Контролируемые обновления модели</h3>
+                <p className="mt-2 text-sm leading-relaxed text-mist">
+                  Новые версии создаются отдельно на проверенных наборах данных, оцениваются на независимых тестах и устанавливаются только после проверки. Личная память хранится отдельно от параметров модели.
+                </p>
+                <p className="mt-3 text-xs text-mist">Статус: обучение на диалогах отключено.</p>
+              </div>
             </section>
           ) : null}
 
@@ -1102,14 +1062,6 @@ export function Studio() {
                   библиотеки и инструментов, не из чужого облака.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={learning || coreState !== "ready"}
-                    onClick={trainOnChat}
-                    className="h-11 rounded-full bg-gold px-4 text-sm font-medium text-ink disabled:opacity-40"
-                  >
-                    {learning ? "Учусь…" : "Шаг на этом диалоге"}
-                  </button>
                   <button
                     type="button"
                     className="h-11 rounded-full border border-ivory/10 px-4 text-sm"
