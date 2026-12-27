@@ -256,17 +256,12 @@ export function planReply(raw: string, memory: Memory[]): Plan {
   if (bestMem >= 0.5 && bestMem >= best && !taskLike(q)) {
     return { kind: "final", text: `Из твоей памяти:\n\n${relevantMemory.map((item) => `— ${item}`).join("\n")}`, via: "память" };
   }
-  if (bestCard && best >= 1.85) {
+  if (bestCard && best >= 1.85 && !taskLike(q)) {
     return { kind: "final", text: bestCard.body.trim(), via: "библиотека" };
   }
   if (taskLike(q)) {
-    if (bestCard && best >= 1.15) {
-      return {
-        kind: "final",
-        text: `Ближе всего у меня есть «${bestCard.title}». Если это оно — вот рабочий текст.\n\n${bestCard.body.trim()}`,
-        via: "библиотека",
-      };
-    }
+    // Action requests must reach the inference layer; a matching knowledge
+    // card is retrieval context, not a substitute for doing the requested work.
     return {
       kind: "neural",
       fallback: HONEST,
