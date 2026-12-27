@@ -103,7 +103,7 @@ describe("model binary validation", () => {
 describe("input and numerical safety limits", () => {
   it("rejects oversized tokenizer and prompt inputs", () => {
     const core = coreFrom(validBuffer(), meta);
-    assert.throws(() => encode(core, "x".repeat(16_385)), /лимит 16 384/);
+    assert.throws(() => encode(core, "x".repeat(64_001)), /лимит 64 000/);
     assert.throws(() => promptIds(core, "x".repeat(16_385)), /лимит 16 384/);
   });
 
