@@ -84,6 +84,17 @@ describe("personal runtime", () => {
     assert.match(turn.neuralContext ?? "", /PERSONAL AI/);
   });
 
+  it("does not dump an unbounded memory list", () => {
+    const archive = Array.from({ length: 50 }, (_, index) => ({
+      id: String(index),
+      text: `Запись номер ${index}`,
+    }));
+    const turn = solve("что ты помнишь", archive);
+    assert.equal(turn.via, "память");
+    assert.ok(turn.text.length <= 8_000);
+    assert.match(turn.text, /Ещё 10 записей/);
+  });
+
   it("does not store duplicate memory entries", () => {
     const first = remember([], "Предпочитаю точные ответы", "preference");
     const duplicate = remember(first.items, "  ПРЕДПОЧИТАЮ точные ответы  ", "preference");
