@@ -1,3 +1,5 @@
+import { buildTaskGuidance } from "../personal/reasoning.ts";
+
 export type UltraMeta = {
   vocab: string[];
   merges: [string, string][];
@@ -692,7 +694,10 @@ export function promptIds(
   const endId = requiredToken(core, "<|end|>");
 
   // Reserve room for all structural markers before allocating text tokens.
-  const systemBody = encode(core, escapePromptSpecials(core, core.meta.system));
+  const systemBody = encode(
+    core,
+    escapePromptSpecials(core, `${buildTaskGuidance(user)}\n\n${core.meta.system}`),
+  );
   const contextBody = context.trim()
     ? encode(
         core,
