@@ -53,8 +53,8 @@ export function parseModelReply(payload: unknown): ModelReply | null {
  * receives the upstream API key.
  */
 export const generateWithLocalModel = createServerFn({ method: "POST" })
-  .middleware([authMiddleware])
   .inputValidator((input: unknown) => requestSchema.parse(input))
+  .middleware([authMiddleware])
   .handler(async ({ data }): Promise<ModelReply> => {
     const endpoint = modelEndpoint();
     const apiKey = env("LLAMA_API_KEY");
