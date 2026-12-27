@@ -28,5 +28,7 @@ jobs:
         run: npm run typecheck
       - name: Tests
         run: npm test
+      - name: Shell syntax
+        run: sh -n scripts/models/run-llama-server.sh scripts/train.sh
       - name: Lint
         run: npm run lint
