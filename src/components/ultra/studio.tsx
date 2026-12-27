@@ -338,7 +338,16 @@ export function Studio() {
         via = turn.via === "проверка" ? "инструмент" : turn.via;
         await reveal(asst.id, final, token);
       } else if (coreRef.current && gen.current === token) {
-        const state = { ids: promptIds(coreRef.current, turn.neuralUser), gen: [] as number[], logSum: 0, n: 0 };
+        const state = {
+          ids: promptIds(
+            coreRef.current,
+            turn.neuralUser,
+            chat.messages.map((message) => ({ role: message.role, text: message.text })),
+          ),
+          gen: [] as number[],
+          logSum: 0,
+          n: 0,
+        };
         let chunk = { text: "", done: false, meanLogprob: -10 };
         while (!chunk.done && gen.current === token) {
           chunk = stepGenerate(coreRef.current, state, temperature, 64, adapterRef.current);
