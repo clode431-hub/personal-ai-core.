@@ -636,7 +636,7 @@ export type PromptMessage = { role: "user" | "assistant"; text: string };
 function escapePromptSpecials(core: Core, value: string): string {
   let safe = value;
   for (const token of specialsOf(core)) {
-    if (token && safe.includes(token)) safe = safe.split(token).join(token.replace("<|", "<\\u200b|"));
+    if (token && safe.includes(token)) safe = safe.split(token).join(token.replace("<|", "<" + String.fromCharCode(0x200b) + "|"));
   }
   return safe;
 }
