@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { adapterFromB64, adapterToB64, freshAdapter, adapterLearn, coreFrom, forward, type UltraMeta } from "./engine.ts";
+import { adapterFromB64, adapterToB64, freshAdapter, adapterLearn, coreFrom, forward, stepGenerate, type UltraMeta } from "./engine.ts";
 
 const meta: UltraMeta = {
   vocab: ["<|system|>", "<|user|>", "<|knowledge|>", "<|assistant|>", "<|end|>", "<|unk|>"],
@@ -124,5 +124,24 @@ describe("personal adapter persistence", () => {
     let binary = "";
     for (const byte of bytes) binary += String.fromCharCode(byte);
     assert.equal(adapterFromB64(btoa(binary), 4), null);
+  });
+});
+
+
+describe("generation input validation", () => {
+  it("rejects invalid sampling parameters and inconsistent state", () => {
+    const core = coreFrom(validBuffer(), meta);
+    const state = { ids: [0], gen: [], logSum: 0, n: 0 };
+    assert.throws(() => stepGenerate(core, state, Number.NaN, 4, null), /Температура/);
+    assert.throws(() => stepGenerate(core, state, 0.7, -1, null), /Лимит генерации/);
+    assert.throws(() => stepGenerate(core, { ...state, n: 1 }, 0.7, 4, null), /Состояние генерации/);
+    assert.throws(() => stepGenerate(core, { ...state, ids: [] }, 0.7, 4, null), /Состояние генерации/);
+  });
+
+  it("returns immediately when the generation budget is zero", () => {
+    const core = coreFrom(validBuffer(), meta);
+    const result = stepGenerate(core, { ids: [0], gen: [], logSum: 0, n: 0 }, 0.7, 0, null);
+    assert.equal(result.done, true);
+    assert.equal(result.text, "");
   });
 });
