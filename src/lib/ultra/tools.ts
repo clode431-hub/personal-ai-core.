@@ -1,6 +1,7 @@
 import { evaluateArithmeticExpression } from "./safe-math.ts";
 import { retrieveMemories, type Memory } from "./mind.ts";
 import { convertUnits } from "./units.ts";
+import { daysBetween, shiftDate } from "./dates.ts";
 
 export type ToolResult = {
   ok: boolean;
@@ -96,7 +97,24 @@ const units: Tool = {
   },
 };
 
-export const TOOLS: Tool[] = [math, time, memorySearch, units];
+const dates: Tool = {
+  name: "dates",
+  description: "Считает дни между датами и сдвигает дату.",
+  timeoutMs: 50,
+  dangerous: false,
+  run(args) {
+    if (args.kind === "between") {
+      const days = daysBetween(String(args.from ?? ""), String(args.to ?? ""));
+      if (days === null) return { ok: false, text: "Не разобрал даты.", error: "invalid" };
+      return { ok: true, text: `Между датами ${days} дней.`, data: days };
+    }
+    const shifted = shiftDate(String(args.from ?? ""), Number(args.days));
+    if (!shifted) return { ok: false, text: "Не разобрал дату.", error: "invalid" };
+    return { ok: true, text: `Получается ${shifted}.`, data: shifted };
+  },
+};
+
+export const TOOLS: Tool[] = [math, time, memorySearch, units, dates];
 
 export function findTool(name: string): Tool | undefined {
   return TOOLS.find((tool) => tool.name === name);
