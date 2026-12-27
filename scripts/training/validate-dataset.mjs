@@ -1,5 +1,7 @@
 #!/usr/bin/env node
 import { readFile } from "node:fs/promises";
+import { resolve } from "node:path";
+import { pathToFileURL } from "node:url";
 
 const SECRET_PATTERNS = [
   /(?:api[_-]?key|client[_-]?secret|access[_-]?token|refresh[_-]?token|password)\s*[:=]\s*\S+/i,
@@ -38,8 +40,9 @@ export function validateDatasetText(source) {
       }
     }
     if (typeof item.id === "string" && item.id.trim()) {
-      if (seenIds.has(item.id)) errors.push(`${label}: duplicate id ${item.id}`);
-      seenIds.add(item.id);
+      const normalizedId = item.id.trim();
+      if (seenIds.has(normalizedId)) errors.push(`${label}: duplicate id ${normalizedId}`);
+      seenIds.add(normalizedId);
     }
     if (item.status !== "approved") errors.push(`${label}: only approved records may enter a training dataset`);
     if (!SPLITS.has(item.split)) {
@@ -55,7 +58,8 @@ export function validateDatasetText(source) {
       } else {
         promptSplits.set(normalized, item.split);
       }
-      if ([item.prompt, item.target].some((value) => SECRET_PATTERNS.some((pattern) => pattern.test(value)))) {
+      const stringValues = Object.values(item).filter((value) => typeof value === "string");
+    if (stringValues.some((value) => SECRET_PATTERNS.some((pattern) => pattern.test(value)))) {
         errors.push(`${label}: possible credential or secret detected`);
       }
     }
@@ -89,4 +93,4 @@ async function main() {
   if (!result.ok) process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1].startsWith("/") ? "" : `${process.cwd()}/`}${process.argv[1]}`).href) await main();
+if (process.argv[1] && import.meta.url === pathToFileURL(resolve(process.argv[1])).href) await main();
