@@ -333,8 +333,8 @@ export function renderVoice(text: string, timbre: Timbre): Float32Array {
   const r1 = resonator();
   const r2 = resonator();
   const r3 = resonator();
-  let cf = [480, 1400, 2400];
-  let cbw = [100, 140, 220];
+  const cf = [480, 1400, 2400];
+  const cbw = [100, 140, 220];
   let amp = 0;
   let phase = 0;
   let pulse = 0;
