@@ -77,6 +77,17 @@ describe("model binary validation", () => {
     new DataView(buffer).setUint32(0, 0, true);
     assert.throws(() => coreFrom(buffer, meta), /повреждён/);
   });
+
+  it("rejects non-finite model weights", () => {
+    const buffer = validBuffer();
+    new DataView(buffer).setFloat32(40, Number.NaN, true);
+    assert.throws(() => coreFrom(buffer, meta), /Веса ядра/);
+  });
+
+  it("rejects duplicate vocabulary entries", () => {
+    const invalid = { ...meta, vocab: [...meta.vocab.slice(0, 5), meta.vocab[0]] };
+    assert.throws(() => coreFrom(validBuffer(), invalid), /Метаданные/);
+  });
 });
 
 describe("inference input validation", () => {
