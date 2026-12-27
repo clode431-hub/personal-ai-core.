@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 import { findConflicts, remember, searchMessages, solve, verifyMath } from "./runtime.ts";
+import { retrieveMemories } from "../ultra/mind.ts";
 
 describe("personal runtime", () => {
   it("verifies arithmetic instead of inventing it", () => {
@@ -24,6 +25,18 @@ describe("personal runtime", () => {
     const turn = solve("как зовут моего кота", saved.items);
     assert.match(turn.text, /Барсик/);
     assert.equal(turn.via, "память");
+  });
+
+  it("ranks relevant memory notes and returns more than one useful fact", () => {
+    const notes = [
+      { id: "a", kind: "fact" as const, text: "Моего кота зовут Барсик" },
+      { id: "b", kind: "preference" as const, text: "Предпочитаю короткие технические ответы" },
+      { id: "c", kind: "note" as const, text: "В проекте используется TypeScript" },
+    ];
+    const hits = retrieveMemories("как зовут моего кота", notes);
+    assert.equal(hits[0]?.memory.id, "a");
+    assert.ok(hits[0].score > 0);
+    assert.throws(() => retrieveMemories("кот", notes, 0), /Лимит поиска памяти/);
   });
 
   it("keeps conflicting memories instead of silently merging them", () => {
