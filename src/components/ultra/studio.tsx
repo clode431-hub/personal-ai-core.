@@ -100,7 +100,7 @@ try{
   const text=result===undefined?"":String(result);
   parent.postMessage({type:"ultra-run",id:${JSON.stringify(id)},logs,result:text},"*");
 }catch(e){parent.postMessage({type:"ultra-run",id:${JSON.stringify(id)},error:String(e)},"*");}
-<\/script>`;
+</script>`;
 }
 
 export function Studio() {
