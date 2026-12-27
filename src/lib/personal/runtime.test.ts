@@ -63,6 +63,12 @@ describe("personal runtime", () => {
     assert.match(turn.text, /нет в моей библиотеке/);
   });
 
+  it("routes a matching code example as context instead of treating it as completed work", () => {
+    const turn = solve("напиши функцию которая переворачивает строку на js", []);
+    assert.equal(turn.neuralUser, "напиши функцию которая переворачивает строку на js");
+    assert.match(turn.text, /нет в моей библиотеке/);
+  });
+
   it("caps retrieved neural memory context at 8,000 characters", () => {
     const turn = solve("Продолжи проект PERSONAL AI на TypeScript", [
       { id: "large", kind: "project", text: "Проект PERSONAL AI TypeScript " + "важная заметка ".repeat(1_000) },
