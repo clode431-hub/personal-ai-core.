@@ -1,0 +1,24 @@
+export type ModelRuntimeConfig = {
+  maxTokens: number;
+  timeoutMs: number;
+};
+
+function positiveInteger(value: string | undefined, fallback: number, min: number, max: number): number {
+  if (value === undefined || value.trim() === "") return fallback;
+  if (!/^\d+$/.test(value.trim())) return fallback;
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed >= min && parsed <= max ? parsed : fallback;
+}
+
+/**
+ * Runtime limits are deployment-configurable and deliberately generous.
+ * They are operational safeguards, not model-capability limits.
+ */
+export function readModelRuntimeConfig(
+  read: (name: string) => string | undefined,
+): ModelRuntimeConfig {
+  return {
+    maxTokens: positiveInteger(read("LLAMA_MAX_TOKENS"), 8_192, 256, 131_072),
+    timeoutMs: positiveInteger(read("LLAMA_TIMEOUT_MS"), 120_000, 5_000, 300_000),
+  };
+}
