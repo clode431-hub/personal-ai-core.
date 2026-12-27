@@ -126,7 +126,7 @@ describe("inference input validation", () => {
   it("rejects malformed or oversized training examples", () => {
     const core = coreFrom(validBuffer(), meta);
     const adapter = freshAdapter(meta.dim);
-    assert.throws(() => adapterLearn(core, [{ user: 12, answer: "x" }], adapter), /корректные текстовые поля/);
+    assert.throws(() => adapterLearn(core, [{ user: 12 as unknown as string, answer: "x" }], adapter), /корректные текстовые поля/);
     assert.throws(() => adapterLearn(core, Array(10_001).fill({ user: "x", answer: "y" }), adapter), /слишком велика/);
   });
 
