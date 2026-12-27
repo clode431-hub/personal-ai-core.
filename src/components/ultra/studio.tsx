@@ -343,6 +343,7 @@ export function Studio() {
             coreRef.current,
             turn.neuralUser,
             chat.messages.map((message) => ({ role: message.role, text: message.text })),
+            turn.neuralContext,
           ),
           gen: [] as number[],
           logSum: 0,
