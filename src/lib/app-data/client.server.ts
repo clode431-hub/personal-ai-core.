@@ -1,4 +1,4 @@
-/** Server-only connector readiness stub for deployments without a connector secret. */
+/** Server-only readiness stub. No connector is configured in this deployment. */
 export function isConnectorTokenReady(): boolean {
-  return Boolean(process.env.CONNECTOR_API_TOKEN?.trim());
+  return false;
 }
