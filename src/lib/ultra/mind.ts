@@ -84,7 +84,6 @@ export function retrieveMemories(query: string, memory: Memory[], limit = 4): Me
     throw new Error("Лимит поиска памяти должен быть от 1 до 10");
   }
 
-  // Bound work even if old localStorage contains an unexpectedly large archive.
   const source = memory.slice(-5_000).filter(
     (item): item is Memory => Boolean(item && typeof item.id === "string" && typeof item.text === "string"),
   );
@@ -199,13 +198,20 @@ function explainCode(q: string): string | null {
 }
 
 function taskLike(q: string): boolean {
-  return /напиши|сделай|помоги|помочь|продолжи|разработ|создай|код|функц|html|python|исправ|реализ|create|write|build|скрипт|программ|калькулятор|заметк|sql|css/i.test(
+  return /напиши|сделай|помоги|помочь|продолжи|разработ|создай|код|функц|калькулятор|заметк|html|python|исправ|реализ|create|write|build|скрипт|программ|калькулятор|заметк|sql|css/i.test(
     q,
   );
 }
 
 const HONEST =
   "Этого ещё нет в моей библиотеке. Скажи язык, вход и что должно получиться — или запиши знание на вкладке «Память», и я буду на него опираться. Чужую модель я за ответом не пошлю.";
+
+const MAX_CONTEXT = 8_000;
+
+function memoryContext(bestMem: number, relevantMemory: string[]): string | undefined {
+  if (bestMem < 0.5 || !relevantMemory.length) return undefined;
+  return relevantMemory.join("\n").slice(0, MAX_CONTEXT);
+}
 
 export function planReply(raw: string, memory: Memory[]): Plan {
   const q = raw.trim();
@@ -259,23 +265,11 @@ export function planReply(raw: string, memory: Memory[]): Plan {
   if (bestCard && best >= 1.85 && !taskLike(q)) {
     return { kind: "final", text: bestCard.body.trim(), via: "библиотека" };
   }
-  if (taskLike(q)) {
-    // Action requests must reach the inference layer; a matching knowledge
-    // card is retrieval context, not a substitute for doing the requested work.
-    return {
-      kind: "neural",
-      fallback: HONEST,
-      ...(bestMem >= 0.5 && relevantMemory.length
-        ? { context: relevantMemory.join("\n").slice(0, 8_000) }
-        : {}),
-    };
-  }
+  const context = memoryContext(bestMem, relevantMemory);
   return {
     kind: "neural",
     fallback: HONEST,
-    ...(bestMem >= 0.5 && relevantMemory.length
-      ? { context: relevantMemory.join("\n") }
-      : {}),
+    ...(context ? { context } : {}),
   };
 }
 
@@ -290,7 +284,6 @@ export function neuralOk(text: string, meanLogprob: number): boolean {
   if (letters < clean.length * 0.4) return false;
   if (/(\S{2,})\s+\1\s+\1/i.test(clean)) return false;
 
-  // A generation ending inside a fenced code block is usually truncated.
   const fenceMarker = String.fromCharCode(96).repeat(3);
   const fenceCount = clean.split(fenceMarker).length - 1;
   if (fenceCount % 2 !== 0) return false;
