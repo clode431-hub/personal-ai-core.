@@ -1,3 +1,5 @@
+import { createTaskPlan, formatTaskPlan } from "./task-plan.ts";
+
 export type TaskMode = "coding" | "analysis" | "research" | "planning" | "math" | "general";
 
 /**
@@ -63,5 +65,6 @@ const GUIDANCE: Record<TaskMode, string> = {
 };
 
 export function buildTaskGuidance(text: string): string {
-  return GUIDANCE[classifyTask(text)];
+  const mode = classifyTask(text);
+  return `${GUIDANCE[mode]}\n\n${formatTaskPlan(createTaskPlan(mode))}`;
 }
