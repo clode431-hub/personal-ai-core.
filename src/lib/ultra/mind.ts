@@ -1,4 +1,5 @@
 import { CARDS, type Card } from "./cards.ts";
+import { evaluateArithmeticExpression } from "./safe-math.ts";
 
 export type MemoryKind = "fact" | "preference" | "project" | "note";
 
@@ -77,23 +78,17 @@ function formatNum(n: number): string {
 function tryMath(q: string): string | null {
   const named = q.match(/(?:посчитай|вычисли|сколько будет|calculate)\s+(.+)/i);
   let expr = named ? named[1] : "";
-  if (!expr && /^[\d\s.+*/()%,^×÷-]+$/.test(q.trim())) expr = q.trim();
+  if (!expr && /^[\d\s.+*/()%,×÷-]+$/.test(q.trim())) expr = q.trim();
   if (!expr) return null;
   expr = expr
     .replace(/×/g, "*")
     .replace(/÷/g, "/")
-    .replace(/\^/g, "**")
     .replace(/,/g, ".")
     .replace(/[?!=].*$/, "")
     .trim();
-  if (!/^[\d\s.+*/()%-]+$/.test(expr) || expr.length > 80) return null;
-  try {
-    const value = Function(`"use strict"; return (${expr})`)();
-    if (typeof value !== "number" || !Number.isFinite(value)) return null;
-    return `Получается ${formatNum(value)}.`;
-  } catch {
-    return null;
-  }
+  if (expr.length > 160) return null;
+  const value = evaluateArithmeticExpression(expr);
+  return value === null ? null : `Получается ${formatNum(value)}.`;
 }
 
 function tryWhen(q: string): string | null {
