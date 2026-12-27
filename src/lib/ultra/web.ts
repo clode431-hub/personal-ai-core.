@@ -40,16 +40,16 @@ export function parseSearchPayload(payload: unknown): SearchHit[] {
 }
 
 /**
- * Impossible builds are named honestly. The model can research and write
- * code; it cannot fabricate an operating system or a silicon chip.
+ * Blocks an operating system or a silicon chip. Apps and games stay allowed.
  */
 export function outOfScope(text: string): string | null {
-  if (/windows\s*10|виндовс|android.{0,12}(процессор|чип)|snapdragon|soc\b/i.test(text) && /(создай|напиши|собери|build|create)/i.test(text)) {
+  if (/(игр|приложен|app\b)/i.test(text)) return null;
+  if (/windows\s*10|систему windows|android.{0,12}(процессор|чип)|snapdragon|\bsoc\b/i.test(text) && /(создай|напиши|собери|build|create)/i.test(text)) {
     return [
       "Это не собрать в чате.",
-      "Windows 10 — закрытая система на десятки миллионов строк, её не написать здесь.",
-      "Процессор Android — кремний чип. Его делают на фабрике, не в модели.",
-      "Могу искать в сети, писать программы, спецификации и части системы. Скажи, какую часть разобрать.",
+      "Windows — закрытая система, её не написать здесь.",
+      "Процессор — кремний чип. Его делают на фабрике, не в модели.",
+      "Приложение и игру собрать могу. Скажи, для какой платформы.",
     ].join(" ");
   }
   return null;
