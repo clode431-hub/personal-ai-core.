@@ -5,6 +5,7 @@ import { parseAverage, parsePercent } from "../ultra/calc.ts";
 import { outOfScope, searchQuery, wantsSearch } from "../ultra/web.ts";
 import { buildStarter, wantsBuild } from "../ultra/builder.ts";
 import { buildProject, formatProject, wantsProject } from "./coding-agent.ts";
+import { formatResearch, planResearch, wantsResearch } from "./research-agent.ts";
 import { chainCountable, formatChain } from "./chain.ts";
 import { runToolWithPolicy } from "./tool-policy.ts";
 import { reflect } from "./reflect.ts";
@@ -90,6 +91,18 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       mode,
       plan,
       project.files.map((file) => ({ kind: "tool", id: "coding-agent", text: file.path })),
+      null,
+    );
+  }
+
+  if (wantsResearch(clean)) {
+    const research = planResearch(clean);
+    return finish(
+      formatResearch(research),
+      "инструмент",
+      mode,
+      plan,
+      research.steps.map((step) => ({ kind: "tool", id: "research", text: step.query })),
       null,
     );
   }
