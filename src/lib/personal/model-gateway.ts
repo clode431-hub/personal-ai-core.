@@ -22,7 +22,7 @@ import { parseModelReply, type ModelReply } from "./model-contract.ts";
  * receives the upstream API key.
  */
 export const generateWithLocalModel = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => requestSchema.parse(input))
+  .validator((input: unknown) => requestSchema.parse(input))
   .middleware([authMiddleware])
   .handler(async ({ data }): Promise<ModelReply> => {
     const endpoint = modelEndpoint();
