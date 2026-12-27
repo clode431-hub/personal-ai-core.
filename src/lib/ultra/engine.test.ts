@@ -107,6 +107,15 @@ describe("input and numerical safety limits", () => {
     assert.throws(() => promptIds(core, "x".repeat(16_385)), /лимит 16 384/);
   });
 
+  it("validates and accepts a bounded memory context", () => {
+    const core = coreFrom(validBuffer(), { ...meta, maxLen: 64 });
+    const ids = promptIds(core, "current", [], "Known preference: concise answers");
+    assert.ok(ids.length <= 64);
+    assert.equal(ids[0], 0);
+    assert.equal(ids.at(-1), 3);
+    assert.throws(() => promptIds(core, "current", [], "x".repeat(8_001)), /8 000 символов/);
+  });
+
   it("includes recent user and assistant turns before the current request", () => {
     const roomyMeta = { ...meta, maxLen: 64 };
     const core = coreFrom(validBuffer(), roomyMeta);
