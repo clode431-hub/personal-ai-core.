@@ -3,11 +3,15 @@ const LENGTH: Record<string, number> = {
   мм: 0.001,
   cm: 0.01,
   см: 0.01,
+  сантиметр: 0.01,
+  сантиметра: 0.01,
+  сантиметров: 0.01,
   m: 1,
   м: 1,
   метр: 1,
   метра: 1,
   метров: 1,
+  метрах: 1,
   km: 1000,
   км: 1000,
   километр: 1000,
@@ -76,11 +80,19 @@ export function convertUnits(value: number, from: string, to: string): number | 
 }
 
 export function parseConversion(text: string): { value: number; from: string; to: string } | null {
-  const match = text.match(
+  const named = text.match(
     /(?:переведи|перевести|convert)\s+(-?\d+(?:[.,]\d+)?)\s*([a-zа-яё.]+)\s+(?:в|to)\s+([a-zа-яё.]+)/i,
   );
-  if (!match) return null;
-  const value = Number(match[1].replace(",", "."));
+  if (named) {
+    const value = Number(named[1].replace(",", "."));
+    if (!Number.isFinite(value)) return null;
+    return { value, from: named[2], to: named[3] };
+  }
+  const howMany = text.match(
+    /сколько\s+([a-zа-яё.]+)\s+в\s+(-?\d+(?:[.,]\d+)?)\s*([a-zа-яё.]+)/i,
+  );
+  if (!howMany) return null;
+  const value = Number(howMany[2].replace(",", "."));
   if (!Number.isFinite(value)) return null;
-  return { value, from: match[2], to: match[3] };
+  return { value, from: howMany[3], to: howMany[1] };
 }
