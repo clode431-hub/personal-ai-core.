@@ -116,6 +116,15 @@ describe("input and numerical safety limits", () => {
     assert.throws(() => promptIds(core, "current", [], "x".repeat(8_001)), /8 000 символов/);
   });
 
+  it("keeps retrieved memory in the prompt when system instructions leave room", () => {
+    const core = coreFrom(validBuffer(), { ...meta, maxLen: 64, system: "" });
+    const withContext = promptIds(core, "current", [], "stored preference");
+    const withoutContext = promptIds(core, "current");
+    assert.ok(withContext.includes(5), "memory text should be tokenized into the prompt");
+    assert.ok(withContext.length <= 64);
+    assert.ok(withContext.length > withoutContext.length);
+  });
+
   it("includes recent user and assistant turns before the current request", () => {
     const roomyMeta = { ...meta, maxLen: 64 };
     const core = coreFrom(validBuffer(), roomyMeta);
