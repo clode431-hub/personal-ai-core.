@@ -6,15 +6,23 @@ import type { Memory } from "../ultra/mind.ts";
 
 export type ChainHit = { text: string; tool: string };
 
+function windows(text: string): string[] {
+  const cuts = text.split(/\s*(?:;|\n|а также|plus)\s+/i);
+  return cuts.flatMap((cut) => {
+    const dated = cut.match(/.*?(?:дней между|сколько дней)[^.?!]*/i);
+    if (!dated) return [cut];
+    const rest = cut.slice(dated[0].length).replace(/^\s*(?:и|and)\s+/i, "");
+    return rest ? [dated[0], rest] : [cut];
+  });
+}
+
 /**
- * Runs every countable part of one question. The original question is kept;
- * this only adds exact answers the tools can compute.
+ * Runs every countable part of one question. Date phrases keep their и.
  */
 export function chainCountable(question: string, memory: Memory[], now?: Date): ChainHit[] {
   const hits: ChainHit[] = [];
   const ctx = { memory, now };
-  const parts = question.split(/\s*(?:\u0438|\u0430 также|plus|and)\s+/i);
-  for (const part of parts) {
+  for (const part of windows(question)) {
     const date = parseDateRequest(part);
     if (date) {
       const result = runToolWithPolicy("dates", date, ctx);
