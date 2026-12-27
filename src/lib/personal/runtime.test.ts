@@ -42,7 +42,7 @@ describe("personal runtime", () => {
 
   it("finds an earlier line in a chat", () => {
     const hits = searchMessages(
-      [{ id: "c1", title: "Новый", messages: [{ text: "Посчитай 17 * 19" }] }],
+      [{ id: "c1", title: "Новый", messages: [{ role: "user", text: "Посчитай 17 * 19" }] }],
       "17 * 19",
     );
     assert.equal(hits[0]?.chatId, "c1");
