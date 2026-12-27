@@ -2,6 +2,7 @@ import { evaluateArithmeticExpression } from "./safe-math.ts";
 import { retrieveMemories, type Memory } from "./mind.ts";
 import { convertUnits } from "./units.ts";
 import { daysBetween, shiftDate } from "./dates.ts";
+import { average, percentOf, textStats, whatPercent } from "./calc.ts";
 
 export type ToolResult = {
   ok: boolean;
@@ -114,7 +115,34 @@ const dates: Tool = {
   },
 };
 
-export const TOOLS: Tool[] = [math, time, memorySearch, units, dates];
+const calc: Tool = {
+  name: "calc",
+  description: "Проценты, среднее и счёт текста.",
+  timeoutMs: 50,
+  dangerous: false,
+  run(args) {
+    if (args.kind === "of") {
+      const value = percentOf(Number(args.percent), Number(args.base));
+      if (value === null) return { ok: false, text: "Не счёл процент.", error: "invalid" };
+      return { ok: true, text: `${formatNum(Number(args.percent))}% от ${formatNum(Number(args.base))} = ${formatNum(value)}.`, data: value };
+    }
+    if (args.kind === "ratio") {
+      const value = whatPercent(Number(args.part), Number(args.whole));
+      if (value === null) return { ok: false, text: "Не счёл долю.", error: "invalid" };
+      return { ok: true, text: `${formatNum(Number(args.part))} — это ${formatNum(value)}% от ${formatNum(Number(args.whole))}.`, data: value };
+    }
+    if (args.kind === "average") {
+      const values = Array.isArray(args.values) ? args.values.map(Number) : [];
+      const value = average(values);
+      if (value === null) return { ok: false, text: "Нужны хотя бы два числа.", error: "invalid" };
+      return { ok: true, text: `Среднее: ${formatNum(value)}.`, data: value };
+    }
+    const stats = textStats(String(args.text ?? ""));
+    return { ok: true, text: `Символов ${stats.chars}, слов ${stats.words}, строк ${stats.lines}.`, data: stats };
+  },
+};
+
+export const TOOLS: Tool[] = [math, time, memorySearch, units, dates, calc];
 
 export function findTool(name: string): Tool | undefined {
   return TOOLS.find((tool) => tool.name === name);
