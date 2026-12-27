@@ -271,7 +271,7 @@ export function planReply(raw: string, memory: Memory[]): Plan {
       kind: "neural",
       fallback: HONEST,
       ...(bestMem >= 0.5 && relevantMemory.length
-        ? { context: relevantMemory.join("\n") }
+        ? { context: relevantMemory.join("\n").slice(0, 8_000) }
         : {}),
     };
   }
