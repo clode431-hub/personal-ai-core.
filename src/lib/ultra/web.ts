@@ -40,17 +40,9 @@ export function parseSearchPayload(payload: unknown): SearchHit[] {
 }
 
 /**
- * Blocks an operating system or a silicon chip. Apps and games stay allowed.
+ * Feasibility is handled by the planner and execution tools. Do not reject
+ * ambitious engineering requests based on keywords.
  */
-export function outOfScope(text: string): string | null {
-  if (/(игр|приложен|app\b)/i.test(text)) return null;
-  if (/windows\s*10|систему windows|android.{0,12}(процессор|чип)|snapdragon|\bsoc\b/i.test(text) && /(создай|напиши|собери|build|create)/i.test(text)) {
-    return [
-      "Это не собрать в чате.",
-      "Windows — закрытая система, её не написать здесь.",
-      "Процессор — кремний чип. Его делают на фабрике, не в модели.",
-      "Приложение и игру собрать могу. Скажи, для какой платформы.",
-    ].join(" ");
-  }
+export function outOfScope(_text: string): string | null {
   return null;
 }
