@@ -12,7 +12,7 @@ export type Memory = {
 
 export type Plan =
   | { kind: "final"; text: string; via: "библиотека" | "память" | "инструмент" }
-  | { kind: "neural"; fallback: string };
+  | { kind: "neural"; fallback: string; context?: string };
 
 const STOP = new Set(
   "и в на как что это ты я а но или the a to of write напиши сделай функцию function мне для про из с по не да нет ты ли".split(
@@ -267,9 +267,21 @@ export function planReply(raw: string, memory: Memory[]): Plan {
         via: "библиотека",
       };
     }
-    return { kind: "final", text: HONEST, via: "библиотека" };
+    return {
+      kind: "neural",
+      fallback: HONEST,
+      ...(bestMem >= 0.5 && relevantMemory.length
+        ? { context: relevantMemory.join("\\n") }
+        : {}),
+    };
   }
-  return { kind: "neural", fallback: HONEST };
+  return {
+    kind: "neural",
+    fallback: HONEST,
+    ...(bestMem >= 0.5 && relevantMemory.length
+      ? { context: relevantMemory.join("\\n") }
+      : {}),
+  };
 }
 
 export function neuralOk(text: string, meanLogprob: number): boolean {
