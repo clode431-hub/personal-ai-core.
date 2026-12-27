@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { coreFrom, type UltraMeta } from "./engine.ts";
+import { adapterFromB64, adapterToB64, freshAdapter, coreFrom, type UltraMeta } from "./engine.ts";
 
 const meta: UltraMeta = {
   vocab: ["<|system|>", "<|user|>", "<|knowledge|>", "<|assistant|>", "<|end|>", "<|unk|>"],
@@ -74,5 +74,29 @@ describe("model binary validation", () => {
     const buffer = validBuffer();
     new DataView(buffer).setUint32(0, 0, true);
     assert.throws(() => coreFrom(buffer, meta), /повреждён/);
+  });
+});
+
+describe("personal adapter persistence", () => {
+  it("round-trips a valid adapter", () => {
+    const adapter = freshAdapter(4);
+    const restored = adapterFromB64(adapterToB64(adapter), 4);
+    assert.ok(restored);
+    assert.deepEqual(Array.from(restored.A), Array.from(adapter.A));
+    assert.deepEqual(Array.from(restored.B), Array.from(adapter.B));
+  });
+
+  it("rejects malformed, wrong-sized and non-finite adapter data", () => {
+    assert.equal(adapterFromB64("not base64!", 4), null);
+    assert.equal(adapterFromB64("", 4), null);
+    assert.equal(adapterFromB64("AAAA", 4), null);
+    assert.equal(adapterFromB64("", 0), null);
+
+    const bad = new Float32Array(4 * 8 * 2);
+    bad[0] = Number.NaN;
+    const bytes = new Uint8Array(bad.buffer);
+    let binary = "";
+    for (const byte of bytes) binary += String.fromCharCode(byte);
+    assert.equal(adapterFromB64(btoa(binary), 4), null);
   });
 });
