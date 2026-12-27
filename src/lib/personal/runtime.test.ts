@@ -101,7 +101,7 @@ describe("personal runtime", () => {
         {
           id: "c2",
           title: "Точное совпадение",
-          messages: [{ role: "user", text: "Локальная память PERSONAL AI проекта" }],
+          messages: [{ role: "user", text: "PERSONAL AI локальная память проекта" }],
         },
       ],
       "PERSONAL AI локальная память",
