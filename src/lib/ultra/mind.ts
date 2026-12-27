@@ -284,7 +284,7 @@ export function neuralOk(text: string, meanLogprob: number): boolean {
   const clean = text.trim();
   if (clean.length < 2) return false;
   if (meanLogprob < -4.2 && clean.length < 12) return false;
-  if (/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/.test(clean)) return false;
+  if ([...clean].some((char) => { const code = char.charCodeAt(0); return (code >= 0 && code <= 8) || code === 11 || code === 12 || (code >= 14 && code <= 31); })) return false;
 
   const letters = (clean.match(/[a-zа-яё]/gi) || []).length;
   if (letters < clean.length * 0.4) return false;
