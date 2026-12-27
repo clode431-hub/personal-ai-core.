@@ -99,6 +99,14 @@ export function coreFrom(buf: ArrayBuffer, meta: UltraMeta): Core {
     !Array.isArray(meta.vocab) ||
     !Array.isArray(meta.merges) ||
     !Array.isArray(meta.specials) ||
+    meta.vocab.length === 0 ||
+    !meta.vocab.every((token) => typeof token === "string" && token.length > 0) ||
+    new Set(meta.vocab).size !== meta.vocab.length ||
+    !meta.merges.every((pair) => Array.isArray(pair) && pair.length === 2 && pair.every((token) => typeof token === "string")) ||
+    !meta.specials.every((token) => typeof token === "string" && token.length > 0) ||
+    typeof meta.system !== "string" ||
+    !Array.isArray(meta.checkIds) ||
+    !meta.checkIds.every((id) => Number.isSafeInteger(id) && id >= 0 && id < meta.vocab.length) ||
     !Number.isSafeInteger(meta.dim) ||
     !Number.isSafeInteger(meta.layers) ||
     !Number.isSafeInteger(meta.heads) ||
@@ -174,6 +182,14 @@ export function coreFrom(buf: ArrayBuffer, meta: UltraMeta): Core {
     });
   }
   const rms = take(buf, offset, dim);
+  const weightArrays = [emb.arr, rms.arr, ...blocks.flatMap((block) => [
+    block.rms1, block.wq, block.wk, block.wv, block.wo, block.rms2, block.w1, block.w3, block.w2,
+  ])];
+  for (const weights of weightArrays) {
+    for (const value of weights) {
+      if (!Number.isFinite(value)) throw new Error("Веса ядра содержат некорректные числа");
+    }
+  }
   const toId = new Map(meta.vocab.map((t, i) => [t, i]));
   const rank = new Map(meta.merges.map((p, i) => [`${p[0]}\u0000${p[1]}`, i]));
   return {
