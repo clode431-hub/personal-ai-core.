@@ -1,6 +1,7 @@
 import { planReply, retrieveMemories, type Memory } from "../ultra/mind.ts";
 import { parseConversion } from "../ultra/units.ts";
 import { parseDateRequest } from "../ultra/dates.ts";
+import { parseAverage, parsePercent } from "../ultra/calc.ts";
 import { runToolWithPolicy } from "./tool-policy.ts";
 import { reflect } from "./reflect.ts";
 import { withSources } from "./compose.ts";
@@ -93,6 +94,18 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       [{ kind: "tool", id: "dates", text: clean }],
       null,
     );
+  }
+
+  const percent = parsePercent(clean);
+  if (percent) {
+    const result = runToolWithPolicy("calc", percent, ctx);
+    return finish(result.text, "инструмент", mode, plan, [{ kind: "tool", id: "calc", text: clean }], null);
+  }
+
+  const values = parseAverage(clean);
+  if (values) {
+    const result = runToolWithPolicy("calc", { kind: "average", values }, ctx);
+    return finish(result.text, "инструмент", mode, plan, [{ kind: "tool", id: "calc", text: clean }], null);
   }
 
   const conversion = parseConversion(clean);
