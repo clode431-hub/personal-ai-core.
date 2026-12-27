@@ -690,9 +690,11 @@ export function promptIds(core: Core, user: string, history: PromptMessage[] = [
 
   const currentBody = encode(core, escapePromptSpecials(core, user));
   const currentBudget = Math.max(0, maxLen - systemPart.length - 2);
-  const currentText = currentBody.length > currentBudget
-    ? currentBody.slice(-currentBudget)
-    : currentBody;
+  const currentText = currentBudget === 0
+    ? []
+    : currentBody.length > currentBudget
+      ? currentBody.slice(-currentBudget)
+      : currentBody;
   const currentPart = [userId, ...currentText, assistantId];
 
   const availableHistory = maxLen - systemPart.length - currentPart.length;
