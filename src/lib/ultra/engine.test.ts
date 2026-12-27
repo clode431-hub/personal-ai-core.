@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
-import { adapterFromB64, adapterToB64, freshAdapter, coreFrom, forward, type UltraMeta } from "./engine.ts";
+import { adapterFromB64, adapterToB64, freshAdapter, adapterLearn, coreFrom, forward, type UltraMeta } from "./engine.ts";
 
 const meta: UltraMeta = {
   vocab: ["<|system|>", "<|user|>", "<|knowledge|>", "<|assistant|>", "<|end|>", "<|unk|>"],
