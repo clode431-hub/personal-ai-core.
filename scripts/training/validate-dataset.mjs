@@ -89,4 +89,4 @@ async function main() {
   if (!result.ok) process.exitCode = 1;
 }
 
-if (process.argv[1] && import.meta.url === new URL(process.argv[1], "file:").href) await main();
+if (process.argv[1] && import.meta.url === new URL(`file://${process.argv[1].startsWith("/") ? "" : `${process.cwd()}/`}${process.argv[1]}`).href) await main();
