@@ -18,7 +18,8 @@ test("keeps only http results", () => {
   assert.match(formatHits(hits), /example.com/);
 });
 
-test("names an impossible build honestly", () => {
-  assert.match(outOfScope("создай Windows 10") ?? "", /Windows 10/);
+test("does not block ambitious operating-system or processor engineering requests", () => {
+  assert.equal(outOfScope("создай Windows 10"), null);
+  assert.equal(outOfScope("спроектируй ARM-подобный процессор для Android"), null);
   assert.equal(outOfScope("напиши калькулятор на JS"), null);
 });
