@@ -7,7 +7,7 @@ export type Project = {
 };
 
 export function wantsProject(text: string): boolean {
-  return /(разработай|создай проект|собери проект|напиши проект|свою ос|процессор)/i.test(text);
+  return /(разработай|создай проект|собери проект|напиши проект|свою ос|процессор|операционн(?:ую|ая) систем|ядро linux|драйвер)/i.test(text);
 }
 
 function slug(text: string): string {
@@ -15,19 +15,99 @@ function slug(text: string): string {
   return (words.slice(0, 3).join("-") || "project").slice(0, 40);
 }
 
-function hardware(title: string): ProjectFile[] {
+function cpuProject(title: string): ProjectFile[] {
   return [
     {
-      path: "rtl/alu.v",
-      content: "module alu(input [7:0] a, input [7:0] b, input [1:0] op, output reg [7:0] y);\n  always @* begin\n    case (op)\n      2'b00: y = a + b;\n      2'b01: y = a - b;\n      2'b10: y = a & b;\n      default: y = a | b;\n    endcase\n  end\nendmodule\n",
+      path: "rtl/tiny8_cpu.sv",
+      content: `// Educational 8-bit multi-cycle CPU. Not a production processor.
+module tiny8_cpu (
+  input logic clk, input logic reset,
+  output logic halted, output logic [7:0] debug_acc
+);
+  logic [7:0] pc, acc, instr;
+  logic [7:0] rom [0:15];
+  logic [1:0] state;
+  logic [7:0] operand;
+  localparam logic [1:0] FETCH = 2'd0, DECODE = 2'd1, EXECUTE = 2'd2, STOP = 2'd3;
+  localparam logic [3:0] LDI=4'h1, ADD=4'h2, SUB=4'h3, JMP=4'h4, JZ=4'h5, HLT=4'hf;
+
+  initial begin
+    rom[0] = 8'h15; // LDI 5
+    rom[1] = 8'h23; // ADD 3
+    rom[2] = 8'hf0; // HLT
+    for (int i=3; i<16; i++) rom[i] = 8'hf0;
+  end
+
+  assign debug_acc = acc;
+  assign halted = (state == STOP);
+
+  always_ff @(posedge clk) begin
+    if (reset) begin pc <= 0; acc <= 0; instr <= 0; operand <= 0; state <= FETCH; end
+    else case (state)
+      FETCH: begin instr <= rom[pc[3:0]]; pc <= pc + 1'b1; state <= DECODE; end
+      DECODE: begin operand <= {4'b0, instr[3:0]}; state <= EXECUTE; end
+      EXECUTE: begin
+        case (instr[7:4])
+          LDI: acc <= operand;
+          ADD: acc <= acc + operand;
+          SUB: acc <= acc - operand;
+          JMP: pc <= operand;
+          JZ: if (acc == 0) pc <= operand;
+          HLT: state <= STOP;
+          default: acc <= acc;
+        endcase
+        if (instr[7:4] != HLT) state <= FETCH;
+      end
+      default: state <= STOP;
+    endcase
+  end
+endmodule
+`,
     },
     {
-      path: "sim/alu_tb.v",
-      content: "module alu_tb;\n  reg [7:0] a, b; reg [1:0] op; wire [7:0] y;\n  alu dut(a, b, op, y);\n  initial begin\n    a = 8'd3; b = 8'd4; op = 2'b00; #1;\n    if (y !== 8'd7) $fatal(1, \"add failed\");\n    $display(\"alu ok\"); $finish;\n  end\nendmodule\n",
+      path: "sim/tiny8_cpu_tb.sv",
+      content: `module tiny8_cpu_tb;
+  logic clk=0, reset=1;
+  logic halted;
+  logic [7:0] debug_acc;
+  tiny8_cpu dut(.clk(clk), .reset(reset), .halted(halted), .debug_acc(debug_acc));
+  always #5 clk = ~clk;
+  initial begin
+    repeat (2) @(posedge clk);
+    reset = 0;
+    repeat (20) @(posedge clk);
+    if (!halted) $fatal(1, "CPU did not halt");
+    if (debug_acc !== 8'd8) $fatal(1, "Expected ACC=8, got %0d", debug_acc);
+    $display("PASS: tiny8 CPU ACC=%0d", debug_acc);
+    $finish;
+  end
+endmodule
+`,
     },
     {
       path: "README.md",
-      content: `# ${title}\n\nЭто проект арифметики на Verilog, не готовый чип.\nСимуляция: \`iverilog -g2012 sim/alu_tb.v rtl/alu.v && vvp a.out\`.\nКремний делает фабрика. Здесь только код и проверка.\n",
+      content: `# ${title}
+
+Educational 8-bit multi-cycle CPU implemented in SystemVerilog.
+
+## Instruction set
+
+- `LDI n`: load immediate into accumulator
+- `ADD n`: add immediate
+- `SUB n`: subtract immediate
+- `JMP n`: absolute jump
+- `JZ n`: jump if accumulator is zero
+- `HLT`: halt
+
+## Simulate
+
+```sh
+iverilog -g2012 -s tiny8_cpu_tb -o sim/tiny8.out rtl/tiny8_cpu.sv sim/tiny8_cpu_tb.sv
+vvp sim/tiny8.out
+```
+
+This is a small educational CPU design, not an ARM-compatible or Android-ready chip. It requires simulation and synthesis validation before any FPGA deployment. Physical silicon fabrication is a separate manufacturing process.
+`,
     },
   ];
 }
@@ -44,20 +124,20 @@ function software(title: string): ProjectFile[] {
     },
     {
       path: "README.md",
-      content: `# ${title}\n\nРабочий каркас. Проверка: \`node --test src/main.test.js\`.\nЭто не готовая Windows и не Android. Свою систему наращивают от такого ядра.\n",
+      content: `# ${title}\n\nРабочий стартовый каркас. Проверка: `node --test src/main.test.js`.\n`,
     },
   ];
 }
 
 export function buildProject(text: string): Project {
-  const hardwareLike = /процессор|чип|verilog|fpga|rtl/i.test(text);
+  const hardwareLike = /процессор|чип|verilog|fpga|rtl|systemverilog/i.test(text);
   const title = slug(text);
   return {
     title,
-    files: hardwareLike ? hardware(title) : software(title),
+    files: hardwareLike ? cpuProject(title) : software(title),
     next: hardwareLike
-      ? "Дальше: регистры, память команд, симуляция. Фабрика не входит."
-      : "Дальше: добавить модули, прогнать тесты, собрать. Систему целиком это не выдаёт.",
+      ? "Сформирован учебный 8-битный CPU с RTL и тестбенчем. Следующие этапы: расширить ISA, добавить регистровый файл и RAM, проверить синтезируемость, выполнить симуляцию и FPGA timing analysis."
+      : "Создан стартовый программный каркас с тестом. Следующие этапы: уточнить требования, реализовать модули, запустить тесты и сборку.",
   };
 }
 
