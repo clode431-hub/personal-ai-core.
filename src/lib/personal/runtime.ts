@@ -164,6 +164,9 @@ function solveSingle(question: string, memory: Memory[]): PersonalTurn {
   };
 }
 
+const MAX_MEMORY_ITEMS = 5_000;
+const MAX_MEMORY_TEXT_CHARS = 20_000;
+
 export function remember(
   memory: Memory[],
   text: string,
@@ -171,15 +174,31 @@ export function remember(
 ): { items: Memory[]; note: string } {
   const clean = text.trim();
   if (!clean) return { items: memory, note: "Пустую запись не сохраняю." };
+  if (clean.length > MAX_MEMORY_TEXT_CHARS) {
+    return { items: memory, note: "Запись слишком длинная. Максимум — 20 000 символов." };
+  }
+  if (!["fact", "preference", "project", "note"].includes(kind)) {
+    return { items: memory, note: "Неизвестный тип записи. Память не изменилась." };
+  }
+
+  const normalized = fold(clean);
+  if (memory.some((item) => fold(item.text) === normalized)) {
+    return { items: memory, note: "Такая запись уже есть в памяти. Дубликат не добавлен." };
+  }
+
   const item: Memory = {
     id: makeId(),
     text: clean,
     kind,
     createdAt: new Date().toISOString(),
   };
+  const atCapacity = memory.length >= MAX_MEMORY_ITEMS;
+  const retained = atCapacity ? memory.slice(-(MAX_MEMORY_ITEMS - 1)) : memory;
   return {
-    items: [...memory, item],
-    note: "Записано. Веса модели не изменились.",
+    items: [...retained, item],
+    note: atCapacity
+      ? "Записано. Достигнут лимит памяти: удалена самая старая запись. Веса модели не изменились."
+      : "Записано. Веса модели не изменились.",
   };
 }
 
