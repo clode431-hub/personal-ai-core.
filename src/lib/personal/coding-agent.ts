@@ -92,12 +92,12 @@ Educational 8-bit multi-cycle CPU implemented in SystemVerilog.
 
 ## Instruction set
 
-- `LDI n`: load immediate into accumulator
-- `ADD n`: add immediate
-- `SUB n`: subtract immediate
-- `JMP n`: absolute jump
-- `JZ n`: jump if accumulator is zero
-- `HLT`: halt
+- \\`LDI n\\`: load immediate into accumulator
+- \\`ADD n\\`: add immediate
+- \\`SUB n\\`: subtract immediate
+- \\`JMP n\\`: absolute jump
+- \\`JZ n\\`: jump if accumulator is zero
+- \\`HLT\\`: halt
 
 ## Simulate
 
@@ -124,7 +124,7 @@ function software(title: string): ProjectFile[] {
     },
     {
       path: "README.md",
-      content: `# ${title}\n\nРабочий стартовый каркас. Проверка: `node --test src/main.test.js`.\n`,
+      content: `# ${title}\n\nРабочий стартовый каркас. Проверка: \\`node --test src/main.test.js\\`.\n`,
     },
   ];
 }
