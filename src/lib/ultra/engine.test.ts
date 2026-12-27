@@ -131,6 +131,14 @@ describe("input and numerical safety limits", () => {
     assert.equal(ids.filter((id) => id === 1).length, 1, "user-supplied marker text must not become control tokens");
   });
 
+  it("never exceeds a minimal valid context window", () => {
+    const tinyMeta = { ...meta, maxLen: 4, system: "long system prompt" };
+    const core = coreFrom(validBuffer(), tinyMeta);
+    const ids = promptIds(core, "a long current request");
+    assert.equal(ids.length, 4);
+    assert.deepEqual(ids, [0, 4, 1, 3]);
+  });
+
   it("bounds and validates supplied conversation history", () => {
     const core = coreFrom(validBuffer(), meta);
     assert.throws(
