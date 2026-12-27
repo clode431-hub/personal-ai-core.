@@ -2,6 +2,7 @@ import { planReply, retrieveMemories, type Memory } from "../ultra/mind.ts";
 import { parseConversion } from "../ultra/units.ts";
 import { parseDateRequest } from "../ultra/dates.ts";
 import { parseAverage, parsePercent } from "../ultra/calc.ts";
+import { outOfScope, searchQuery, wantsSearch } from "../ultra/web.ts";
 import { chainCountable, formatChain } from "./chain.ts";
 import { runToolWithPolicy } from "./tool-policy.ts";
 import { reflect } from "./reflect.ts";
@@ -77,6 +78,24 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
 
   if (!clean) {
     return finish("Я слушаю.", "инструмент", mode, plan, [], null);
+  }
+
+  const blocked = outOfScope(clean);
+  if (blocked) {
+    return finish(blocked, "инструмент", mode, plan, [], null);
+  }
+
+  if (wantsSearch(clean)) {
+    const query = searchQuery(clean);
+    return finish(
+      `Запрос в сеть: ${query || clean}. Поиск идёт через SEARCH_URL. Пока адрес не задан, живых ссылок не выдумаю.`,
+      "ядро",
+      mode,
+      plan,
+      [{ kind: "tool", id: "web", text: query || clean }],
+      clean,
+      `Пользователь просит найти в интернете: ${query || clean}`,
+    );
   }
 
   const chain = chainCountable(clean, memory, now);
