@@ -3,6 +3,23 @@ import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { env } from "@/lib/env.server";
 
+function modelEndpoint(): string {
+  const configured = env("LLAMA_SERVER_URL");
+  if (!configured) {
+    throw new Error("Локальная модель не настроена: отсутствует LLAMA_SERVER_URL.");
+  }
+  let base: URL;
+  try {
+    base = new URL(configured);
+  } catch {
+    throw new Error("LLAMA_SERVER_URL должен быть корректным абсолютным URL.");
+  }
+  if ((base.protocol !== "http:" && base.protocol !== "https:") || base.username || base.password) {
+    throw new Error("LLAMA_SERVER_URL должен использовать HTTP(S) без встроенных учётных данных.");
+  }
+  return new URL("/v1/chat/completions", base).toString();
+}
+
 const requestSchema = z.object({
   question: z.string().trim().min(1).max(12_000),
   history: z.array(z.object({
