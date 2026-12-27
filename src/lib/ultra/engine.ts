@@ -631,14 +631,53 @@ export function stepGenerate(
   return { text, done: false, meanLogprob: state.logSum / state.n };
 }
 
-export function promptIds(core: Core, user: string): number[] {
+export type PromptMessage = { role: "user" | "assistant"; text: string };
+
+export function promptIds(core: Core, user: string, history: PromptMessage[] = []): number[] {
   if (typeof user !== "string" || user.length > MAX_INPUT_CHARS) {
     throw new Error("Пользовательский запрос превышает лимит 16 384 символа");
   }
-  const text = `<|system|>${core.meta.system}<|user|>${user}<|assistant|>`;
-  const ids = encode(core, text);
-  const room = core.meta.maxLen - 1;
-  return ids.length > room ? ids.slice(ids.length - room) : ids;
+  if (!Array.isArray(history) || history.length > 100) {
+    throw new Error("История диалога некорректна или слишком велика");
+  }
+  let historyChars = 0;
+  for (const message of history) {
+    if (
+      !message ||
+      (message.role !== "user" && message.role !== "assistant") ||
+      typeof message.text !== "string" ||
+      message.text.length > 8_000
+    ) {
+      throw new Error("Сообщение истории имеет некорректный формат");
+    }
+    historyChars += message.text.length;
+    if (historyChars > 40_000) {
+      throw new Error("История диалога превышает лимит 40 000 символов");
+    }
+  }
+
+  const maxLen = core.meta.maxLen;
+  const currentIds = encode(core, `<|user|>${user}<|assistant|>`);
+  if (currentIds.length >= maxLen) return currentIds.slice(-maxLen);
+
+  // The system instruction has priority over history, while the current user
+  // turn is always kept in full whenever it fits the model context.
+  const systemIds = encode(core, `<|system|>${core.meta.system}<|end|>`);
+  const systemBudget = Math.min(systemIds.length, maxLen - currentIds.length);
+  const systemPart = systemIds.slice(0, systemBudget);
+  const historyBudget = maxLen - systemPart.length - currentIds.length;
+
+  if (historyBudget <= 0 || history.length === 0) {
+    return [...systemPart, ...currentIds];
+  }
+
+  const recent = history.slice(-24);
+  const historyText = recent
+    .map((message) => `<|${message.role}|>${message.text}<|end|>`)
+    .join("");
+  const historyIds = encode(core, historyText);
+  const selectedHistory = historyIds.slice(-historyBudget);
+  return [...systemPart, ...selectedHistory, ...currentIds];
 }
 
 /** One Adam-free SGD step on the personal adapter. Frozen trunk. */
