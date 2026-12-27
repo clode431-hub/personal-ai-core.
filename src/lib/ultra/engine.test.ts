@@ -15,7 +15,7 @@ const meta: UltraMeta = {
   kvHeads: 1,
   hidden: 8,
   maxLen: 16,
-  params: 0,
+  params: 1,
 };
 
 function validBuffer(): ArrayBuffer {
@@ -86,6 +86,16 @@ describe("model binary validation", () => {
 
   it("rejects duplicate vocabulary entries", () => {
     const invalid = { ...meta, vocab: [...meta.vocab.slice(0, 5), meta.vocab[0]] };
+    assert.throws(() => coreFrom(validBuffer(), invalid), /Метаданные/);
+  });
+
+  it("rejects tokenizer references outside the vocabulary", () => {
+    const invalid = { ...meta, specials: [...meta.specials, "<|missing|>"] };
+    assert.throws(() => coreFrom(validBuffer(), invalid), /Метаданные/);
+  });
+
+  it("rejects unsafe model dimensions before allocating tensors", () => {
+    const invalid = { ...meta, maxLen: 1_000_000 };
     assert.throws(() => coreFrom(validBuffer(), invalid), /Метаданные/);
   });
 });
