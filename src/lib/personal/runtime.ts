@@ -10,6 +10,7 @@ export type PersonalTurn = {
   text: string;
   via: "библиотека" | "память" | "инструмент" | "проверка";
   neuralUser: string | null;
+  neuralContext?: string;
 };
 
 export type MemoryConflict = {
@@ -155,7 +156,12 @@ export function solve(question: string, memory: Memory[]): PersonalTurn {
 function solveSingle(question: string, memory: Memory[]): PersonalTurn {
   const plan = planReply(question, memory);
   if (plan.kind === "neural") {
-    return { text: plan.fallback, via: "библиотека", neuralUser: question.trim() };
+    return {
+      text: plan.fallback,
+      via: "библиотека",
+      neuralUser: question.trim(),
+      ...(plan.context ? { neuralContext: plan.context } : {}),
+    };
   }
   return {
     text: plan.text,
