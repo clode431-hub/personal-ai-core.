@@ -40,7 +40,7 @@ export function normalizeWorkspacePath(input: string): string {
   if (typeof input !== "string" || input.length === 0 || input.length > 240) {
     throw new WorkspacePolicyError("invalid_path", "Путь файла пустой или слишком длинный.");
   }
-  if (input.includes("\\0") || input.includes("\\") || input.startsWith("/") || /^[a-zA-Z]:/.test(input)) {
+  if (input.includes("\0") || input.includes("\\") || input.startsWith("/") || /^[a-zA-Z]:/.test(input)) {
     throw new WorkspacePolicyError("invalid_path", "Разрешены только относительные пути в формате POSIX.");
   }
   const parts = input.split("/");
@@ -120,10 +120,10 @@ export function verifyCommands(workspace: Workspace): string[] {
 export function formatWorkspace(workspace: Workspace): string {
   const files = [...workspace.files.entries()]
     .map(([path, content]) => `${path} (${new TextEncoder().encode(content).byteLength} байт)`)
-    .join("\\n");
+    .join("\n");
   const checks = verifyCommands(workspace);
   const checkText = checks.length
     ? checks.map((command) => `- ${command}`).join("\\n")
     : "- Для этих файлов пока нет зарегистрированной команды проверки.";
-  return `Файлы:\\n${files}\\n\\nПроверки, доступные для запуска:\\n${checkText}\\n\\nКоманды здесь только предложены; выполнение не подтверждено.`;
+  return `Файлы:\n${files}\n\nПроверки, доступные для запуска:\n${checkText}\n\nКоманды здесь только предложены; выполнение не подтверждено.`;
 }
