@@ -4,7 +4,6 @@ on:
   push:
     branches:
       - main
-      - improve/runtime-contract
   pull_request:
     branches:
       - main
