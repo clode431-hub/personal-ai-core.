@@ -134,13 +134,28 @@ export function verifyMath(question: string, answer: string): boolean {
 }
 
 export function solve(question: string, memory: Memory[]): PersonalTurn {
+  const steps = question.split(/\\s*(?:,?\\s+затем\\s+|,?\\s+потом\\s+|;\\s*)/i).filter(Boolean);
+  if (steps.length > 1 && steps.length <= 4) {
+    const results = steps.map((step) => solveSingle(step, memory));
+    if (results.every((result) => result.neuralUser === null)) {
+      return {
+        text: results.map((result, index) => `${index + 1}. ${result.text}`).join("\\n"),
+        via: "проверка",
+        neuralUser: null,
+      };
+    }
+  }
+  return solveSingle(question, memory);
+}
+
+function solveSingle(question: string, memory: Memory[]): PersonalTurn {
   const plan = planReply(question, memory);
   if (plan.kind === "neural") {
     return { text: plan.fallback, via: "библиотека", neuralUser: question.trim() };
   }
   return {
     text: plan.text,
-    via: plan.via,
+    via: verifyMath(question, plan.text) ? "проверка" : plan.via,
     neuralUser: null,
   };
 }
