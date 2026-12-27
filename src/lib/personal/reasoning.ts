@@ -7,7 +7,7 @@ export type TaskMode = "coding" | "analysis" | "research" | "planning" | "math" 
  */
 export function classifyTask(text: string): TaskMode {
   const q = text.trim().toLowerCase();
-  if (/(?:посчитай|вычисли|сколько будет|calculate|solve)|^[0-9\s.+*\/()%×÷,-]+$/.test(q)) {
+  if (/(?:посчитай|вычисли|сколько будет|calculate|solve)|^[0-9\s.+*/()%×÷,-]+$/.test(q)) {
     return "math";
   }
   if (/(?:код|функци|программ|скрипт|typescript|javascript|python|rust|sql|html|css|debug|реализ|исправ|напиши)/.test(q)) {
