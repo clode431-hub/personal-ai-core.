@@ -24,7 +24,7 @@ describe("deterministic task plans", () => {
 
   it("returns independent arrays so callers cannot mutate the templates", () => {
     const first = createTaskPlan("general");
-    first.steps.push("mutated");
+    (first.steps as string[]).push("mutated");
     assert.equal(createTaskPlan("general").steps.includes("mutated"), false);
   });
 });
