@@ -372,10 +372,15 @@ export function forward(
   }
   if (adapter && (
     adapter.rank !== ADAPTER_RANK ||
+    !(adapter.A instanceof Float32Array) ||
+    !(adapter.B instanceof Float32Array) ||
     adapter.A.length !== dim * adapter.rank ||
     adapter.B.length !== adapter.rank * dim
   )) {
     throw new Error("Размеры персонального адаптера не соответствуют модели");
+  }
+  if (adapter && (![...adapter.A, ...adapter.B].every(Number.isFinite))) {
+    throw new Error("Персональный адаптер содержит некорректные числа");
   }
   const hd = dim / heads;
   const t = ids.length;
@@ -616,11 +621,23 @@ export function adapterLearn(
 ): { adapter: Adapter; loss: number } {
   const dim = core.meta.dim;
   if (!Number.isFinite(lr) || lr <= 0 || lr > 1) throw new Error("Скорость обучения должна быть в диапазоне (0, 1]");
+  if (!Array.isArray(pairs) || pairs.length > 10_000) {
+    throw new Error("Обучающая выборка некорректна или слишком велика");
+  }
+  if (pairs.some((pair) => !pair || typeof pair.user !== "string" || typeof pair.answer !== "string" ||
+    pair.user.length > 20_000 || pair.answer.length > 20_000)) {
+    throw new Error("Примеры обучения должны содержать корректные текстовые поля");
+  }
   if (
     adapter.rank !== ADAPTER_RANK ||
+    !(adapter.A instanceof Float32Array) ||
+    !(adapter.B instanceof Float32Array) ||
     adapter.A.length !== dim * adapter.rank ||
     adapter.B.length !== adapter.rank * dim
   ) throw new Error("Размеры персонального адаптера не соответствуют модели");
+  if (![...adapter.A, ...adapter.B].every(Number.isFinite)) {
+    throw new Error("Персональный адаптер содержит некорректные числа");
+  }
   const rank = adapter.rank;
   const A = adapter.A.slice();
   const B = adapter.B.slice();
