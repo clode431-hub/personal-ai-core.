@@ -23,5 +23,5 @@ test("parses an average request", () => {
 });
 
 test("counts text", () => {
-  assert.deepEqual(textStats("один два"), { chars: 9, words: 2, lines: 1 });
+  assert.deepEqual(textStats("один два"), { chars: 8, words: 2, lines: 1 });
 });
