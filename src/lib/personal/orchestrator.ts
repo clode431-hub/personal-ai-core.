@@ -1,5 +1,7 @@
 import { planReply, retrieveMemories, type Memory } from "../ultra/mind.ts";
+import { parseConversion } from "../ultra/units.ts";
 import { runToolWithPolicy } from "./tool-policy.ts";
+import { reflect } from "./reflect.ts";
 import { classifyTask } from "./reasoning.ts";
 import { createTaskPlan, type TaskPlan } from "./task-plan.ts";
 
@@ -14,6 +16,7 @@ export type OrchestratedTurn = {
   via: "инструмент" | "память" | "библиотека" | "ядро";
   mode: ReturnType<typeof classifyTask>;
   plan: TaskPlan;
+  checks: string[];
   sources: Source[];
   neuralUser: string | null;
   neuralContext?: string;
@@ -40,6 +43,28 @@ function mathExpression(question: string): string | null {
   return expression;
 }
 
+function finish(
+  text: string,
+  via: OrchestratedTurn["via"],
+  mode: OrchestratedTurn["mode"],
+  plan: TaskPlan,
+  sources: Source[],
+  neuralUser: string | null,
+  neuralContext?: string,
+): OrchestratedTurn {
+  const checked = reflect(text, plan);
+  return {
+    text: checked.text,
+    via,
+    mode,
+    plan,
+    checks: checked.checks,
+    sources,
+    neuralUser,
+    ...(neuralContext ? { neuralContext } : {}),
+  };
+}
+
 export function orchestrate(question: string, memory: Memory[], now?: Date): OrchestratedTurn {
   const clean = question.trim();
   const mode = classifyTask(clean);
@@ -47,32 +72,38 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
   const ctx = { memory, now };
 
   if (!clean) {
-    return { text: "Я слушаю.", via: "инструмент", mode, plan, sources: [], neuralUser: null };
+    return finish("Я слушаю.", "инструмент", mode, plan, [], null);
   }
 
   if (wantsTime(clean)) {
     const result = runToolWithPolicy("time", {}, ctx);
-    return {
-      text: result.text,
-      via: "инструмент",
+    return finish(result.text, "инструмент", mode, plan, [{ kind: "tool", id: "time", text: result.text }], null);
+  }
+
+  const conversion = parseConversion(clean);
+  if (conversion) {
+    const result = runToolWithPolicy("units", conversion, ctx);
+    return finish(
+      result.ok ? result.text : "Такие единицы не сводятся. Могу длину, массу, время и температуру.",
+      "инструмент",
       mode,
       plan,
-      sources: [{ kind: "tool", id: "time", text: result.text }],
-      neuralUser: null,
-    };
+      [{ kind: "tool", id: "units", text: `${conversion.value} ${conversion.from} → ${conversion.to}` }],
+      null,
+    );
   }
 
   const expression = mathExpression(clean);
   if (expression) {
     const result = runToolWithPolicy("math", { expression }, ctx);
-    return {
-      text: result.ok ? result.text : "Выражение не сошлось. Проверь скобки и деление на ноль.",
-      via: "инструмент",
+    return finish(
+      result.ok ? result.text : "Выражение не сошлось. Проверь скобки и деление на ноль.",
+      "инструмент",
       mode,
       plan,
-      sources: [{ kind: "tool", id: "math", text: expression }],
-      neuralUser: null,
-    };
+      [{ kind: "tool", id: "math", text: expression }],
+      null,
+    );
   }
 
   const planResult = planReply(clean, memory);
@@ -84,23 +115,15 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
   }));
 
   if (planResult.kind === "neural") {
-    return {
-      text: planResult.fallback,
-      via: "ядро",
-      mode,
-      plan,
-      sources,
-      neuralUser: clean,
-      ...(planResult.context ? { neuralContext: planResult.context } : {}),
-    };
+    return finish(planResult.fallback, "ядро", mode, plan, sources, clean, planResult.context);
   }
 
-  return {
-    text: planResult.text,
-    via: planResult.via === "инструмент" ? "инструмент" : planResult.via,
+  return finish(
+    planResult.text,
+    planResult.via === "инструмент" ? "инструмент" : planResult.via,
     mode,
     plan,
     sources,
-    neuralUser: null,
-  };
+    null,
+  );
 }
