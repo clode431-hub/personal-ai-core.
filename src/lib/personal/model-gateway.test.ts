@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { parseModelReply } from "./model-gateway.ts";
+import { parseModelReply } from "./model-contract.ts";
 
 test("parses a valid OpenAI-compatible local model reply", () => {
   assert.deepEqual(
