@@ -370,7 +370,13 @@ export function Studio() {
             }
           }
         } catch {
-          // An unavailable search/model sidecar must not disable the existing
+          if (turn.neuralContext?.startsWith("Пользователь просит найти в интернете:")) {
+            if (gen.current === token) {
+              final = "Живой веб-поиск сейчас недоступен. Проверьте настройку SEARCH_URL и доступность SearXNG; я не буду подменять поиск выдуманными результатами.";
+              via = "поиск недоступен";
+            }
+          }
+          // An unavailable model sidecar must not disable the existing
           // on-device fallback or the established library fallback.
         }
         if (!final && coreRef.current && gen.current === token) {
