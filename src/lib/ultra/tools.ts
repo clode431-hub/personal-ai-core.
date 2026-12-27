@@ -1,0 +1,105 @@
+import { evaluateArithmeticExpression } from "./safe-math.ts";
+import { retrieveMemories, type Memory } from "./mind.ts";
+
+export type ToolResult = {
+  ok: boolean;
+  text: string;
+  data?: unknown;
+  error?: string;
+};
+
+export type ToolContext = {
+  memory: Memory[];
+  now?: Date;
+};
+
+export type Tool = {
+  name: string;
+  description: string;
+  timeoutMs: number;
+  dangerous: boolean;
+  run: (args: Record<string, unknown>, ctx: ToolContext) => ToolResult;
+};
+
+function formatNum(value: number): string {
+  if (Number.isInteger(value)) return String(value);
+  return String(Math.round(value * 1e6) / 1e6);
+}
+
+const math: Tool = {
+  name: "math",
+  description: "Вычисляет арифметическое выражение. Только числа и операторы + - * / % ().",
+  timeoutMs: 50,
+  dangerous: false,
+  run(args) {
+    const expression = typeof args.expression === "string" ? args.expression : "";
+    const value = evaluateArithmeticExpression(expression);
+    if (value === null) {
+      return { ok: false, text: "Не получилось вычислить выражение.", error: "invalid" };
+    }
+    return { ok: true, text: `Получается ${formatNum(value)}.`, data: value };
+  },
+};
+
+const time: Tool = {
+  name: "time",
+  description: "Текущие дата и время.",
+  timeoutMs: 20,
+  dangerous: false,
+  run(_args, ctx) {
+    const formatted = new Intl.DateTimeFormat("ru-RU", {
+      weekday: "long",
+      day: "numeric",
+      month: "long",
+      hour: "2-digit",
+      minute: "2-digit",
+    }).format(ctx.now ?? new Date());
+    return { ok: true, text: `Сейчас ${formatted}.` };
+  },
+};
+
+const memorySearch: Tool = {
+  name: "memory.search",
+  description: "Ищет записи в личной памяти по запросу.",
+  timeoutMs: 100,
+  dangerous: false,
+  run(args, ctx) {
+    const query = typeof args.query === "string" ? args.query : "";
+    const hits = retrieveMemories(query, ctx.memory, 4);
+    if (!hits.length) {
+      return { ok: true, text: "В памяти ничего подходящего нет.", data: [] };
+    }
+    const text = hits.map((hit) => `— ${hit.memory.text}`).join("\n");
+    return {
+      ok: true,
+      text: `Из памяти:\n\n${text}`,
+      data: hits.map((hit) => hit.memory.id),
+    };
+  },
+};
+
+export const TOOLS: Tool[] = [math, time, memorySearch];
+
+export function findTool(name: string): Tool | undefined {
+  return TOOLS.find((tool) => tool.name === name);
+}
+
+export function runTool(
+  name: string,
+  args: Record<string, unknown>,
+  ctx: ToolContext,
+): ToolResult {
+  const tool = findTool(name);
+  if (!tool) {
+    return { ok: false, text: `Инструмент «${name}» не найден.`, error: "unknown" };
+  }
+  try {
+    return tool.run(args, ctx);
+  } catch (error) {
+    return {
+      ok: false,
+      text: "Инструмент завершился с ошибкой.",
+      error: error instanceof Error ? error.message : "error",
+    };
+  }
+}
