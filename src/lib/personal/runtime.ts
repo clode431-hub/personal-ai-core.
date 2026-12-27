@@ -207,14 +207,47 @@ export function searchMessages(
   seek: string,
 ): { chatId: string; title: string; snippet: string }[] {
   const query = fold(seek);
-  if (!query) return [];
-  const hits: { chatId: string; title: string; snippet: string }[] = [];
+  const terms = [...new Set(query.match(/[a-zа-я0-9+#]{2,}/gi) ?? [])];
+  if (!terms.length || !Array.isArray(chats)) return [];
+
+  const hits: { chatId: string; title: string; snippet: string; score: number }[] = [];
+  let scanned = 0;
+  const maxMessages = 100_000;
+
   for (const chat of chats) {
+    if (!chat || typeof chat.id !== "string" || typeof chat.title !== "string" || !Array.isArray(chat.messages)) continue;
     for (const message of chat.messages) {
-      if (fold(message.text).includes(query)) {
-        hits.push({ chatId: chat.id, title: chat.title, snippet: message.text.slice(0, 120) });
+      if (++scanned > maxMessages) break;
+      if (!message || typeof message.text !== "string") continue;
+      const normalized = fold(message.text);
+      if (!normalized) continue;
+
+      let matched = 0;
+      let score = 0;
+      for (const term of terms) {
+        const occurrences = normalized.split(term).length - 1;
+        if (occurrences > 0) {
+          matched += 1;
+          score += Math.min(3, occurrences);
+        }
       }
+      if (!matched) continue;
+      // Reward coverage of the query and exact phrase matches; do not require
+      // identical word order, which makes archive search more useful.
+      score = (score / terms.length) * (matched / terms.length);
+      if (normalized.includes(query)) score += 2;
+      hits.push({
+        chatId: chat.id,
+        title: chat.title,
+        snippet: message.text.slice(0, 120),
+        score,
+      });
     }
+    if (scanned > maxMessages) break;
   }
-  return hits.slice(0, 12);
+
+  return hits
+    .sort((a, b) => b.score - a.score)
+    .slice(0, 12)
+    .map(({ chatId, title, snippet }) => ({ chatId, title, snippet }));
 }
