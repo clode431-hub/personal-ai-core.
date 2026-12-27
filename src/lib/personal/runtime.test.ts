@@ -63,6 +63,13 @@ describe("personal runtime", () => {
     assert.match(turn.text, /нет в моей библиотеке/);
   });
 
+  it("caps retrieved neural memory context at 8,000 characters", () => {
+    const turn = solve("Продолжи проект PERSONAL AI на TypeScript", [
+      { id: "large", kind: "project", text: "Проект PERSONAL AI TypeScript " + "важная заметка ".repeat(1_000) },
+    ]);
+    assert.ok((turn.neuralContext?.length ?? 0) <= 8_000);
+  });
+
   it("attaches relevant stored memory to a neural task", () => {
     const turn = solve("Помоги продолжить проект PERSONAL AI на TypeScript", [
       { id: "p1", kind: "project", text: "Проект PERSONAL AI написан на TypeScript и использует локальную память" },
