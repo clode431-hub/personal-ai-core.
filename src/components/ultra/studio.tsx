@@ -330,6 +330,18 @@ export function Studio() {
     let final = "";
     let via: Msg["via"] = "библиотека";
     try {
+      if (/(разработай|создай проект|компилятор|свою ос|процессор)/i.test(q)) {
+        const { runEngineeringChat } = await import("@/lib/personal/engineering-chat");
+        const result = await runEngineeringChat({ data: { question: q } });
+        if (gen.current === token) {
+          final = result.text;
+          via = result.ok ? "инженер · проверка" : "инженер";
+          await reveal(asst.id, final, token);
+        }
+      }
+      if (final) {
+        /* engineering pipeline already answered */
+      } else {
       const turn = solve(q, memoryRef.current);
       if (!turn.neuralUser) {
         final = turn.text;
@@ -411,6 +423,7 @@ export function Studio() {
       }
       if (gen.current !== token) return;
       patchMessage(asst.id, final, via);
+      }
     } finally {
       if (gen.current === token) setBusy(false);
     }
