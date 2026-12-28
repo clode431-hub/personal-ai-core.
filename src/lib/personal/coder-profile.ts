@@ -25,9 +25,9 @@ export const coderLanguages: CoderLanguage[] = [
 
 export const coderProfile = {
   role: "executor",
-  temperature: 0.1,
-  topP: 0.9,
-  maxTokens: 8192,
+  temperature: 0.15,
+  topP: 0.92,
+  maxTokens: 16384,
   rules: [
     "Пиши рабочие файлы, не план.",
     "Добавляй тест, если язык его поддерживает.",
