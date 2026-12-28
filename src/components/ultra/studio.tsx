@@ -375,6 +375,7 @@ export function Studio() {
     setBusy(true);
     let final = "";
     let via: Msg["via"] = "библиотека";
+    const gatewayWarnings: string[] = [];
     try {
       const engineering = await import("@/lib/personal/engineering-chat");
       if (engineering.wantsEngineeringChat(q)) {
@@ -427,18 +428,23 @@ export function Studio() {
                 sources: turn.sources ?? [],
                 memory: memoryRef.current,
                 question: q,
+                fromGateway: true,
               });
               final = checked.text;
               via = `модель · ${reply.model}`;
               patchMessage(asst.id, final, via, { checks: checked.completedChecks, warnings: checked.warnings });
             }
           }
-        } catch {
+        } catch (error) {
           if (turn.neuralContext?.startsWith("Пользователь просит найти в интернете:")) {
             if (gen.current === token) {
               final = "Живой веб-поиск сейчас недоступен. Проверьте настройку SEARCH_URL и доступность SearXNG; я не буду подменять поиск выдуманными результатами.";
               via = "поиск недоступен";
             }
+          }
+          } else {
+            const reason = error instanceof Error ? error.message : String(error);
+            gatewayWarnings.push(`Локальная модель не ответила: ${reason}. Используется резервный режим.`);
           }
           // An unavailable model sidecar must not disable the existing
           // on-device fallback or the established library fallback.
@@ -476,7 +482,7 @@ export function Studio() {
         }
       }
       if (gen.current !== token) return;
-      patchMessage(asst.id, final, via);
+      patchMessage(asst.id, final, via, gatewayWarnings.length ? { warnings: gatewayWarnings } : undefined);
       }
     } catch (error) {
       if (gen.current === token) {
@@ -834,17 +840,30 @@ export function Studio() {
                         {m.role === "assistant" ? (
                           <>
                             <RichText text={m.text} onRun={launch} />
-                          {m.checks?.length ? (
+                          {m.checks?.length || m.warnings?.length ? (
                             <div className="mt-3 rounded-xl border border-ivory/10 bg-panel/60 p-3 text-xs">
-                              <p className="mb-2 font-semibold text-mist">Проверки ответа</p>
-                              <ul className="space-y-1">
-                                {m.checks.map((check) => (
-                                  <li key={check.name} className={check.passed ? "text-emerald-300" : "text-amber-300"}>
-                                    {check.passed ? "✓" : "⚠"} {check.name}{check.detail ? ` — ${check.detail}` : ""}
-                                  </li>
-                                ))}
-                              </ul>
-                              {m.warnings?.length ? <ul className="mt-2 space-y-1 text-amber-300">{m.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul> : null}
+                              {m.checks?.length ? (
+                                <>
+                                  <p className="mb-2 font-semibold text-mist">Что проверено программно</p>
+                                  <p className="mb-2 text-mist/70">
+                                    Успешно: {m.checks.filter((check) => check.passed === true).length} из {m.checks.filter((check) => check.passed !== null).length};
+                                    не проверено: {m.checks.filter((check) => check.passed === null).length}.
+                                  </p>
+                                  <ul className="space-y-1">
+                                    {m.checks.map((check) => (
+                                      <li key={check.name} className={check.passed === true ? "text-emerald-300" : check.passed === false ? "text-amber-300" : "text-mist/60"}>
+                                        {check.passed === true ? "✓" : check.passed === false ? "⚠" : "○"} {check.name}{check.detail ? ` — ${check.detail}` : ""}
+                                      </li>
+                                    ))}
+                                  </ul>
+                                </>
+                              ) : null}
+                              {m.warnings?.length ? (
+                                <div className="mt-3">
+                                  <p className="mb-1 font-semibold text-amber-300">Предупреждения</p>
+                                  <ul className="space-y-1 text-amber-300">{m.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul>
+                                </div>
+                              ) : null}
                             </div>
                           ) : null}
                           </>
