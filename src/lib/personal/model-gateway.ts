@@ -152,14 +152,14 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
   });
 
 
-/** Authenticated readiness probe; never exposes the configured upstream URL. */
+/** Authenticated readiness probe. Verifies both health and the OpenAI-compatible model listing. */
 export const getLocalModelStatus = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async (): Promise<LocalModelStatus> => {
     const checkedAt = new Date().toISOString();
     const configured = env("LLAMA_SERVER_URL");
     if (!configured) {
-      return { state: "not_configured", message: "LLAMA_SERVER_URL не задан.", checkedAt };
+      return { state: "not_configured", message: "LLAMA_SERVER_URL не задан на сервере приложения.", checkedAt };
     }
     let base: URL;
     try {
@@ -170,19 +170,47 @@ export const getLocalModelStatus = createServerFn({ method: "GET" })
     if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) {
       return { state: "invalid_config", message: "Разрешён только HTTP(S) URL без встроенных учётных данных.", checkedAt };
     }
+    const apiKey = env("LLAMA_API_KEY");
+    const headers = {
+      accept: "application/json, text/plain, */*",
+      ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
+    };
     try {
-      const response = await fetch(new URL("/health", base), {
+      const health = await fetch(new URL("/health", base), {
         method: "GET",
-        headers: { accept: "application/json, text/plain, */*" },
+        headers,
         signal: AbortSignal.timeout(3_000),
         redirect: "error",
       });
-      return response.ok
-        ? { state: "ready", message: "Локальный сервер модели отвечает на /health.", checkedAt }
-        : { state: "unreachable", message: `Проверка /health вернула HTTP ${response.status}.`, checkedAt };
+      if (!health.ok) {
+        return { state: "unreachable", message: `Проверка /health вернула HTTP ${health.status}.`, checkedAt };
+      }
+      const models = await fetch(new URL("/v1/models", base), {
+        method: "GET",
+        headers: { ...headers, accept: "application/json" },
+        signal: AbortSignal.timeout(5_000),
+        redirect: "error",
+      });
+      if (!models.ok) {
+        return { state: "unreachable", message: `/health отвечает, но /v1/models вернул HTTP ${models.status}; проверьте совместимость OpenAI API и ключ.`, checkedAt };
+      }
+      const contentType = models.headers.get("content-type") ?? "";
+      if (!contentType.toLowerCase().includes("application/json")) {
+        return { state: "unreachable", message: "Сервер отвечает, но /v1/models вернул не JSON.", checkedAt };
+      }
+      const payload: unknown = await models.json();
+      const data = payload && typeof payload === "object"
+        ? (payload as { data?: unknown }).data
+        : undefined;
+      if (!Array.isArray(data) || data.length === 0) {
+        return { state: "unreachable", message: "llama.cpp отвечает, но не сообщает ни одной загруженной модели через /v1/models.", checkedAt };
+      }
+      const first = data[0] as { id?: unknown } | null;
+      const modelId = first && typeof first.id === "string" ? first.id.slice(0, 120) : "модель загружена";
+      return { state: "ready", message: `Сервер модели доступен; загружена модель: ${modelId}. Генерация ещё не проверялась.`, checkedAt };
     } catch (error) {
       const detail = error instanceof Error && error.name === "TimeoutError"
-        ? "тайм-аут 3 секунды"
+        ? "тайм-аут проверки"
         : "сервер недоступен или соединение отклонено";
       return { state: "unreachable", message: detail, checkedAt };
     }
