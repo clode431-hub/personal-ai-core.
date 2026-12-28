@@ -8,6 +8,8 @@ test("detects a compiler request", () => {
   assert.equal(wantsCompiler("который час"), false);
 });
 
-test("the compiler starter passes", async () => {
-  assert.equal((await runProject(buildCompilerProject())).ok, true);
+test("compiler starter is generated but not executed without an isolated runner", async () => {
+  const result = await runProject(buildCompilerProject());
+  assert.equal(result.ok, false);
+  assert.match(result.output, /Запуск отключён|изолированный toolchain runner/);
 });
