@@ -7,6 +7,7 @@ export type Route = {
 };
 
 export type ModelProfile = {
+  modelEnv: string;
   temperature: number;
   topP: number;
   frequencyPenalty: number;
@@ -17,6 +18,7 @@ export type ModelProfile = {
 
 const PROFILES: Record<ModelRole, ModelProfile> = {
   chat: {
+    modelEnv: "LLAMA_CHAT_MODEL",
     temperature: 0.45,
     topP: 0.9,
     frequencyPenalty: 0.15,
@@ -25,6 +27,7 @@ const PROFILES: Record<ModelRole, ModelProfile> = {
     maxTokens: 8_192,
   },
   code: {
+    modelEnv: "LLAMA_CODE_MODEL",
     temperature: 0.15,
     topP: 0.92,
     frequencyPenalty: 0.05,
@@ -33,6 +36,7 @@ const PROFILES: Record<ModelRole, ModelProfile> = {
     maxTokens: 16_384,
   },
   research: {
+    modelEnv: "LLAMA_RESEARCH_MODEL",
     temperature: 0.2,
     topP: 0.9,
     frequencyPenalty: 0.1,
@@ -41,6 +45,7 @@ const PROFILES: Record<ModelRole, ModelProfile> = {
     maxTokens: 8_192,
   },
   hardware: {
+    modelEnv: "LLAMA_HARDWARE_MODEL",
     temperature: 0.1,
     topP: 0.9,
     frequencyPenalty: 0,
@@ -52,6 +57,52 @@ const PROFILES: Record<ModelRole, ModelProfile> = {
 
 export function modelProfile(role: ModelRole): ModelProfile {
   return { ...PROFILES[role] };
+}
+
+export function modelNameForRole(
+  role: ModelRole,
+  read: (name: string) => string | undefined,
+): string {
+  const roleSpecific = read(PROFILES[role].modelEnv)?.trim();
+  return roleSpecific || read("LLAMA_MODEL")?.trim() || "local-model";
+}
+
+export function languageGuidance(text: string): string {
+  const q = text.toLowerCase();
+  if (/python|питон|пайтон/.test(q)) {
+    return "Язык: Python. Цель по умолчанию — Python 3.11+; используй type hints, pathlib, dataclasses при уместности, context managers, явные исключения, pytest или unittest. Не блокируй event loop в async-коде.";
+  }
+  if (/typescript|тайпскрипт|\bts\b/.test(q)) {
+    return "Язык: TypeScript. Используй strict typing, unknown вместо any, явные типы границ API, безопасную валидацию runtime-данных и актуальные ES-модули. Не подавляй ошибки типов без обоснования.";
+  }
+  if (/javascript|\bjs\b|node\.js|nodejs/.test(q)) {
+    return "Язык: JavaScript. Используй современный ES2022+, ESM, async/await, строгую проверку входных данных и встроенный node:test или указанный пользователем тестовый стек. Не используй eval и shell=true.";
+  }
+  if (/c\+\+|cpp|си\+\+/.test(q)) {
+    return "Язык: C++. По умолчанию C++20; RAII, value semantics, const-correctness, std::span/string_view при уместности, smart pointers вместо ручного владения, исключения или error types последовательно. Учитывай UB, signed overflow, lifetime и границы буферов.";
+  }
+  if (/\bjava\b|джава/.test(q)) {
+    return "Язык: Java. По умолчанию Java 21 LTS; используй generics, immutable data, try-with-resources, корректную обработку исключений, package structure и JUnit при доступности. Избегай устаревших API.";
+  }
+  if (/\brust\b|раст/.test(q)) {
+    return "Язык: Rust stable; используй ownership/borrowing, Result/Option, минимизируй clone, не применяй unsafe без доказуемой необходимости и документированного safety invariant. Добавляй cargo test.";
+  }
+  if (/\bswift\b|свифт/.test(q)) {
+    return "Язык: Swift 6; учитывай strict concurrency, value semantics, Sendable, structured concurrency, безопасное управление состоянием и XCTest. Не скрывай ошибки Task.";
+  }
+  if (/kotlin|котлин/.test(q)) {
+    return "Язык: Kotlin 2.x; null-safety, coroutines structured concurrency, sealed types, immutable state, Gradle Kotlin DSL и тесты. Не блокируй coroutine dispatcher.";
+  }
+  if (/\bgo\b|golang|голанг/.test(q)) {
+    return "Язык: Go stable; идиоматичные пакеты, явная обработка ошибок, context cancellation, ограниченное число goroutines, закрытие ресурсов и go test -race.";
+  }
+  if (/\bsql\b|postgres|sqlite|база данных|запрос к базе/.test(q)) {
+    return "Язык запросов: SQL. Используй параметризованные запросы, явные транзакции, индексы по плану выполнения, ограничения целостности и миграции. Не конкатенируй пользовательский ввод в SQL.";
+  }
+  if (/html|css|страниц|сайт|frontend|react|интерфейс/.test(q)) {
+    return "Веб-стек: семантический HTML, доступность клавиатурой, responsive CSS, безопасный вывод пользовательских данных, обработка loading/error/empty states и тестирование критических сценариев.";
+  }
+  return "Определи целевой язык и версию по запросу и файлам проекта. Не смешивай несовместимые версии, синтаксис и runtime. Если версия не задана, выбери поддерживаемую стабильную версию и явно укажи её.";
 }
 
 export function routeTask(text: string): Route {
