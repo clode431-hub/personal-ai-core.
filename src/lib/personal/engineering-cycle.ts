@@ -1,7 +1,7 @@
 import { env } from "@/lib/env.server";
 import { readModelRuntimeConfig } from "./model-runtime-config.ts";
 import { parseModelReply } from "./model-contract.ts";
-import { modelProfile, routeTask, systemPrompt } from "./model-router.ts";
+import { languageGuidance, modelNameForRole, modelProfile, routeTask, systemPrompt } from "./model-router.ts";
 import { formatProject, type Project } from "./coding-agent.ts";
 import { buildCompilerProject } from "./compiler.ts";
 import { buildLanguageProject } from "./language-lab.ts";
@@ -81,10 +81,10 @@ async function generateProjectWithLocalModel(goal: string, sources: SearchHit[])
   if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) return null;
   const endpoint = new URL("/v1/chat/completions", base);
   const apiKey = env("LLAMA_API_KEY");
-  const model = env("LLAMA_MODEL") ?? "local-model";
   const limits = readModelRuntimeConfig(env);
   const route = routeTask(goal);
   const profile = modelProfile(route.role);
+  const model = modelNameForRole(route.role, env);
   const response = await fetch(endpoint, {
     method: "POST",
     headers: {
@@ -93,14 +93,19 @@ async function generateProjectWithLocalModel(goal: string, sources: SearchHit[])
     },
     body: JSON.stringify({
       model,
-      temperature: 0.15,
-      max_tokens: Math.min(limits.maxTokens, 8_192),
+      temperature: profile.temperature,
+      top_p: profile.topP,
+      frequency_penalty: profile.frequencyPenalty,
+      presence_penalty: profile.presencePenalty,
+      repeat_penalty: profile.repeatPenalty,
+      max_tokens: Math.min(limits.maxTokens, profile.maxTokens),
       stream: false,
       messages: [
         {
           role: "system",
           content: [
-            "Ты автономный инженер-программист PERSONAL AI CORE.",
+            systemPrompt(route.role),
+            languageGuidance(goal),
             "Создай конкретный многофайловый проект по запросу пользователя, а не план и не демонстрационную заглушку.",
             "Верни только JSON: {\"title\":string,\"files\":[{\"path\":string,\"content\":string}],\"next\":string}.",
             "Пути файлов — относительные POSIX. Не создавай скрытые файлы, секреты, абсолютные пути или ../.",
