@@ -10,7 +10,7 @@ const requestSchema = z.object({
 export function wantsEngineeringChat(text: string): boolean {
   const direct = /(разработай|создай проект|компилятор|свою ос|процессор|операционн|виндовс|windows)/i.test(text);
   const action = /(напиши|создай|разработай|собери|реализуй|исправь|добавь|сгенерируй|построй)/i.test(text);
-  const target = /(код|скрипт|программ|функц|приложен|сайт|игр|бот|проект|python|питон|c\\+\\+|java|джава|rust|раст|swift|свифт|typescript|javascript|kotlin|go lang|компилятор|процессор|операционн|android|андроид|ios|iphone)/i.test(text);
+  const target = /(код|скрипт|программ|функц|приложен|сайт|игр|бот|проект|python|питон|c\+\+|java|джава|rust|раст|swift|свифт|typescript|javascript|kotlin|go lang|компилятор|процессор|операционн|android|андроид|ios|iphone)/i.test(text);
   return direct || (action && target);
 }
 export const runEngineeringChat = createServerFn({ method: "POST" })
