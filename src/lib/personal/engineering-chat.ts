@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { runEngineeringCycle } from "./engineering-cycle.ts";
+import { safetyBlockRequest } from "./safety-block.ts";
 
 const requestSchema = z.object({
   question: z.string().trim().min(2).max(2_000),
@@ -21,6 +22,8 @@ export const runEngineeringChat = createServerFn({ method: "POST" })
   .validator((input: unknown) => requestSchema.parse(input))
   .middleware([authMiddleware])
   .handler(async ({ data }) => {
+    const safetyBlock = safetyBlockRequest(data.question);
+    if (safetyBlock) return { text: safetyBlock.message, ok: false, ran: false };
     if (wantsStatus(data.question)) {
       const report = await runEngineeringCycle("статус");
       return report;
