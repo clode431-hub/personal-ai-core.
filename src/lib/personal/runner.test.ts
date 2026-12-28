@@ -3,10 +3,11 @@ import { test } from "node:test";
 import { buildProject } from "./coding-agent.ts";
 import { runProject } from "./runner.ts";
 
-test("runs the software starter and reports the real result", async () => {
+test("validates a Node starter but does not execute it on the application host", async () => {
   const result = await runProject(buildProject("разработай проект заметок"));
   assert.equal(result.command, "node --test src/main.test.js");
-  assert.equal(result.ok, true);
+  assert.equal(result.ok, false);
+  assert.match(result.output, /Запуск отключён/);
 });
 
 test("does not execute Python on the application host without a sandbox", async () => {
