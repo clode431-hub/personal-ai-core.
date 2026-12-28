@@ -1,0 +1,71 @@
+name: Train PERSONAL AI adapter
+
+on:
+  workflow_dispatch:
+    inputs:
+      base_model:
+        description: Hugging Face model ID (must match the dataset's chat format)
+        required: true
+        default: Qwen/Qwen3-1.7B
+        type: string
+      dataset:
+        description: Path to reviewed JSONL in the checked-out repository
+        required: true
+        default: data/approved.jsonl
+        type: string
+      max_length:
+        description: Maximum token sequence length (128–8192)
+        required: true
+        default: "2048"
+        type: string
+      epochs:
+        description: Training epochs (1–10)
+        required: true
+        default: "2"
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  train:
+    # Requires an owner-managed GPU runner. GitHub-hosted free runners are not assumed to have CUDA.
+    runs-on: [self-hosted, linux, x64, gpu]
+    timeout-minutes: 720
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Verify GPU and dataset
+        env:
+          DATASET: ${{ inputs.dataset }}
+        run: |
+          set -euo pipefail
+          nvidia-smi
+          test -f "$DATASET"
+          npm ci --no-audit --no-fund
+          npm run dataset:check -- "$DATASET"
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install trainer
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install torch transformers peft accelerate
+      - name: Train reviewed LoRA adapter
+        env:
+          BASE_MODEL: ${{ inputs.base_model }}
+          MAX_LENGTH: ${{ inputs.max_length }}
+          NUM_EPOCHS: ${{ inputs.epochs }}
+          OUTPUT_DIR: adapters/personal-lora
+          DATASET: ${{ inputs.dataset }}
+        run: |
+          set -euo pipefail
+          python scripts/training/finetune-qwen.py "$DATASET"
+      - name: Upload adapter
+        uses: actions/upload-artifact@v4
+        with:
+          name: personal-ai-lora-${{ github.run_number }}
+          path: adapters/personal-lora/
+          if-no-files-found: error
+          retention-days: 30
