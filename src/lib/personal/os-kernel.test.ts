@@ -8,10 +8,10 @@ test("detects an os request", () => {
   assert.equal(wantsOs("создай проект процессора"), false);
 });
 
-test("kernel starter is generated but native and Node execution stay disabled", async () => {
+test("kernel starter is generated but native execution remains disabled", async () => {
   const project = buildOsProject();
-  assert.equal(projectCommand(project), "node --test src/main.test.js");
+  assert.equal(projectCommand(project), null);
   const result = await runProject(project);
   assert.equal(result.ok, false);
-  assert.match(result.output, /Запуск отключён/);
+  assert.match(result.output, /QEMU boot test/);
 });
