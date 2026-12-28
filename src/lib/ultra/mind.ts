@@ -291,14 +291,14 @@ export type NeuralStructuralResult = { ok: true } | { ok: false; reason: "empty"
 export function neuralOkStructural(text: string): NeuralStructuralResult {
   if (typeof text !== "string" || text.trim().length < 2) return { ok: false, reason: "empty" };
   const clean = text.trim();
-  if (/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]/.test(clean)) return { ok: false, reason: "control_chars" };
+  if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(clean)) return { ok: false, reason: "control_chars" };
   const fence = String.fromCharCode(96).repeat(3);
   if ((clean.split(fence).length - 1) % 2 !== 0) return { ok: false, reason: "unclosed_code_fence" };
   const letters = (clean.match(/[a-zа-яё]/gi) || []).length;
   if (letters < clean.length * 0.4) return { ok: false, reason: "low_letter_ratio" };
   const counts = new Map<string, number>();
-  for (const line of clean.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean)) {
-    const key = line.toLowerCase().replace(/\\s+/g, " ");
+  for (const line of clean.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)) {
+    const key = line.toLowerCase().replace(/\s+/g, " ");
     const count = (counts.get(key) ?? 0) + 1;
     if (count >= 3) return { ok: false, reason: "triple_repeat" };
     counts.set(key, count);
