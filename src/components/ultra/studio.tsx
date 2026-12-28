@@ -344,7 +344,18 @@ export function Studio() {
           incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: error instanceof Error ? error.message : "Не удалось извлечь текст документа." });
         }
       } else if (file.type.startsWith("image/")) {
-        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Изображение сохранено. OCR пока не подключён; текст с картинки автоматически не извлекается." });
+        try {
+          const supported = ["image/png", "image/jpeg", "image/webp", "image/tiff", "image/bmp"].includes(file.type);
+          if (!supported) throw new Error("Для этого формата изображения OCR не поддерживается.");
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          let binary = "";
+          for (let offset = 0; offset < bytes.length; offset += 0x8000) binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+          const { extractImageText } = await import("@/lib/personal/image-ocr");
+          const extracted = await extractImageText({ data: { name: file.name, mimeType: file.type as "image/png" | "image/jpeg" | "image/webp" | "image/tiff" | "image/bmp", base64: btoa(binary) } });
+          incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, text: extracted.text, note: extracted.warnings.join(" ") || undefined });
+        } catch (error) {
+          incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: error instanceof Error ? error.message : "OCR не удалось выполнить." });
+        }
       } else {
         incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Файл выбран. Извлечение текста для этого формата пока не поддерживается." });
       }
