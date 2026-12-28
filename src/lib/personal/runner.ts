@@ -11,9 +11,14 @@ export type RunResult = {
   output: string;
 };
 
+export function projectCommand(project: Project): string | null {
+  const hasEntry = project.files.some((file) => file.path === "src/main.js");
+  const hasTests = project.files.some((file) => file.path === "src/main.test.js");
+  return hasEntry && hasTests ? "node --test src/main.test.js" : null;
+}
+
 function runnable(project: Project): boolean {
-  return project.files.some((file) => file.path === "src/main.test.js") &&
-    project.files.some((file) => file.path === "src/main.js");
+  return projectCommand(project) !== null;
 }
 
 async function writeProject(root: string, project: Project): Promise<void> {
