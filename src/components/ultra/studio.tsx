@@ -430,13 +430,20 @@ export function Studio() {
         try {
           if (turn.neuralContext?.startsWith("Пользователь просит найти в интернете:")) {
             const { searchWeb } = await import("@/lib/personal/web-search");
+            const { fetchResearchPage } = await import("@/lib/personal/research-fetch");
             const { formatHits } = await import("@/lib/ultra/web");
             const result = await searchWeb({
               data: { query: turn.neuralUser, limit: 6 },
             });
+            const pages = await Promise.allSettled(
+              result.results.slice(0, 3).map((hit) => fetchResearchPage({ data: { url: hit.url } })),
+            );
+            const pageNotes = pages.flatMap((page) => page.status === "fulfilled"
+              ? [`Источник: ${page.value.title}\nURL: ${page.value.url}\nТекст страницы (фрагмент): ${page.value.text.slice(0, 5_000)}${page.value.truncated ? " [текст обрезан]" : ""}`]
+              : []);
             if (gen.current === token) {
               final = result.results.length
-                ? `Результаты веб-поиска по запросу «${result.query}»:\n\n${formatHits(result.results)}\n\nПроверьте первоисточники по ссылкам; сниппеты поисковой системы могут быть неполными.`
+                ? `Результаты веб-поиска по запросу «${result.query}»:\n\n${formatHits(result.results)}${pageNotes.length ? `\n\nПрочитанные страницы (до 3):\n\n${pageNotes.join("\n\n")}\n\nТекст страниц извлечён автоматически; проверьте контекст и первоисточники.` : "\n\nПолные страницы прочитать не удалось; доступны только поисковые сниппеты."}`
                 : `По запросу «${result.query}» поисковая система не вернула результатов.`;
               via = "веб-поиск · SearXNG";
             }
