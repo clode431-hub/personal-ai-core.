@@ -10,6 +10,13 @@ const ROUTE_CASES: Array<{ id: string; input: string; role: ModelRole }> = [
   { id: "chat-natural", input: "Давай обсудим эту идею", role: "chat" },
   { id: "research-web", input: "Найди в интернете свежую документацию по WebGPU", role: "research" },
   { id: "research-forecast", input: "Сделай прогноз по статистическим данным", role: "research" },
+  { id: "research-latest-news", input: "Поищи в интернете последние новости", role: "research" },
+  { id: "research-fact-check", input: "Найди информацию и проверь актуальность", role: "research" },
+  { id: "code-objective-c", input: "Создай приложение на Objective-C", role: "code" },
+  { id: "code-powershell", input: "Напиши скрипт на PowerShell", role: "code" },
+  { id: "code-terraform", input: "Создай Terraform инфраструктуру", role: "code" },
+  { id: "code-kubernetes", input: "Подготовь Kubernetes manifests", role: "code" },
+  { id: "code-c", input: "Напиши C programming module", role: "code" },
   { id: "hardware-rtl", input: "Создай RTL процессора на SystemVerilog", role: "hardware" },
   { id: "code-python", input: "Напиши программу на Python", role: "code" },
   { id: "code-typescript", input: "Создай backend на TypeScript", role: "code" },
@@ -40,6 +47,11 @@ const LANGUAGE_CASES: Array<{ id: string; input: string; expected: RegExp }> = [
   { id: "flutter-guidance", input: "Flutter", expected: /null safety/ },
   { id: "solidity-guidance", input: "Solidity", expected: /reentrancy protection/ },
   { id: "assembly-guidance", input: "Assembly", expected: /ISA, ABI/ },
+  { id: "objective-c-guidance", input: "Objective-C", expected: /ARC/ },
+  { id: "powershell-guidance", input: "PowerShell", expected: /Pester/ },
+  { id: "terraform-guidance", input: "Terraform", expected: /remote state locking/ },
+  { id: "kubernetes-guidance", input: "Kubernetes", expected: /readiness probes/ },
+  { id: "c-guidance", input: "C programming", expected: /C17\/C23/ },
 ];
 
 export function runCapabilityEval(): CapabilityCheck[] {
