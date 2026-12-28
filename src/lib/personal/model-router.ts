@@ -159,7 +159,7 @@ export function routeTask(text: string): Route {
   if (/исследуй|источник|документац|сравни библиотек|найди спецификац|проанализируй стандарт/i.test(text)) {
     return { role: "research", env: "LLAMA_SERVER_URL", reason: "исследование и проверка технических источников" };
   }
-  if (/код|программ|скрипт|функци|класс|тест|исправ|рефактор|собери|компил|разработ|создай проект|реализ|api|backend|frontend|python|питон|javascript|typescript|linux|линукс|bash|c\+\+|\bjava\b|\brust\b|\bswift\b|\bkotlin\b|\bsql\b|html|css|react|node\.js|приложен|сайт|игр|бот/i.test(text)) {
+  if (/код|программ|скрипт|функци|класс|тест|исправ|рефактор|собери|компил|разработ|создай проект|реализ|api|backend|frontend|python|питон|javascript|typescript|linux|линукс|bash|c\+\+|\bjava\b|\brust\b|\bswift\b|\bkotlin\b|\bsql\b|c#|csharp|\.net|dotnet|php|laravel|symfony|ruby|rails|dart|flutter|matlab|octave|scala|elixir|phoenix|haskell|\blua\b|\bperl\b|\bzig\b|solidity|ethereum|smart contract|\bassembly\b|ассемблер|\basm\b|godot|unity|unreal|игровой движок|html|css|react|node\.js|приложен|сайт|игр|бот/i.test(text)) {
     return { role: "code", env: "LLAMA_SERVER_URL", reason: "разработка, исправление и проверка программного кода" };
   }
   return { role: "chat", env: "LLAMA_SERVER_URL", reason: "обычный диалог" };
