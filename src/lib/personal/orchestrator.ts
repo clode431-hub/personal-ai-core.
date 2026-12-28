@@ -168,7 +168,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
 
   if (wantsTime(clean)) {
     const result = runToolWithPolicy("time", {}, ctx);
-    return finish(result.text, "инструмент", mode, plan, [{ kind: "tool", id: "time", text: result.text }], null);
+    return finish(result.ok ? result.text : "Не удалось определить текущее время.", "инструмент", mode, plan, [{ kind: "tool", id: "time", text: result.ok ? result.text : "time tool unavailable" }], null);
   }
 
   const dateRequest = parseDateRequest(clean);
