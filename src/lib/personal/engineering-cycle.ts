@@ -1,4 +1,4 @@
-import { env } from "../env.server";
+import { env } from "../env.server.ts";
 import { readModelRuntimeConfig } from "./model-runtime-config.ts";
 import { parseModelReply } from "./model-contract.ts";
 import { languageGuidance, modelNameForRole, modelProfile, routeTask, systemPrompt } from "./model-router.ts";
@@ -203,7 +203,7 @@ function gaps(): string {
     "Что пока не готово:",
     "- " + model + " для полной генерации проектов.",
     "- " + search + " для живого поиска.",
-    "- Нет универсальной песочницы всех языков. Запускаются Node, Python, C, Java, Rust, если компилятор есть на сервере. Swift нет.",
+    "- Универсальная песочница не настроена: Node, Python, C, Java, Rust и Swift проекты генерируются, но выполнение недоверенного кода отключено.",
     "- Windows 10 и Android SoC не создаются. Есть учебное ядро и учебный процессор.",
   ].join("\n");
 }
