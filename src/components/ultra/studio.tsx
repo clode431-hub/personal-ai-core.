@@ -39,6 +39,7 @@ import {
 } from "@/lib/ultra/engine";
 import { neuralOk, type Memory, type MemoryKind } from "@/lib/ultra/mind";
 import { reflect } from "@/lib/personal/reflect";
+import { getLocalModelStatus, type LocalModelStatus } from "@/lib/personal/model-gateway";
 import { createTaskPlan } from "@/lib/personal/task-plan";
 import type { CompletedCheck } from "@/lib/personal/reflect";
 import { remember, searchMessages, solve } from "@/lib/personal/runtime";
@@ -126,6 +127,9 @@ export function Studio() {
   const [core, setCore] = useState<Core | null>(null);
   const [coreState, setCoreState] = useState<"loading" | "ready" | "library">("loading");
   const [checkNote, setCheckNote] = useState("Проверяю веса");
+  const [localModelStatus, setLocalModelStatus] = useState<LocalModelStatus | null>(null);
+  const [localModelStatusLoading, setLocalModelStatusLoading] = useState(false);
+  const [localModelStatusRefresh, setLocalModelStatusRefresh] = useState(0);
   const [adapter, setAdapter] = useState<Adapter | null>(null);
   const [learnNote, setLearnNote] = useState("");
   const [fact, setFact] = useState("");
@@ -156,6 +160,31 @@ export function Studio() {
   const adapterRef = useRef<Adapter | null>(null);
   const memoryRef = useRef<Memory[]>([]);
   const chat = chats.find((c) => c.id === chatId) ?? chats[0];
+
+  useEffect(() => {
+    if (tab !== "settings") return;
+    let active = true;
+    setLocalModelStatusLoading(true);
+    void getLocalModelStatus()
+      .then((status) => {
+        if (active) setLocalModelStatus(status);
+      })
+      .catch((error) => {
+        if (active) {
+          setLocalModelStatus({
+            state: "unreachable",
+            message: error instanceof Error ? error.message : "Не удалось получить статус локальной модели.",
+            checkedAt: new Date().toISOString(),
+          });
+        }
+      })
+      .finally(() => {
+        if (active) setLocalModelStatusLoading(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [tab, localModelStatusRefresh]);
 
   useEffect(() => {
     coreRef.current = core;
@@ -1189,6 +1218,30 @@ export function Studio() {
             <section className="mx-auto w-full max-w-2xl flex-1 overflow-auto px-4 py-6 md:px-8">
               <h2 className="text-3xl font-semibold">Настройки</h2>
               <p className="mt-3 leading-relaxed text-mist">{checkNote}</p>
+              <div className="mt-5 rounded-2xl border border-ivory/10 bg-panel/60 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <p className="text-sm font-semibold text-ivory">Локальная модель</p>
+                    <p className="mt-1 text-xs text-mist">
+                      {localModelStatusLoading ? "Проверяю доступность…" : localModelStatus?.message ?? "Статус ещё не проверялся."}
+                    </p>
+                  </div>
+                  <span className={localModelStatus?.state === "ready" ? "text-emerald-300" : localModelStatus?.state === "not_configured" ? "text-mist" : "text-amber-300"}>
+                    {localModelStatusLoading ? "Проверка" : localModelStatus?.state === "ready" ? "Доступна" : localModelStatus?.state === "not_configured" ? "Не настроена" : localModelStatus?.state === "invalid_config" ? "Ошибка настройки" : "Недоступна"}
+                  </span>
+                  <button
+                    type="button"
+                    className="h-9 rounded-full border border-ivory/15 px-3 text-xs"
+                    disabled={localModelStatusLoading}
+                    onClick={() => setLocalModelStatusRefresh((value) => value + 1)}
+                  >
+                    Проверить снова
+                  </button>
+                </div>
+                {localModelStatus?.checkedAt ? (
+                  <p className="mt-2 text-[11px] text-mist/60">Проверено: {new Date(localModelStatus.checkedAt).toLocaleTimeString()}</p>
+                ) : null}
+              </div>
               <dl className="mt-6 grid grid-cols-2 gap-px overflow-hidden rounded-2xl border border-ivory/10 bg-ivory/10 sm:grid-cols-3">
                 {[
                   ["Норма", "RMSNorm"],
