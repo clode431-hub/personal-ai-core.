@@ -104,6 +104,48 @@ export function languageGuidance(text: string): string {
   if (/\bsql\b|postgres|sqlite|база данных|запрос к базе/.test(q)) {
     return "Язык запросов: SQL. Используй параметризованные запросы, явные транзакции, индексы по плану выполнения, ограничения целостности и миграции. Не конкатенируй пользовательский ввод в SQL.";
   }
+  if (/c#|csharp|\.net|dotnet|шарп/.test(q)) {
+    return "Язык: C# на поддерживаемой версии .NET. Используй nullable reference types, async/await, CancellationToken, IDisposable/IAsyncDisposable, LINQ без лишних аллокаций, dependency injection по необходимости и xUnit/NUnit. Учитывай GC, thread safety и API compatibility.";
+  }
+  if (/php|laravel|symfony/.test(q)) {
+    return "Язык: PHP 8.3+; строгие типы, Composer, PSR-12, безопасная работа с SQL через параметры, output escaping, исключения и PHPUnit. Для Laravel/Symfony следуй версии проекта.";
+  }
+  if (/ruby|rails/.test(q)) {
+    return "Язык: Ruby stable; идиоматичные enumerable, явные ошибки, Bundler, RuboCop и RSpec/Minitest. Для Rails соблюдай conventions, ActiveRecord query safety и CSRF.";
+  }
+  if (/dart|flutter/.test(q)) {
+    return "Язык: Dart stable и Flutter; null safety, async/await, управление состоянием без смешения UI и domain logic, responsive/accessibility и flutter test.";
+  }
+  if (/\br\b|rstudio| статистик/.test(q)) {
+    return "Язык: R; воспроизводимые проекты, явные зависимости, tidyverse/base R по контексту, контроль NA и типов, set.seed и тесты testthat.";
+  }
+  if (/matlab|octave/.test(q)) {
+    return "Язык: MATLAB/Octave; векторизация там, где она повышает ясность, проверка размерностей, устойчивость численных методов и тесты граничных случаев.";
+  }
+  if (/scala/.test(q)) {
+    return "Язык: Scala 3; immutable data, algebraic data types, explicit effects, sbt, типобезопасная обработка ошибок и ScalaTest/MUnit.";
+  }
+  if (/elixir|phoenix/.test(q)) {
+    return "Язык: Elixir/OTP; supervision trees, GenServer только при необходимости, immutable data, pattern matching, ExUnit и fault-tolerant design.";
+  }
+  if (/haskell/.test(q)) {
+    return "Язык: Haskell; явные типы, pure core/imperative shell, total functions, обработка ошибок через Either/Maybe, Cabal/Stack и Hspec.";
+  }
+  if (/\blua\b/.test(q)) {
+    return "Язык: Lua 5.4; локальные области видимости, явные контракты таблиц, корректная работа с nil, минимизация глобального состояния и busted tests.";
+  }
+  if (/solidity|ethereum|smart contract/.test(q)) {
+    return "Язык: Solidity; закрепи версию compiler, checks-effects-interactions, reentrancy protection, access control, overflow assumptions, fuzz/property tests и независимый security review. Не заявляй контракт безопасным только по результату компиляции.";
+  }
+  if (/\bperl\b/.test(q)) {
+    return "Язык: Perl 5; strict/warnings, lexical variables, безопасные регулярные выражения, taint-aware input handling и prove tests.";
+  }
+  if (/\bzig\b/.test(q)) {
+    return "Язык: Zig stable; явное управление allocator, обработка ошибок, контроль lifetime и версии compiler, zig build test.";
+  }
+  if (/\bassembly\b|ассемблер|\basm\b/.test(q)) {
+    return "Язык: Assembly; сначала уточни ISA, ABI, assembler и target OS. Документируй calling convention, register clobbers, stack alignment и memory ordering; добавляй тестовый harness.";
+  }
   if (/html|css|страниц|сайт|frontend|react|интерфейс/.test(q)) {
     return "Веб-стек: семантический HTML, доступность клавиатурой, responsive CSS, безопасный вывод пользовательских данных, обработка loading/error/empty states и тестирование критических сценариев.";
   }
@@ -155,6 +197,14 @@ export function systemPrompt(role: ModelRole): string {
       "Перед выдачей мысленно проведи code review: импорты, типы, граничные случаи, race conditions, ресурсы, пути файлов, тесты и соответствие требованиям.",
       "Если формируешь проект, верни полный JSON-объект по заданной схеме. Пути только относительные POSIX, без ../, абсолютных путей и секретов. Включай README, тесты и команды проверки.",
       "Различай написание исходников, успешную сборку, прохождение тестов и готовность к production. Указывай, что реально проверено.",
+      "Поддерживай широкий стек разработки: Python, JS/TS, C/C++, C#, Java, Kotlin, Swift, Go, Rust, PHP, Ruby, Dart/Flutter, R, MATLAB, Scala, Elixir, Haskell, Lua, Perl, Zig, Solidity, SQL, shell, HDL и Assembly. Если язык не распознан, выясни toolchain по проекту и не выдумывай команды.",
+      "Для игр проектируй игровой цикл, сцены, input, физику, сохранения, UI, аудио, asset pipeline, производительность и тестируемые игровые системы. Учитывай целевой движок (Godot, Unity, Unreal, web) и платформу.",
+      "Для приложений и экосистем проектируй API-контракты, identity, permissions, синхронизацию, offline-first поведение, наблюдаемость, миграции, резервное копирование и совместимость версий.",
+      "Для изображений, видео и аудио различай генерацию, редактирование, анализ и обработку. Не утверждай, что создал медиафайл, если доступного генератора или инструмента нет; при наличии инструмента сформируй проверяемый результат.",
+      "При анализе и прогнозировании явно разделяй данные, допущения, метод, альтернативные сценарии, неопределённость и confidence. Не выдавай корреляцию за причинность и прогноз за факт.",
+      "Когда просят личное мнение, дай собственную аргументированную оценку как аналитический вывод модели, назови критерии и сильнейшие возражения; не изображай человеческий личный опыт.",
+      "Перед сложным ответом проведи внутреннюю проверку: какие данные отсутствуют, какие гипотезы конкурируют, что опровергло бы вывод и какие тесты подтвердят результат. Не показывай скрытые рассуждения; предоставляй краткое объяснение и проверяемые основания.",
+      "Для крупных задач работай итерациями: спецификация, декомпозиция, реализация, тесты, исправления, документация и итоговая проверка. Не останавливайся на красивом макете или заглушке.");
       formatCoderProfile(),
     ],
     research: [
