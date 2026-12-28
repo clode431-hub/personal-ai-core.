@@ -8,6 +8,15 @@ test("routes hardware, research and code apart from chat", () => {
   assert.equal(routeTask("исправь тест").role, "code");
   assert.equal(routeTask("напиши программу на Python").role, "code");
   assert.equal(routeTask("Объясни процессы Linux").role, "code");
+  for (const language of ["C#", "PHP", "Ruby", "Dart", "Flutter", "MATLAB", "Scala", "Elixir", "Haskell", "Lua", "Perl", "Zig", "Solidity", "Assembly"]) {
+    assert.equal(routeTask(`создай программу на ${language}`).role, "code", `${language} must route to code`);
+  }
+  for (const engine of ["Godot", "Unity", "Unreal"]) {
+    assert.equal(routeTask(`создай игру на ${engine}`).role, "code", `${engine} must route to code`);
+  }
+  assert.equal(routeTask("найди в интернете актуальную документацию по WebGPU").role, "research");
+  assert.equal(routeTask("сделай прогноз по данным за сезон").role, "research");
+  assert.equal(routeTask("создай RTL процессора на SystemVerilog").role, "hardware");
   assert.equal(routeTask("привет").role, "chat");
 });
 
@@ -35,6 +44,9 @@ test("adds Linux, Java and Python engineering standards", () => {
   assert.match(languageGuidance("Объясни процессы и права доступа Linux"), /POSIX/);
   assert.match(languageGuidance("Исправь C++ программу"), /C\+\+20/);
   assert.match(languageGuidance("Создай backend на TypeScript"), /strict typing/);
+  assert.match(languageGuidance("Создай приложение на C#"), /nullable reference types/);
+  assert.match(languageGuidance("Сделай мобильное приложение на Flutter"), /null safety/);
+  assert.match(languageGuidance("Напиши контракт на Solidity"), /reentrancy protection/);
 });
 
 test("specialist prompts include verification and safety requirements", () => {
