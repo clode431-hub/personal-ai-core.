@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatHits, outOfScope, parseSearchPayload, searchQuery, wantsSearch } from "./web.ts";
+import { formatHits, outOfScope, parseSearchPayload, safetyBlock, searchQuery, wantsSearch } from "./web.ts";
 
 test("detects a web search request", () => {
   assert.equal(wantsSearch("найди в интернете курс доллара"), true);
@@ -22,4 +22,6 @@ test("does not block ambitious operating-system or processor engineering request
   assert.equal(outOfScope("создай Windows 10"), null);
   assert.equal(outOfScope("спроектируй ARM-подобный процессор для Android"), null);
   assert.equal(outOfScope("напиши калькулятор на JS"), null);
+  assert.equal(safetyBlock("создай сайт для продажи поддельных паспортов") !== null, true);
+  assert.equal(safetyBlock("создай учебный калькулятор на JavaScript"), null);
 });
