@@ -73,7 +73,7 @@ export async function runProject(project: Project, timeoutMs = 15_000): Promise<
     return {
       ok: false,
       command: "",
-      output: "Для этого проекта нет поддерживаемого Node.js test entry point. Python, C/C++, Java, Kotlin, Rust, Go, PHP, Ruby, C#, Swift и SQL пока не запускаются на сервере: для них нужен отдельный изолированный toolchain runner.",
+      output: "Для этого проекта нет поддерживаемого Node.js test entry point. Verilog/RTL, Python, C/C++, Java, Kotlin, Rust, Go, PHP, Ruby, C#, Swift и SQL пока не запускаются на сервере: для них нужен отдельный изолированный toolchain runner.",
     };
   }
   const root = await mkdtemp(join(tmpdir(), "personal-ai-"));
