@@ -1,8 +1,9 @@
 import { mkdtemp, rm, writeFile, mkdir } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { spawn } from "node:child_process";
 import type { Project } from "./coding-agent.ts";
+import { openWorkspace } from "./workspace.ts";
 
 export type RunResult = {
   ok: boolean;
@@ -10,57 +11,67 @@ export type RunResult = {
   output: string;
 };
 
-export function projectCommand(project: Project): string | null {
-  const paths = project.files.map((file) => file.path);
-  if (paths.some((path) => path.endsWith(".test.js"))) return "node --test src/main.test.js";
-  if (paths.includes("test_main.py")) return "python3 -m unittest test_main.py";
-  if (paths.includes("main.c")) return "gcc -o app main.c && ./app";
-  if (paths.includes("Main.java")) return "javac Main.java && java Main";
-  if (paths.includes("main.rs")) return "rustc main.rs -o app && ./app";
-  if (paths.includes("main.swift")) return "swiftc main.swift -o app && ./app";
-  return null;
+function runnable(project: Project): boolean {
+  return project.files.some((file) => file.path === "src/main.test.js") &&
+    project.files.some((file) => file.path === "src/main.js");
 }
 
 async function writeProject(root: string, project: Project): Promise<void> {
-  for (const file of project.files) {
-    const target = join(root, file.path);
+  const workspace = openWorkspace(project, {
+    maxFiles: 40,
+    maxFileBytes: 250_000,
+    maxTotalBytes: 1_000_000,
+  });
+  for (const [path, content] of workspace.files) {
+    const target = resolve(root, path);
+    if (!target.startsWith(root + "/")) throw new Error("Путь проекта вышел за пределы workspace.");
     await mkdir(dirname(target), { recursive: true });
-    await writeFile(target, file.content, "utf8");
+    await writeFile(target, content, { encoding: "utf8", flag: "wx" });
   }
 }
 
-function runCommand(root: string, command: string, timeoutMs: number): Promise<RunResult> {
-  return new Promise((resolve) => {
-    const child = spawn(command, {
-      cwd: root,
-      shell: true,
-      timeout: timeoutMs,
-      env: { PATH: process.env.PATH, HOME: root, TMPDIR: root },
-    });
+function runCommand(root: string, timeoutMs: number): Promise<RunResult> {
+  const command = "node --experimental-permission --allow-fs-read=<workspace> --allow-fs-write=<workspace> --test src/main.test.js";
+  return new Promise((resolveResult) => {
+    const child = spawn(
+      process.execPath,
+      [
+        "--experimental-permission",
+        `--allow-fs-read=${root}`,
+        `--allow-fs-write=${root}`,
+        "--test",
+        "src/main.test.js",
+      ],
+      { cwd: root, shell: false, timeout: timeoutMs, windowsHide: true, env: { PATH: process.env.PATH ?? "" } },
+    );
     let output = "";
     const take = (chunk: Buffer) => {
-      if (output.length < 8000) output += chunk.toString("utf8");
+      if (output.length < 8_000) output += chunk.toString("utf8").slice(0, 8_000 - output.length);
     };
     child.stdout?.on("data", take);
     child.stderr?.on("data", take);
-    child.on("error", (error) => resolve({ ok: false, command, output: error.message }));
-    child.on("close", (code) => resolve({ ok: code === 0, command, output: output.trim() || "без вывода" }));
+    child.on("error", (error) => resolveResult({ ok: false, command, output: error.message }));
+    child.on("close", (code) => resolveResult({ ok: code === 0, command, output: output.trim() || "без вывода" }));
   });
 }
 
-export async function runProject(project: Project, timeoutMs = 20_000): Promise<RunResult> {
-  const command = projectCommand(project);
-  if (!command) {
+/**
+ * Runs only the explicit Node test entry point in a disposable workspace.
+ * Shell expansion, child processes, network access and filesystem access
+ * outside that workspace are not granted to the generated test process.
+ */
+export async function runProject(project: Project, timeoutMs = 15_000): Promise<RunResult> {
+  if (!runnable(project)) {
     return {
       ok: false,
       command: "",
-      output: "Для этого проекта нет команды запуска. Verilog здесь не симулирую.",
+      output: "Для этого проекта нет поддерживаемого Node.js test entry point. Другие языки здесь не запускаются.",
     };
   }
   const root = await mkdtemp(join(tmpdir(), "personal-ai-"));
   try {
     await writeProject(root, project);
-    return await runCommand(root, command, timeoutMs);
+    return await runCommand(root, timeoutMs);
   } finally {
     await rm(root, { recursive: true, force: true });
   }
