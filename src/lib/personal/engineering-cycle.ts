@@ -3,12 +3,13 @@ import { readModelRuntimeConfig } from "./model-runtime-config.ts";
 import { parseModelReply } from "./model-contract.ts";
 import { formatProject, type Project } from "./coding-agent.ts";
 import { buildCompilerProject } from "./compiler.ts";
+import { buildLanguageProject } from "./language-lab.ts";
 import { createEngineeringPlan } from "./engineering-agent.ts";
 import { buildOsProject } from "./os-kernel.ts";
 import { buildProject } from "./coding-agent.ts";
 import { planResearch } from "./research-agent.ts";
 import { repairAndRerun } from "./repair.ts";
-import { runProject } from "./runner.ts";
+import { projectCommand, runProject } from "./runner.ts";
 import { openWorkspace } from "./workspace.ts";
 import { parseSearchPayload, type SearchHit } from "../ultra/web.ts";
 
@@ -21,6 +22,8 @@ export type CycleReport = {
 type GeneratedProject = { project: Project; model: string };
 
 function pickProject(text: string): Project {
+  const language = buildLanguageProject(text);
+  if (language) return language;
   if (/компилятор/i.test(text)) return buildCompilerProject();
   if (/операционн|свою ос|ядро|windows|виндовс/i.test(text)) return buildOsProject();
   return buildProject(text);
@@ -190,7 +193,7 @@ export async function runEngineeringCycle(text: string): Promise<CycleReport> {
   const project = generated?.project ?? pickProject(text);
   // Validate every generated or template project before a runner sees it.
   openWorkspace(project, { maxFiles: 40, maxFileBytes: 250_000, maxTotalBytes: 1_000_000 });
-  const runnable = project.files.some((file) => file.path.endsWith(".test.js"));
+  const command = projectCommand(project);
   const windows = /windows|виндовс/i.test(text);
 
   const lines = [
@@ -202,7 +205,7 @@ export async function runEngineeringCycle(text: string): Promise<CycleReport> {
     formatProject(project),
   ];
 
-  if (!runnable) {
+  if (!command) {
     lines.push("6. Компилятор или симулятор для этих файлов здесь не запускался.");
     lines.push("7-8. Автоисправление не выполнялось: подходящий runner не настроен.");
     lines.push("9. Исходники сформированы; сборка не подтверждена.");
