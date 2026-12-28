@@ -168,7 +168,12 @@ function solveSingle(question: string, memory: Memory[]): PersonalTurn {
       text: turn.text,
       via: "библиотека",
       neuralUser: turn.neuralUser,
-      ...(turn.neuralContext ? { neuralContext: turn.neuralContext } : {}),\n      plan: turn.plan,\n      sources: turn.sources,\n      requestedChecks: turn.requestedChecks,\n      completedChecks: turn.completedChecks,\n      warnings: turn.warnings,
+      ...(turn.neuralContext ? { neuralContext: turn.neuralContext } : {}),
+      plan: turn.plan,
+      sources: turn.sources,
+      requestedChecks: turn.requestedChecks,
+      completedChecks: turn.completedChecks,
+      warnings: turn.warnings,
     };
   }
   return {
