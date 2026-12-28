@@ -1,0 +1,48 @@
+name: OS kernel build
+
+on:
+  pull_request:
+    paths:
+      - "src/lib/personal/os-kernel.ts"
+      - "scripts/build-os-fixture.mjs"
+      - ".github/workflows/os-kernel.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-and-boot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install x86 kernel toolchain
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential gcc-multilib nasm grub-pc-bin xorriso qemu-system-x86
+      - name: Materialize generated OS project
+        id: project
+        run: |
+          ROOT="$(node --experimental-strip-types scripts/build-os-fixture.mjs)"
+          echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+      - name: Build bootable ISO
+        run: make -C "${{ steps.project.outputs.root }}" clean all check
+      - name: QEMU serial boot smoke test
+        run: |
+          set +e
+          timeout 8s qemu-system-i386 \
+            -cdrom "${{ steps.project.outputs.root }}/build/personal-ai-core-os.iso" \
+            -display none -serial stdio -monitor none -no-reboot -no-shutdown \
+            > /tmp/pac-os-qemu.log 2>&1
+          STATUS=$?
+          set -e
+          cat /tmp/pac-os-qemu.log
+          if [ "$STATUS" -ne 124 ] && [ "$STATUS" -ne 0 ]; then
+            echo "QEMU exited unexpectedly: $STATUS"
+            exit 1
+          fi
+          grep -q "PERSONAL_AI_CORE_OS_BOOT_OK" /tmp/pac-os-qemu.log
