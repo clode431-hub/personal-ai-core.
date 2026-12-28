@@ -337,10 +337,10 @@ export function Studio() {
     setFileNote(`Добавлено файлов: ${incoming.length}.`);
     if (attachToChat) {
       const usable = incoming.filter((file) => file.text);
-      const context = usable.map((file) => `Файл: ${file.name}\\n${file.text}`).join("\\n\\n");
+      const context = usable.map((file) => `Файл: ${file.name}\n${file.text}`).join("\n\n");
       const skipped = incoming.filter((file) => !file.text).map((file) => file.name);
-      const attachmentText = [context, skipped.length ? `Файлы без извлечённого текста: ${skipped.join(", ")}` : ""].filter(Boolean).join("\\n\\n");
-      if (attachmentText) setDraft((prev) => [prev.trim(), attachmentText].filter(Boolean).join("\\n\\n"));
+      const attachmentText = [context, skipped.length ? `Файлы без извлечённого текста: ${skipped.join(", ")}` : ""].filter(Boolean).join("\n\n");
+      if (attachmentText) setDraft((prev) => [prev.trim(), attachmentText].filter(Boolean).join("\n\n"));
       setTab("talk");
     }
     if (filePicker.current) filePicker.current.value = "";
@@ -1044,7 +1044,7 @@ export function Studio() {
                 />
                 <div className="flex flex-col gap-2 px-4 pb-4">
                   <textarea value={engineeringTask} onChange={(e) => setEngineeringTask(e.target.value)} placeholder="Опиши, что создать или исправить: приложение, игру, сайт, API, модуль ОС…" className="min-h-24 w-full resize-y rounded-2xl border border-ivory/10 bg-panel p-3 text-sm outline-none focus:border-gold" />
-                  <button type="button" disabled={!engineeringTask.trim() || busy} className="h-11 rounded-full bg-gold px-4 text-sm font-medium text-ink disabled:opacity-40" onClick={() => { const task = engineeringTask.trim(); if (!task) return; setEngineeringTask(""); void send("Разработай программный проект по техническому заданию. Создай файлы, реализуй функциональность и запусти доступные тесты.\\n\\nТехническое задание: " + task); }}>
+                  <button type="button" disabled={!engineeringTask.trim() || busy} className="h-11 rounded-full bg-gold px-4 text-sm font-medium text-ink disabled:opacity-40" onClick={() => { const task = engineeringTask.trim(); if (!task) return; setEngineeringTask(""); void send("Разработай программный проект по техническому заданию. Создай файлы, реализуй функциональность и запусти доступные тесты.\n\nТехническое задание: " + task); }}>
                     Создать / исправить проект
                   </button>
                   <button
