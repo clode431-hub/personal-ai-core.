@@ -52,6 +52,7 @@ type Msg = { id: string; role: "user" | "assistant"; text: string; via?: string;
 type Chat = { id: string; title: string; messages: Msg[] };
 type RunResult = { id: string; logs: string[]; result: string; error: string; html?: string; code: string };
 type LocalFile = { id: string; name: string; size: number; type: string; text?: string; note?: string };
+type TrainingExample = { id: string; prompt: string; response: string };
 
 const STORAGE = "ultra.studio.v1";
 const MOODS: { id: Mood; label: string }[] = [
@@ -132,6 +133,9 @@ export function Studio() {
   const [localModelStatusRefresh, setLocalModelStatusRefresh] = useState(0);
   const [adapter, setAdapter] = useState<Adapter | null>(null);
   const [learnNote, setLearnNote] = useState("");
+  const [trainingExamples, setTrainingExamples] = useState<TrainingExample[]>([]);
+  const [trainingPrompt, setTrainingPrompt] = useState("");
+  const [trainingResponse, setTrainingResponse] = useState("");
   const [fact, setFact] = useState("");
   const [memKind, setMemKind] = useState<MemoryKind>("fact");
   const [memNote, setMemNote] = useState("");
@@ -206,6 +210,7 @@ export function Studio() {
           chatId?: string;
           memory?: Memory[];
           files?: LocalFile[];
+          trainingExamples?: TrainingExample[];
           timbre?: Timbre;
           mood?: Mood;
           speakReplies?: boolean;
@@ -217,6 +222,7 @@ export function Studio() {
         }
         if (data.memory) setMemory(data.memory);
         if (data.files) setFiles(data.files.slice(0, 30));
+        if (data.trainingExamples) setTrainingExamples(data.trainingExamples.slice(0, 500));
         if (data.timbre) setTimbre(data.timbre);
         if (data.mood && MOODS.some((m) => m.id === data.mood)) setMood(data.mood);
         if (typeof data.speakReplies === "boolean") setSpeakReplies(data.speakReplies);
@@ -246,9 +252,9 @@ export function Studio() {
     if (!hydrated) return;
     localStorage.setItem(
       STORAGE,
-      JSON.stringify({ chats, chatId, memory, files, timbre, mood, speakReplies, temperature }),
+      JSON.stringify({ chats, chatId, memory, files, trainingExamples, timbre, mood, speakReplies, temperature }),
     );
-  }, [hydrated, chats, chatId, memory, files, timbre, mood, speakReplies, temperature]);
+  }, [hydrated, chats, chatId, memory, files, trainingExamples, timbre, mood, speakReplies, temperature]);
 
   useEffect(() => {
     if (adapter && hydrated) localStorage.setItem("ultra.adapter.v1", adapterToB64(adapter));
@@ -1178,6 +1184,20 @@ export function Studio() {
                   Новые версии создаются отдельно на проверенных наборах данных, оцениваются на независимых тестах и устанавливаются только после проверки. Личная память хранится отдельно от параметров модели.
                 </p>
                 <p className="mt-3 text-xs text-mist">Статус: обучение на диалогах отключено.</p>
+              </div>
+              <div className="mt-5 rounded-2xl border border-ivory/10 bg-panel p-4">
+                <h3 className="font-medium">Конструктор обучающих примеров</h3>
+                <p className="mt-2 text-xs leading-relaxed text-mist">Создавай проверенные пары «запрос — эталонный ответ». Они сохраняются на устройстве и экспортируются в JSONL для отдельного обучения. Добавление примеров само по себе не меняет веса модели.</p>
+                <label className="mt-4 block text-xs text-mist">Запрос</label>
+                <textarea value={trainingPrompt} onChange={(e) => setTrainingPrompt(e.target.value)} rows={2} maxLength={12000} placeholder="Вопрос или задача" className="mt-1 w-full rounded-xl border border-ivory/10 bg-ink p-3 text-sm outline-none focus:border-gold" />
+                <label className="mt-3 block text-xs text-mist">Эталонный ответ</label>
+                <textarea value={trainingResponse} onChange={(e) => setTrainingResponse(e.target.value)} rows={3} maxLength={24000} placeholder="Проверенный правильный ответ" className="mt-1 w-full rounded-xl border border-ivory/10 bg-ink p-3 text-sm outline-none focus:border-gold" />
+                <button type="button" disabled={!trainingPrompt.trim() || !trainingResponse.trim()} onClick={() => { setTrainingExamples((prev) => [{ id: uid(), prompt: trainingPrompt.trim(), response: trainingResponse.trim() }, ...prev].slice(0, 500)); setTrainingPrompt(""); setTrainingResponse(""); setLearnNote("Обучающий пример сохранён на устройстве."); }} className="mt-3 h-10 rounded-full bg-gold px-4 text-sm font-medium text-ink disabled:opacity-40">Добавить пример</button>
+                <div className="mt-4 flex items-center justify-between gap-2">
+                  <span className="text-sm text-mist">Примеров: {trainingExamples.length} / 500</span>
+                  <button type="button" disabled={!trainingExamples.length} onClick={() => { const data = trainingExamples.map((item) => JSON.stringify({ messages: [{ role: "user", content: item.prompt }, { role: "assistant", content: item.response }] })).join("\\n"); const url = URL.createObjectURL(new Blob([data + "\\n"], { type: "application/x-ndjson" })); const a = document.createElement("a"); a.href = url; a.download = "personal-ai-training.jsonl"; a.click(); URL.revokeObjectURL(url); }} className="h-9 rounded-full border border-gold/50 px-3 text-xs text-gold disabled:opacity-40">Экспорт JSONL</button>
+                </div>
+                {trainingExamples.slice(0, 5).map((item) => <div key={item.id} className="mt-3 border-t border-ivory/10 pt-3"><p className="line-clamp-2 text-sm">{item.prompt}</p><p className="mt-1 line-clamp-2 text-xs text-mist">{item.response}</p><button type="button" onClick={() => setTrainingExamples((prev) => prev.filter((x) => x.id !== item.id))} className="mt-1 text-xs text-amber-300">Удалить пример</button></div>)}
               </div>
             </section>
           ) : null}
