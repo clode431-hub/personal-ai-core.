@@ -121,7 +121,18 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
     if (!contentType.toLowerCase().includes("application/json")) {
       throw new ModelGatewayError("invalid_response", "Локальная модель вернула ответ не в JSON.");
     }
-    const raw = await response.text();
+    let raw: string;
+    try {
+      raw = await response.text();
+    } catch (error) {
+      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+      throw new ModelGatewayError(
+        timedOut ? "timeout" : "network_error",
+        timedOut
+          ? `Локальная модель не завершила ответ за ${runtime.timeoutMs} мс.`
+          : "Соединение с локальной моделью оборвалось во время чтения ответа.",
+      );
+    }
     if (raw.length > 1_000_000) {
       throw new ModelGatewayError("invalid_response", "Ответ локальной модели превышает допустимый размер.");
     }
