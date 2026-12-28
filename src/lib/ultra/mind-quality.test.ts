@@ -12,29 +12,33 @@ describe("generated answer integrity gate", () => {
     assert.equal(neuralOk("Ответ выглядит нормально.", Number.POSITIVE_INFINITY), false);
   });
 
-  it("rejects unfinished fenced code blocks", () => {
-    assert.equal(neuralOk("Пример кода:\n" + String.fromCharCode(96).repeat(3) + "ts\nconst x = 1;", -1), false);
+  it("rejects low-confidence short answers", () => {
+    assert.equal(neuralOk("Готово", -4.8), false);
   });
 
-  it("rejects repeated lines and control characters", () => {
-    const repeated = "Это одна и та же длинная строка.\n".repeat(3);
-    assert.equal(neuralOk(repeated, -1), false);
-    assert.equal(neuralOk("Некорректный\u0001ответ", -1), false);
+  it("accepts valid JSON and numeric-only answers", () => {
+    assert.equal(neuralOkStructural(JSON.stringify({ a: 1, b: 2, c: 3, d: 4, e: 5 })).ok, true);
+    assert.equal(neuralOkStructural("42").ok, true);
+    assert.equal(neuralOkStructural("3.14159265358979").ok, true);
+    assert.equal(neuralOkStructural("12345678901234567").ok, true);
   });
-});
 
-describe("structural model output gate", () => {
-  it("rejects empty output and control characters", () => {
+  it("accepts Unicode prose and indented code in fences", () => {
+    assert.equal(neuralOkStructural("你好世界，今天天气怎么样？").ok, true);
+    const code = "```\n    let x = 1;\n    let y = 2;\n    return x + y;\n```";
+    assert.equal(neuralOkStructural(code).ok, true);
+  });
+
+  it("rejects malformed JSON, control characters and unclosed fences", () => {
     assert.deepEqual(neuralOkStructural("  "), { ok: false, reason: "empty" });
-    assert.deepEqual(neuralOkStructural("Ответ\\u001b"), { ok: false, reason: "control_chars" });
+    assert.deepEqual(neuralOkStructural("Ответ\u001b"), { ok: false, reason: "control_chars" });
+    assert.deepEqual(neuralOkStructural('{"a":1,}'), { ok: false, reason: "malformed_json" });
+    assert.deepEqual(neuralOkStructural("```js\nconst x = 1;"), { ok: false, reason: "unclosed_code_fence" });
   });
 
-  it("rejects unclosed fences and triple repeated lines", () => {
-    assert.deepEqual(neuralOkStructural("```js\\nconst x = 1;"), { ok: false, reason: "unclosed_code_fence" });
-    assert.deepEqual(neuralOkStructural("Повторяемая строка достаточно длинная.\\nПовторяемая строка достаточно длинная.\\nПовторяемая строка достаточно длинная."), { ok: false, reason: "triple_repeat" });
-  });
-
-  it("accepts a structurally sound answer", () => {
-    assert.deepEqual(neuralOkStructural("Локальная модель подготовила корректный ответ."), { ok: true });
+  it("rejects triple repeated lines", () => {
+    const repeated = "Повторяемая строка достаточно длинная.\n".repeat(3);
+    assert.deepEqual(neuralOkStructural(repeated), { ok: false, reason: "triple_repeat" });
+    assert.equal(neuralOk(repeated, -1), false);
   });
 });
