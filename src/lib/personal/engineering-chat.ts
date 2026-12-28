@@ -8,7 +8,7 @@ const requestSchema = z.object({
 });
 
 export function wantsEngineeringChat(text: string): boolean {
-  return /(разработай|создай проект|компилятор|свою ос|процессор|операционн|виндовс|windows)/i.test(text);
+  return /(разработай|создай проект|компилятор|свою ос|процессор|операционн|виндовс|windows|python|питон|c\+\+|java|джава|rust|раст|swift|свифт|игр)/i.test(text);
 }
 
 export const runEngineeringChat = createServerFn({ method: "POST" })
