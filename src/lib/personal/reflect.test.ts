@@ -24,7 +24,7 @@ test("detects actual control characters and unclosed code fences", () => {
 test("detects actual repeated lines and suspicious prose ratio", () => {
   const repeated = "Повторяемая строка достаточно длинная.\n".repeat(3);
   assert.ok(reflect(repeated, plan, ctx).warnings.some((w) => /тройное повторение/.test(w)));
-  assert.ok(reflect("!!! 12345 ###", plan, ctx).warnings.some((w) => /доля букв/.test(w)));
+  assert.ok(reflect("!!! ### $$ ??? !!! ### $$ ???", plan, ctx).warnings.some((w) => /доля букв/.test(w)));
 });
 
 test("warns on numbers not supported by supplied sources for non-gateway answers", () => {
