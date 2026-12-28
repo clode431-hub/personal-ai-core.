@@ -90,7 +90,8 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
     return finish("Я слушаю.", "инструмент", mode, plan, [], null);
   }
 
-  const advancedCompilerRequest = /\\b(?:rust|c\\+\\+|zig|swift)\\b|квант|оптимизир|полноценн|production/i.test(clean);\n  if (wantsCompiler(clean) && !advancedCompilerRequest) {
+  const advancedCompilerRequest = /\b(?:rust|c\+\+|zig|swift)\b|квант|оптимизир|полноценн|production/i.test(clean);
+  if (wantsCompiler(clean) && !advancedCompilerRequest) {
     const project = buildCompilerProject();
     return finish(formatProject(project), "инструмент", mode, plan, project.files.map((file) => ({ kind: "tool", id: "compiler", text: file.path })), null);
   }
