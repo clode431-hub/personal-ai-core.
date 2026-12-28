@@ -31,7 +31,7 @@ async function writeProject(root: string, project: Project): Promise<void> {
 }
 
 function runCommand(root: string, timeoutMs: number): Promise<RunResult> {
-  const command = "node --experimental-permission --allow-fs-read=<workspace> --allow-fs-write=<workspace> --test src/main.test.js";
+  const command = "node --test src/main.test.js";
   return new Promise((resolveResult) => {
     const child = spawn(
       process.execPath,
