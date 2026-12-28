@@ -15,5 +15,14 @@ test("capability report identifies failed checks instead of hiding them", () => 
     { id: "pass", area: "routing", passed: true },
     { id: "fail", area: "language", passed: false },
   ]);
-  assert.deepEqual(report, { passed: 1, total: 2, score: 0.5, failed: ["fail"] });
+  assert.deepEqual(report, {
+    passed: 1,
+    total: 2,
+    score: 0.5,
+    byArea: {
+      routing: { passed: 1, total: 1, score: 1, failed: [] },
+      language: { passed: 0, total: 1, score: 0, failed: ["fail"] },
+    },
+    failed: ["fail"],
+  });
 });
