@@ -20,8 +20,13 @@ MODEL_PROFILE=1.7b sh scripts/models/bootstrap-local-ai.sh
 | 1.7b | Qwen3-1.7B | стартовый профиль для небольшой RAM |
 | 4b | Qwen3-4B | лучшее качество, нужна дополнительная RAM |
 | 8b | Qwen3-8B | более тяжёлый профиль, желательно GPU/больше RAM |
+| 14b | Qwen3-14B | высокий профиль; ориентир — 16–24+ ГБ доступной RAM/VRAM с учётом KV-cache и runtime |
+| 32b | Qwen3-32B | максимальный из добавленных профилей; ориентир — 24–32+ ГБ доступной RAM/VRAM, предпочтительно GPU и квантование Q4 |
 
-Выбрать другой профиль можно так: `MODEL_PROFILE=4b sh scripts/models/bootstrap-local-ai.sh`. Не выбирай 4B/8B на машине, где модель вместе с KV-cache и ОС не помещается в RAM. Размер GGUF не равен пиковому потреблению памяти. Начни с контекста 2048 и одного параллельного слота.
+Выбрать другой профиль можно так: `MODEL_PROFILE=4b sh scripts/models/bootstrap-local-ai.sh
+# High-capacity profiles (only on suitable hardware):
+MODEL_PROFILE=14b sh scripts/models/bootstrap-local-ai.sh
+MODEL_PROFILE=32b sh scripts/models/bootstrap-local-ai.sh`. Не выбирай 4B/8B на машине, где модель вместе с KV-cache и ОС не помещается в RAM. Размер GGUF не равен пиковому потреблению памяти. Начни с контекста 2048 и одного параллельного слота.
 
 Для повторного запуска после установки:
 
