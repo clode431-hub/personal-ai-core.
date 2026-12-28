@@ -17,7 +17,9 @@ case "$PROFILE" in
   1.7b) REPO="Qwen/Qwen3-1.7B-GGUF"; EXPECT="*Q4_K_M.gguf" ;;
   4b)   REPO="Qwen/Qwen3-4B-GGUF"; EXPECT="*Q4_K_M.gguf" ;;
   8b)   REPO="Qwen/Qwen3-8B-GGUF"; EXPECT="*Q4_K_M.gguf" ;;
-  *) echo "Unsupported MODEL_PROFILE=$PROFILE (use 0.6b, 1.7b, 4b or 8b)." >&2; exit 2 ;;
+  14b)  REPO="Qwen/Qwen3-14B-GGUF"; EXPECT="*Q4_K_M.gguf" ;;
+  32b)  REPO="Qwen/Qwen3-32B-GGUF"; EXPECT="*Q4_K_M.gguf" ;;
+  *) echo "Unsupported MODEL_PROFILE=$PROFILE (use 0.6b, 1.7b, 4b, 8b, 14b or 32b)." >&2; exit 2 ;;
 esac
 
 for cmd in git cmake c++ python3; do
