@@ -4,7 +4,7 @@
 
 ## Состав toolchain
 
-Образ `personal-ai-toolchain` содержит Node.js/npm, Python 3, Java 21, GCC/G++, CMake/Ninja, Icarus Verilog и Verilator. Пакеты устанавливаются при сборке образа; выполнение контейнера не имеет сети.
+Образ `personal-ai-toolchain` содержит Node.js/npm, Python 3, Java 17, GCC/G++, CMake/Ninja, Icarus Verilog и Verilator. Пакеты устанавливаются при сборке образа; выполнение контейнера не имеет сети.
 
 ## Сборка
 
