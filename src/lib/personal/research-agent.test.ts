@@ -11,6 +11,11 @@ test("detects research requests without hijacking ordinary questions", () => {
   assert.equal(wantsResearch("исследуй документацию RISC-V"), true);
   assert.equal(wantsResearch("проверь факты о новом стандарте"), true);
   assert.equal(wantsResearch("который час"), false);
+  assert.equal(wantsResearch("найди в интернете документацию по WebGPU"), true);
+  assert.equal(wantsResearch("поищи в интернете последние новости о релизе"), true);
+  assert.equal(wantsResearch("сделай прогноз по статистике сезона"), true);
+  assert.equal(wantsResearch("проанализируй рынок облачных GPU"), true);
+  assert.equal(wantsResearch("привет, как дела?"), false);
 });
 
 test("plans complementary source checks and does not invent pages", () => {
