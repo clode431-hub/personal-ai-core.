@@ -27,7 +27,9 @@ export type OrchestratedTurn = {
   via: "инструмент" | "память" | "библиотека" | "ядро";
   mode: ReturnType<typeof classifyTask>;
   plan: TaskPlan;
-  checks: string[];
+  requestedChecks: string[];
+  completedChecks: import("./reflect.ts").CompletedCheck[];
+  warnings: string[];
   sources: Source[];
   neuralUser: string | null;
   neuralContext?: string;
@@ -69,7 +71,9 @@ function finish(
     via,
     mode,
     plan,
-    checks: checked.checks,
+    requestedChecks: checked.requestedChecks,
+    completedChecks: checked.completedChecks,
+    warnings: checked.warnings,
     sources,
     neuralUser,
     ...(neuralContext ? { neuralContext } : {}),
