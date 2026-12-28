@@ -26,3 +26,12 @@ describe("tool invocation policy", () => {
     assert.equal(runToolWithPolicy("memory.search", { query: "note" }, { memory }).error, "invalid_context");
   });
 });
+
+  it("passes an immutable snapshot instead of the caller-owned memory array", () => {
+    const memory = [{ id: "m1", text: "Секретная запись", kind: "note" as const }];
+    const original = memory[0];
+    const result = runToolWithPolicy("memory.search", { query: "Секретная" }, { memory });
+    assert.equal(result.ok, true);
+    assert.equal(memory[0], original);
+    assert.equal(memory[0]?.text, "Секретная запись");
+  });
