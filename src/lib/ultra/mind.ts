@@ -286,8 +286,28 @@ export function planReply(raw: string, memory: Memory[]): Plan {
   };
 }
 
+export type NeuralStructuralResult = { ok: true } | { ok: false; reason: "empty" | "control_chars" | "unclosed_code_fence" | "low_letter_ratio" | "triple_repeat" };
+
+export function neuralOkStructural(text: string): NeuralStructuralResult {
+  if (typeof text !== "string" || text.trim().length < 2) return { ok: false, reason: "empty" };
+  const clean = text.trim();
+  if (/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]/.test(clean)) return { ok: false, reason: "control_chars" };
+  const fence = String.fromCharCode(96).repeat(3);
+  if ((clean.split(fence).length - 1) % 2 !== 0) return { ok: false, reason: "unclosed_code_fence" };
+  const letters = (clean.match(/[a-zа-яё]/gi) || []).length;
+  if (letters < clean.length * 0.4) return { ok: false, reason: "low_letter_ratio" };
+  const counts = new Map<string, number>();
+  for (const line of clean.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean)) {
+    const key = line.toLowerCase().replace(/\\s+/g, " ");
+    const count = (counts.get(key) ?? 0) + 1;
+    if (count >= 3) return { ok: false, reason: "triple_repeat" };
+    counts.set(key, count);
+  }
+  return { ok: true };
+}
+
 export function neuralOk(text: string, meanLogprob: number): boolean {
-  if (typeof text !== "string" || !Number.isFinite(meanLogprob)) return false;
+  if (!Number.isFinite(meanLogprob) || !neuralOkStructural(text).ok) return false;
   const clean = text.trim();
   if (clean.length < 2) return false;
   if (meanLogprob < -4.2 && clean.length < 12) return false;
