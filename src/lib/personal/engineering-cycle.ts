@@ -1,4 +1,4 @@
-import { env } from "@/lib/env.server";
+import { env } from "../env.server";
 import { readModelRuntimeConfig } from "./model-runtime-config.ts";
 import { parseModelReply } from "./model-contract.ts";
 import { languageGuidance, modelNameForRole, modelProfile, routeTask, systemPrompt } from "./model-router.ts";
