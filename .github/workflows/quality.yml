@@ -32,5 +32,18 @@ jobs:
         run: python3 -m unittest discover -s scripts/training -p 'test_*.py' -v
       - name: Shell syntax
         run: sh -n scripts/models/run-llama-server.sh && sh -n scripts/models/download-qwen3-1.7b.sh && sh -n scripts/train.sh && bash -n scripts/sandbox/run-in-docker.sh
+      - name: Build isolated engineering sandbox
+        run: docker build --pull -t personal-ai-toolchain:ci -f docker/sandbox/Dockerfile .
+      - name: Smoke-test isolated engineering sandbox
+        run: |
+          workspace="$RUNNER_TEMP/personal-ai-sandbox"
+          mkdir -p "$workspace"
+          cat > "$workspace/smoke.test.mjs" <<'EOF'
+          import assert from "node:assert/strict";
+          import { test } from "node:test";
+          test("sandbox executes a Node test", () => assert.equal(6 * 7, 42));
+          EOF
+          PERSONAL_AI_SANDBOX_IMAGE=personal-ai-toolchain:ci PERSONAL_AI_SANDBOX_TIMEOUT=20 \
+            bash scripts/sandbox/run-in-docker.sh "$workspace" node --test smoke.test.mjs
       - name: Lint
         run: npm run lint
