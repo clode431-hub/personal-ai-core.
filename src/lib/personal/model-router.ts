@@ -72,7 +72,7 @@ export function modelNameForRole(
 export function languageGuidance(text: string): string {
   const q = text.toLowerCase();
   if (/python|питон|пайтон/.test(q)) {
-    return "Язык: Python. Цель по умолчанию — Python 3.11+; используй type hints, pathlib, dataclasses при уместности, context managers, явные исключения, pytest или unittest. Не блокируй event loop в async-коде.";
+    return "Язык: Python 3.11+ (если проект не задаёт другую версию). Используй type hints, pathlib, dataclasses по делу, context managers, явные исключения, pytest или unittest; разделяй I/O и бизнес-логику, учитывай GIL, процессы/потоки и asyncio. Не блокируй event loop, не используй eval и не скрывай ошибки.";
   }
   if (/typescript|тайпскрипт|\bts\b/.test(q)) {
     return "Язык: TypeScript. Используй strict typing, unknown вместо any, явные типы границ API, безопасную валидацию runtime-данных и актуальные ES-модули. Не подавляй ошибки типов без обоснования.";
@@ -84,7 +84,7 @@ export function languageGuidance(text: string): string {
     return "Язык: C++. По умолчанию C++20; RAII, value semantics, const-correctness, std::span/string_view при уместности, smart pointers вместо ручного владения, исключения или error types последовательно. Учитывай UB, signed overflow, lifetime и границы буферов.";
   }
   if (/\bjava\b|джава/.test(q)) {
-    return "Язык: Java. По умолчанию Java 21 LTS; используй generics, immutable data, try-with-resources, корректную обработку исключений, package structure и JUnit при доступности. Избегай устаревших API.";
+    return "Язык: Java 21 LTS по умолчанию (сверяйся с версией проекта). Используй generics, records и sealed types по делу, immutable data, try-with-resources, корректную обработку исключений, package structure, JUnit 5 и Maven/Gradle. Учитывай JVM, heap/GC, concurrency, virtual threads и thread safety; избегай устаревших API.";
   }
   if (/\brust\b|раст/.test(q)) {
     return "Язык: Rust stable; используй ownership/borrowing, Result/Option, минимизируй clone, не применяй unsafe без доказуемой необходимости и документированного safety invariant. Добавляй cargo test.";
