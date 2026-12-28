@@ -80,6 +80,9 @@ export function runCapabilityEval(): CapabilityCheck[] {
     { id: "code-calibrates-forecasts", passed: /неопределённость и confidence/.test(codePrompt) },
     { id: "research-requires-primary-sources", passed: /первоисточник/.test(researchPrompt) },
     { id: "chat-preserves-context", passed: /историю диалога/.test(chatPrompt) },
+    { id: "chat-media-honesty", passed: /не описывай изображение, которое не получил/.test(chatPrompt) },
+    { id: "chat-forecast-calibration", passed: /неопределённость/.test(chatPrompt) && /ретроспективной проверки/.test(chatPrompt) },
+    { id: "code-ecosystem-architecture", passed: /API-контракты/.test(codePrompt) && /резервное копирование/.test(codePrompt) },
     { id: "hardware-separates-simulation", passed: /не называй симуляцию синтезом/.test(hardwarePrompt) },
   ];
   for (const item of promptChecks) {
