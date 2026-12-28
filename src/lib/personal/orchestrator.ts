@@ -2,7 +2,7 @@ import { planReply, retrieveMemories, type Memory } from "../ultra/mind.ts";
 import { parseConversion } from "../ultra/units.ts";
 import { parseDateRequest } from "../ultra/dates.ts";
 import { parseAverage, parsePercent } from "../ultra/calc.ts";
-import { outOfScope, searchQuery, wantsSearch } from "../ultra/web.ts";
+import { safetyBlock, searchQuery, wantsSearch } from "../ultra/web.ts";
 import { buildStarter, wantsBuild } from "../ultra/builder.ts";
 import { buildProject, formatProject, wantsProject } from "./coding-agent.ts";
 import { buildCompilerProject, wantsCompiler } from "./compiler.ts";
@@ -27,7 +27,9 @@ export type OrchestratedTurn = {
   via: "инструмент" | "память" | "библиотека" | "ядро";
   mode: ReturnType<typeof classifyTask>;
   plan: TaskPlan;
-  checks: string[];
+  requestedChecks: readonly string[];
+  completedChecks: import("./reflect.ts").CompletedCheck[];
+  warnings: string[];
   sources: Source[];
   neuralUser: string | null;
   neuralContext?: string;
@@ -61,15 +63,18 @@ function finish(
   plan: TaskPlan,
   sources: Source[],
   neuralUser: string | null,
-  neuralContext?: string,
+  neuralContext: string | undefined,
+  context: { memory: Memory[]; question: string },
 ): OrchestratedTurn {
-  const checked = reflect(withSources(text, sources), plan);
+  const checked = reflect(withSources(text, sources), plan, { sources, memory: context.memory, question: context.question });
   return {
     text: checked.text,
     via,
     mode,
     plan,
-    checks: checked.checks,
+    requestedChecks: checked.requestedChecks,
+    completedChecks: [...checked.completedChecks],
+    warnings: [...checked.warnings],
     sources,
     neuralUser,
     ...(neuralContext ? { neuralContext } : {}),
@@ -80,11 +85,16 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
   const clean = question.trim();
   const mode = classifyTask(clean);
   const plan = createTaskPlan(mode);
-  const ctx = { memory, now };
+  const ctx = { memory: [...memory], now };
+  const done = (text: string, via: OrchestratedTurn["via"], plan: TaskPlan, sources: Source[], neuralUser: string | null, neuralContext?: string) =>
+    finish(text, via, mode, plan, sources, neuralUser, neuralContext, { memory, question: clean });
 
   if (!clean) {
-    return finish("Я слушаю.", "инструмент", mode, plan, [], null);
+    return done("Я слушаю.", "инструмент", plan, [], null);
   }
+
+  const safety = safetyBlock(clean);
+  if (safety) return done(safety, "инструмент", plan, [], null);
 
   if (wantsCompiler(clean)) {
     const project = buildCompilerProject();
@@ -101,7 +111,6 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
     return finish(
       formatProject(project),
       "инструмент",
-      mode,
       plan,
       project.files.map((file) => ({ kind: "tool", id: "os-kernel", text: file.path })),
       null,
@@ -113,7 +122,6 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
     return finish(
       formatProject(project),
       "инструмент",
-      mode,
       plan,
       project.files.map((file) => ({ kind: "tool", id: "coding-agent", text: file.path })),
       null,
@@ -125,7 +133,6 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
     return finish(
       formatResearch(research),
       "инструмент",
-      mode,
       plan,
       research.steps.map((step) => ({ kind: "tool", id: "research", text: step.query })),
       null,
