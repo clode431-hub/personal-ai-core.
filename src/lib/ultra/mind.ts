@@ -300,7 +300,7 @@ export function neuralOkStructural(text: string): NeuralStructuralResult {
   }
 
   const clean = text.trim();
-  if (/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]/.test(clean)) {
+  if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(clean)) {
     return { ok: false, reason: "control_chars" };
   }
 
@@ -322,10 +322,10 @@ export function neuralOkStructural(text: string): NeuralStructuralResult {
   }
 
   // Code blocks are not prose; whitespace and indentation do not lower prose quality.
-  const prose = clean.replace(/```[\\s\\S]*?```/g, "");
-  const nonWhitespace = prose.replace(/\\s/g, "");
-  const letters = (nonWhitespace.match(/\\p{L}/gu) || []).length;
-  const numeric = (nonWhitespace.match(/\\p{N}/gu) || []).length;
+  const prose = clean.replace(/```[\s\S]*?```/g, "");
+  const nonWhitespace = prose.replace(/\s/g, "");
+  const letters = (nonWhitespace.match(/\p{L}/gu) || []).length;
+  const numeric = (nonWhitespace.match(/\p{N}/gu) || []).length;
 
   if (letters === 0 && numeric > 0) return { ok: true };
   if (nonWhitespace.length > 20 && letters < nonWhitespace.length * 0.4) {
@@ -333,8 +333,8 @@ export function neuralOkStructural(text: string): NeuralStructuralResult {
   }
 
   const counts = new Map<string, number>();
-  for (const line of clean.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean)) {
-    const key = line.toLowerCase().replace(/\\s+/g, " ");
+  for (const line of clean.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)) {
+    const key = line.toLowerCase().replace(/\s+/g, " ");
     const count = (counts.get(key) ?? 0) + 1;
     if (count >= 3) return { ok: false, reason: "triple_repeat" };
     counts.set(key, count);
