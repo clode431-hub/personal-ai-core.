@@ -4,8 +4,8 @@ import { readModelRuntimeConfig } from "./model-runtime-config.ts";
 
 test("uses a generous default runtime profile", () => {
   assert.deepEqual(readModelRuntimeConfig(() => undefined), {
-    maxTokens: 8_192,
-    timeoutMs: 120_000,
+    maxTokens: 16_384,
+    timeoutMs: 240_000,
   });
 });
 
@@ -26,7 +26,7 @@ test("falls back safely for malformed and out-of-range values", () => {
     LLAMA_TIMEOUT_MS: "fast",
   };
   assert.deepEqual(readModelRuntimeConfig((name) => values[name]), {
-    maxTokens: 8_192,
-    timeoutMs: 120_000,
+    maxTokens: 16_384,
+    timeoutMs: 240_000,
   });
 });
