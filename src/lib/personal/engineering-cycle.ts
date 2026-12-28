@@ -187,6 +187,19 @@ async function searchEngineeringSources(plan: ReturnType<typeof planResearch>): 
   return [...unique.values()].slice(0, 8);
 }
 
+
+function gaps(): string {
+  const model = env("LLAMA_SERVER_URL") ? "локальная модель подключена" : "нужен LLAMA_SERVER_URL";
+  const search = env("SEARCH_URL") ? "поиск подключен" : "нужен SEARCH_URL";
+  return [
+    "Что пока не готово:",
+    "- " + model + " для полной генерации проектов.",
+    "- " + search + " для живого поиска.",
+    "- Нет универсальной песочницы всех языков. Запускаются Node, Python, C, Java, Rust, если компилятор есть на сервере. Swift нет.",
+    "- Windows 10 и Android SoC не создаются. Есть учебное ядро и учебный процессор.",
+  ].join("\n");
+}
+
 export async function runEngineeringCycle(text: string): Promise<CycleReport> {
   const plan = createEngineeringPlan(text);
   const research = planResearch(text);
@@ -225,7 +238,7 @@ export async function runEngineeringCycle(text: string): Promise<CycleReport> {
     lines.push("7-8. Автоисправление не выполнялось: подходящий runner не настроен.");
     lines.push("9. Исходники сформированы; сборка не подтверждена.");
     if (windows) lines.push("Это не Windows 10: совместимость с Windows не реализована и не проверена.");
-    return { text: lines.join("\n\n"), ok: false, ran: false };
+    lines.push(gaps());\n  return { text: lines.join("\n\n"), ok: false, ran: false };
   }
 
   const first = await runProject(project);
@@ -234,17 +247,17 @@ export async function runEngineeringCycle(text: string): Promise<CycleReport> {
   if (nativeProject) {
     lines.push("Нативная сборка ядра/RTL и запуск в QEMU/симуляторе не выполнялись этим runner. Успешный Node.js smoke-test не подтверждает работу ОС или процессора.");
     if (windows) lines.push("Это не Windows 10: совместимость с Windows не реализована и не проверена.");
-    return { text: lines.join("\n\n"), ok: false, ran: true };
+    lines.push(gaps());\n  return { text: lines.join("\n\n"), ok: false, ran: true };
   }
   if (!first.ok) {
     const repaired = await repairAndRerun(project);
     lines.push(repaired.after ? `8. Правка ${repaired.changed}: ${repaired.after.ok ? "прошло" : "снова упало"}` : "8. Автоправки нет.");
     lines.push(`9. Итог: ${repaired.after?.ok ? "проект прошёл проверку" : "проект выдан, проверка не прошла"}.`);
     if (windows) lines.push("Это учебное ядро, не Windows 10.");
-    return { text: lines.join("\n\n"), ok: Boolean(repaired.after?.ok), ran: true };
+    lines.push(gaps());\n  return { text: lines.join("\n\n"), ok: Boolean(repaired.after?.ok), ran: true };
   }
   lines.push("8. Правка не понадобилась.");
   lines.push("9. Проект, исходники и проверка готовы.");
   if (windows) lines.push("Это учебное ядро, не Windows 10.");
-  return { text: lines.join("\n\n"), ok: true, ran: true };
+  lines.push(gaps());\n  return { text: lines.join("\n\n"), ok: true, ran: true };
 }
