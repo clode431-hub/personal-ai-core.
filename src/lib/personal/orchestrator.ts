@@ -86,15 +86,15 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
   const mode = classifyTask(clean);
   const plan = createTaskPlan(mode);
   const ctx = { memory: [...memory], now };
-  const done = (text: string, via: OrchestratedTurn["via"], plan: TaskPlan, sources: Source[], neuralUser: string | null, neuralContext?: string) =>
+  const done = (text: string, via: OrchestratedTurn["via"], mode: OrchestratedTurn["mode"], plan: TaskPlan, sources: Source[], neuralUser: string | null, neuralContext?: string) =>
     finish(text, via, mode, plan, sources, neuralUser, neuralContext, { memory, question: clean });
 
   if (!clean) {
-    return done("Я слушаю.", "инструмент", plan, [], null);
+    return done("Я слушаю.", "инструмент", mode, plan, [], null);
   }
 
   const safety = safetyBlock(clean);
-  if (safety) return done(safety, "инструмент", plan, [], null);
+  if (safety) return done(safety, "инструмент", mode, plan, [], null);
 
   if (wantsCompiler(clean)) {
     const project = buildCompilerProject();
@@ -111,6 +111,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
     return finish(
       formatProject(project),
       "инструмент",
+      mode,
       plan,
       project.files.map((file) => ({ kind: "tool", id: "os-kernel", text: file.path })),
       null,
@@ -122,6 +123,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
     return finish(
       formatProject(project),
       "инструмент",
+      mode,
       plan,
       project.files.map((file) => ({ kind: "tool", id: "coding-agent", text: file.path })),
       null,
@@ -133,6 +135,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
     return finish(
       formatResearch(research),
       "инструмент",
+      mode,
       plan,
       research.steps.map((step) => ({ kind: "tool", id: "research", text: step.query })),
       null,
@@ -141,11 +144,6 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
 
   if (wantsBuild(clean)) {
     return finish(buildStarter(clean), "инструмент", mode, plan, [{ kind: "tool", id: "builder", text: clean }], null);
-  }
-
-  const blocked = outOfScope(clean);
-  if (blocked) {
-    return finish(blocked, "инструмент", mode, plan, [], null);
   }
 
   if (wantsSearch(clean)) {
