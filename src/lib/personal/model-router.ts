@@ -171,7 +171,7 @@ export function routeTask(text: string): Route {
   if (/процессор|микросхем|чип|verilog|systemverilog|vhdl|fpga|rtl|синтезируй|плата|микроконтроллер/i.test(text)) {
     return { role: "hardware", env: "LLAMA_SERVER_URL", reason: "проект аппаратуры, RTL или цифровой логики" };
   }
-  if (/исследуй|источник|документац|сравни библиотек|найди спецификац|проанализируй стандарт|веб[- ]?поиск|поиск в интернете|найди в интернете|актуальн.*информац|новости|прогноз|прогнозирован|рыночн.*анализ|аналитик.*данных/i.test(text)) {
+  if (/исследуй|источник|документац|сравни библиотек|найди спецификац|проанализируй стандарт|веб[- ]?поиск|поиск в интернете|найди в интернете|поищи в интернете|найди информацию|проверь актуальность|актуальн.*информац|новости|прогноз|прогнозирован|рыночн.*анализ|аналитик.*данных/i.test(text)) {
     return { role: "research", env: "LLAMA_SERVER_URL", reason: "исследование и проверка технических источников" };
   }
   if (/код|программ|скрипт|функци|класс|тест|исправ|рефактор|собери|компил|разработ|создай проект|реализ|api|backend|frontend|python|питон|javascript|typescript|linux|линукс|bash|c\+\+|\bjava\b|\brust\b|\bswift\b|\bkotlin\b|\bsql\b|c#|csharp|\.net|dotnet|objective[- ]?c|power ?shell|\bpwsh\b|terraform|\bhcl\b|dockerfile|docker compose|\bkubernetes\b|\bk8s\b|\bc programming\b|php|laravel|symfony|ruby|rails|dart|flutter|\br\b|matlab|octave|scala|elixir|phoenix|haskell|\blua\b|\bperl\b|\bzig\b|solidity|ethereum|smart contract|\bassembly\b|ассемблер|\basm\b|godot|unity|unreal|игровой движок|html|css|react|node\.js|приложен|сайт|игр|бот/i.test(text)) {
