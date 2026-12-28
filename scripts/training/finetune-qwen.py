@@ -127,8 +127,20 @@ def main() -> None:
     base_model = os.environ.get("BASE_MODEL", "Qwen/Qwen3-1.7B").strip()
     output_dir = Path(os.environ.get("OUTPUT_DIR", "adapters/personal-lora"))
     max_length = int(os.environ.get("MAX_LENGTH", "2048"))
+    epochs = int(os.environ.get("NUM_EPOCHS", "2"))
+    grad_accum = int(os.environ.get("GRAD_ACCUM", "8"))
+    lora_rank = int(os.environ.get("LORA_RANK", "16"))
+    learning_rate = float(os.environ.get("LEARNING_RATE", "0.0001"))
     if max_length < 128 or max_length > 8192:
         fail("MAX_LENGTH must be between 128 and 8192")
+    if epochs < 1 or epochs > 10:
+        fail("NUM_EPOCHS must be between 1 and 10")
+    if grad_accum < 1 or grad_accum > 128:
+        fail("GRAD_ACCUM must be between 1 and 128")
+    if lora_rank not in (4, 8, 16, 32, 64):
+        fail("LORA_RANK must be one of 4, 8, 16, 32, 64")
+    if not 1e-6 <= learning_rate <= 5e-4:
+        fail("LEARNING_RATE must be between 0.000001 and 0.0005")
     if not base_model:
         fail("BASE_MODEL must not be empty")
 
@@ -149,8 +161,8 @@ def main() -> None:
     model = get_peft_model(
         model,
         LoraConfig(
-            r=16,
-            lora_alpha=32,
+            r=lora_rank,
+            lora_alpha=lora_rank * 2,
             lora_dropout=0.05,
             target_modules=["q_proj", "k_proj", "v_proj", "o_proj", "gate_proj", "up_proj", "down_proj"],
             task_type="CAUSAL_LM",
@@ -180,9 +192,9 @@ def main() -> None:
             output_dir=str(output_dir),
             per_device_train_batch_size=1,
             per_device_eval_batch_size=1,
-            gradient_accumulation_steps=8,
-            num_train_epochs=2,
-            learning_rate=1e-4,
+            gradient_accumulation_steps=grad_accum,
+            num_train_epochs=epochs,
+            learning_rate=learning_rate,
             warmup_ratio=0.05,
             weight_decay=0.01,
             logging_steps=10,
@@ -212,6 +224,7 @@ def main() -> None:
     trainer.save_model(str(output_dir))
     tokenizer.save_pretrained(output_dir)
     print(f"Best validation-loss adapter saved to {output_dir}.")
+    print(f"Run config: epochs={epochs}, max_length={max_length}, grad_accum={grad_accum}, lora_rank={lora_rank}, learning_rate={learning_rate:g}.")
     print("Only approved train records contributed gradients; validation selected checkpoints.")
     print("The held-out test split was not used. Run a separate benchmark before promotion.")
 
