@@ -330,10 +330,23 @@ export function Studio() {
         } catch {
           incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Не удалось прочитать файл." });
         }
+      } else if (/\\.(pdf|docx)$/i.test(file.name)) {
+        try {
+          const bytes = new Uint8Array(await file.arrayBuffer());
+          let binary = "";
+          for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+            binary += String.fromCharCode(...bytes.subarray(offset, Math.min(offset + 0x8000, bytes.length)));
+          }
+          const { extractDocumentText } = await import("@/lib/personal/document-extract");
+          const extracted = await extractDocumentText({ data: { name: file.name, mimeType: file.type, base64: btoa(binary) } });
+          incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, text: extracted.text, note: [extracted.truncated ? "Текст обрезан до 120 000 символов." : "", ...extracted.warnings].filter(Boolean).join(" ") || undefined });
+        } catch (error) {
+          incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: error instanceof Error ? error.message : "Не удалось извлечь текст документа." });
+        }
       } else if (file.type.startsWith("image/")) {
-        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Скриншот выбран. Текст с картинки здесь не читаю, но файл можно вставить в чат." });
+        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Изображение сохранено. OCR пока не подключён; текст с картинки автоматически не извлекается." });
       } else {
-        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: file.type === "application/pdf" ? "PDF выбран. Текст из PDF здесь не извлекаю." : "Файл выбран. Текстовое содержимое этого формата не извлекаю." });
+        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Файл выбран. Извлечение текста для этого формата пока не поддерживается." });
       }
     }
     setFiles((prev) => [...incoming, ...prev].slice(0, 30));
