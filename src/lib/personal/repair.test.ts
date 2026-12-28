@@ -3,7 +3,7 @@ import { test } from "node:test";
 import { buildProject } from "./coding-agent.ts";
 import { repairAndRerun } from "./repair.ts";
 
-test("fixes a broken trim and reruns", async () => {
+test("does not claim repair and rerun while execution is disabled", async () => {
   const broken = buildProject("разработай проект заметок");
   broken.files = broken.files.map((file) =>
     file.path === "src/main.js"
@@ -12,6 +12,7 @@ test("fixes a broken trim and reruns", async () => {
   );
   const report = await repairAndRerun(broken);
   assert.equal(report.before.ok, false);
-  assert.equal(report.changed, "src/main.js");
-  assert.equal(report.after?.ok, true);
+  assert.match(report.before.output, /Запуск отключён/);
+  assert.equal(report.changed, null);
+  assert.equal(report.after, null);
 });
