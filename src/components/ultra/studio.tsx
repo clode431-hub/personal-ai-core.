@@ -25,7 +25,6 @@ import {
 import { RichText } from "@/components/ultra/render";
 import {
   adapterFromB64,
-  adapterLearn,
   adapterToB64,
   checksum,
   coreFrom,
@@ -100,7 +99,7 @@ try{
   const text=result===undefined?"":String(result);
   parent.postMessage({type:"ultra-run",id:${JSON.stringify(id)},logs,result:text},"*");
 }catch(e){parent.postMessage({type:"ultra-run",id:${JSON.stringify(id)},error:String(e)},"*");}
-<\/script>`;
+</script>`;
 }
 
 export function Studio() {
@@ -118,7 +117,6 @@ export function Studio() {
   const [coreState, setCoreState] = useState<"loading" | "ready" | "library">("loading");
   const [checkNote, setCheckNote] = useState("Проверяю веса");
   const [adapter, setAdapter] = useState<Adapter | null>(null);
-  const [learning, setLearning] = useState(false);
   const [learnNote, setLearnNote] = useState("");
   const [fact, setFact] = useState("");
   const [memKind, setMemKind] = useState<MemoryKind>("fact");
@@ -332,32 +330,100 @@ export function Studio() {
     let final = "";
     let via: Msg["via"] = "библиотека";
     try {
+      if (/(разработай|создай проект|компилятор|свою ос|процессор|операционн|виндовс|windows)/i.test(q)) {
+        const { runEngineeringChat } = await import("@/lib/personal/engineering-chat");
+        const result = await runEngineeringChat({ data: { question: q } });
+        if (gen.current === token) {
+          final = result.text;
+          via = result.ok ? "инженер · проверка" : "инженер";
+          await reveal(asst.id, final, token);
+        }
+      }
+      if (final) {
+        /* engineering pipeline already answered */
+      } else {
       const turn = solve(q, memoryRef.current);
       if (!turn.neuralUser) {
         final = turn.text;
         via = turn.via === "проверка" ? "инструмент" : turn.via;
         await reveal(asst.id, final, token);
-      } else if (coreRef.current && gen.current === token) {
-        const state = { ids: promptIds(coreRef.current, turn.neuralUser), gen: [] as number[], logSum: 0, n: 0 };
-        let chunk = { text: "", done: false, meanLogprob: -10 };
-        while (!chunk.done && gen.current === token) {
-          chunk = stepGenerate(coreRef.current, state, temperature, 64, adapterRef.current);
-          if (chunk.text) patchMessage(asst.id, chunk.text, "сеть");
-          await new Promise((r) => setTimeout(r, 0));
-        }
-        if (gen.current !== token) return;
-        if (neuralOk(chunk.text, chunk.meanLogprob)) {
-          final = chunk.text.trim();
-          via = "сеть";
-        } else {
-          final = turn.text;
-          via = "библиотека";
-        }
       } else {
-        final = turn.text;
+        // Prefer the full local foundation model when the server-side gateway
+        // is configured. Keep the compact on-device core as an automatic
+        // fallback; neither path replaces or deletes the other.
+        try {
+          if (turn.neuralContext?.startsWith("Пользователь просит найти в интернете:")) {
+            const { searchWeb } = await import("@/lib/personal/web-search");
+            const { formatHits } = await import("@/lib/ultra/web");
+            const result = await searchWeb({
+              data: { query: turn.neuralUser, limit: 6 },
+            });
+            if (gen.current === token) {
+              final = result.results.length
+                ? `Результаты веб-поиска по запросу «${result.query}»:\n\n${formatHits(result.results)}\n\nПроверьте первоисточники по ссылкам; сниппеты поисковой системы могут быть неполными.`
+                : `По запросу «${result.query}» поисковая система не вернула результатов.`;
+              via = "веб-поиск · SearXNG";
+            }
+          } else {
+            const { generateWithLocalModel } = await import("@/lib/personal/model-gateway");
+            const reply = await generateWithLocalModel({
+              data: {
+                question: turn.neuralUser,
+                history: chat.messages.slice(-12).map((message) => ({
+                  role: message.role,
+                  text: message.text,
+                })),
+                memoryContext: turn.neuralContext,
+              },
+            });
+            if (gen.current === token) {
+              final = reply.text;
+              via = `модель · ${reply.model}`;
+            }
+          }
+        } catch {
+          if (turn.neuralContext?.startsWith("Пользователь просит найти в интернете:")) {
+            if (gen.current === token) {
+              final = "Живой веб-поиск сейчас недоступен. Проверьте настройку SEARCH_URL и доступность SearXNG; я не буду подменять поиск выдуманными результатами.";
+              via = "поиск недоступен";
+            }
+          }
+          // An unavailable model sidecar must not disable the existing
+          // on-device fallback or the established library fallback.
+        }
+        if (!final && coreRef.current && gen.current === token) {
+          const state = {
+            ids: promptIds(
+              coreRef.current,
+              turn.neuralUser,
+              chat.messages.map((message) => ({ role: message.role, text: message.text })),
+              turn.neuralContext,
+            ),
+            gen: [] as number[],
+            logSum: 0,
+            n: 0,
+          };
+          let chunk = { text: "", done: false, meanLogprob: -10 };
+          while (!chunk.done && gen.current === token) {
+            chunk = stepGenerate(coreRef.current, state, temperature, 64, adapterRef.current);
+            if (chunk.text) patchMessage(asst.id, chunk.text, "сеть");
+            await new Promise((r) => setTimeout(r, 0));
+          }
+          if (gen.current !== token) return;
+          if (neuralOk(chunk.text, chunk.meanLogprob)) {
+            final = chunk.text.trim();
+            via = "сеть";
+          } else {
+            final = turn.text;
+            via = "библиотека";
+          }
+        } else if (!final) {
+          final = turn.text;
+        }
       }
       if (gen.current !== token) return;
       patchMessage(asst.id, final, via);
+      }
     } finally {
       if (gen.current === token) setBusy(false);
     }
@@ -489,34 +555,6 @@ export function Studio() {
     setTab("talk");
   }
 
-  function trainOnChat() {
-    const loaded = coreRef.current;
-    const personal = adapterRef.current;
-    if (!loaded || !personal) return;
-    const pairs: { user: string; answer: string }[] = [];
-    const msgs = chat.messages;
-    for (let i = 0; i < msgs.length - 1; i++) {
-      if (msgs[i].role === "user" && msgs[i + 1].role === "assistant" && msgs[i + 1].text.trim()) {
-        pairs.push({ user: msgs[i].text.slice(0, 240), answer: msgs[i + 1].text.slice(0, 240) });
-      }
-    }
-    if (!pairs.length) {
-      setLearnNote("В этом разговоре ещё нечего учить.");
-      return;
-    }
-    setLearning(true);
-    setLearnNote("Шаг по личному адаптеру…");
-    window.setTimeout(() => {
-      const result = adapterLearn(loaded, pairs, personal);
-      setAdapter(result.adapter);
-      setLearning(false);
-      setLearnNote(
-        result.loss
-          ? `Шаг сделан. Потеря на твоих репликах: ${result.loss.toFixed(3)}. Базовые веса не тронуты.`
-          : "Не вышло снять шаг — реплики слишком короткие.",
-      );
-    }, 30);
-  }
 
   const status =
     coreState === "ready" ? "ядро на устройстве" : coreState === "loading" ? "пробую веса" : "библиотека ядра";
@@ -942,17 +980,15 @@ export function Studio() {
             <section className="mx-auto w-full max-w-lg flex-1 overflow-auto px-4 py-6">
               <h2 className="text-3xl font-semibold">Обучение</h2>
               <p className="mt-3 leading-relaxed text-mist">
-                Один шаг по репликам открытого разговора. Меняется только личный адаптер, базовые веса остаются.
+                Базовая модель поставляется предварительно подготовленной. Переписка, ответы и личная память не используются для изменения весов. Пользовательское дообучение в приложении отключено.
               </p>
-              <button
-                type="button"
-                disabled={learning}
-                onClick={trainOnChat}
-                className="violet-btn mt-6 h-12 w-full rounded-full text-sm font-medium disabled:opacity-60"
-              >
-                {learning ? "Считаю шаг…" : "Учить на этом разговоре"}
-              </button>
-              {learnNote ? <p className="mt-4 text-sm">{learnNote}</p> : null}
+              <div className="mt-6 rounded-2xl border border-ivory/10 bg-panel p-4">
+                <h3 className="font-medium">Контролируемые обновления модели</h3>
+                <p className="mt-2 text-sm leading-relaxed text-mist">
+                  Новые версии создаются отдельно на проверенных наборах данных, оцениваются на независимых тестах и устанавливаются только после проверки. Личная память хранится отдельно от параметров модели.
+                </p>
+                <p className="mt-3 text-xs text-mist">Статус: обучение на диалогах отключено.</p>
+              </div>
             </section>
           ) : null}
 
@@ -1059,14 +1095,6 @@ export function Studio() {
                   библиотеки и инструментов, не из чужого облака.
                 </p>
                 <div className="flex flex-wrap gap-2">
-                  <button
-                    type="button"
-                    disabled={learning || coreState !== "ready"}
-                    onClick={trainOnChat}
-                    className="h-11 rounded-full bg-gold px-4 text-sm font-medium text-ink disabled:opacity-40"
-                  >
-                    {learning ? "Учусь…" : "Шаг на этом диалоге"}
-                  </button>
                   <button
                     type="button"
                     className="h-11 rounded-full border border-ivory/10 px-4 text-sm"

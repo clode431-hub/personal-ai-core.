@@ -1,0 +1,28 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { orchestrate } from "./orchestrator.ts";
+
+test("math goes through the tool and keeps the expression as source", () => {
+  const turn = orchestrate("посчитай 2 + 2 * 3", []);
+  assert.equal(turn.via, "инструмент");
+  assert.equal(turn.mode, "math");
+  assert.match(turn.text, /8/);
+  assert.equal(turn.sources[0]?.id, "math");
+  assert.equal(turn.neuralUser, null);
+});
+
+test("unknown request stays on the core path with a plan", () => {
+  const turn = orchestrate("объясни квантовую суперпозицию простыми словами", []);
+  assert.equal(turn.via, "ядро");
+  assert.equal(turn.neuralUser, "объясни квантовую суперпозицию простыми словами");
+  assert.ok(turn.plan.steps.length > 0);
+});
+
+test("memory hits are attached as sources", () => {
+  const turn = orchestrate("где я живу", [
+    { id: "home", text: "Я живу в Москве", kind: "fact" },
+  ]);
+  assert.equal(turn.via, "память");
+  assert.equal(turn.sources[0]?.id, "home");
+  assert.match(turn.text, /Москве/);
+});
