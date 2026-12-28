@@ -1,6 +1,7 @@
 import Darwin
 import UIKit
 import WebKit
+import UniformTypeIdentifiers
 
 @main
 class AppDelegate: UIResponder, UIApplicationDelegate {
@@ -18,9 +19,10 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 }
 
-final class WebController: UIViewController, WKNavigationDelegate {
+final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate, UIDocumentPickerDelegate {
     private var webView: WKWebView?
     private var site: LocalSite?
+    private var filePickerCompletion: (([URL]?) -> Void)?
 
     override func viewDidLoad() {
         super.viewDidLoad()
@@ -53,6 +55,30 @@ final class WebController: UIViewController, WKNavigationDelegate {
         } catch {
             show("Локальный сервер не открылся: \(error)")
         }
+    }
+
+
+    func webView(
+        _ webView: WKWebView,
+        runOpenPanelWith parameters: WKOpenPanelParameters,
+        initiatedByFrame frame: WKFrameInfo,
+        completionHandler: @escaping ([URL]?) -> Void
+    ) {
+        filePickerCompletion = completionHandler
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: true)
+        picker.delegate = self
+        picker.allowsMultipleSelection = parameters.allowsMultipleSelection
+        present(picker, animated: true)
+    }
+
+    func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+        filePickerCompletion?(urls)
+        filePickerCompletion = nil
+    }
+
+    func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+        filePickerCompletion?(nil)
+        filePickerCompletion = nil
     }
 
     private func show(_ text: String) {
