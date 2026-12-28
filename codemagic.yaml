@@ -1,0 +1,52 @@
+workflows:
+  personal-ai-core-ios:
+    name: PERSONAL AI CORE - iOS IPA
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      xcode: latest
+      node: 22
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    scripts:
+      - name: Install web dependencies
+        script: npm ci
+      - name: Build static iPhone web app
+        script: |
+          rm -rf ios/PersonalAI/web
+          npx vite build --config vite.ipa.config.ts --outDir ios/PersonalAI/web
+          test -f ios/PersonalAI/web/index.html
+      - name: Install XcodeGen
+        script: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+      - name: Generate iOS project
+        script: |
+          cd ios/PersonalAI
+          xcodegen generate --spec project.yml
+      - name: Build unsigned iOS app
+        script: |
+          xcodebuild \
+            -project ios/PersonalAI/PersonalAI.xcodeproj \
+            -scheme PersonalAI \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            build
+      - name: Package unsigned IPA
+        script: |
+          mkdir -p package/Payload
+          cp -R build/ios/Build/Products/Release-iphoneos/PersonalAI.app package/Payload/
+          cd package
+          ditto -c -k --sequesterRsrc --keepParent Payload ../PERSONAL_AI.ipa
+          test -f ../PERSONAL_AI.ipa
+    artifacts:
+      - PERSONAL_AI.ipa
+      - build/ios/Build/Products/Release-iphoneos/*.app
