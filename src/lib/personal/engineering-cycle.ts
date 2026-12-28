@@ -229,7 +229,12 @@ export async function runEngineeringCycle(text: string): Promise<CycleReport> {
 
   const first = await runProject(project);
   lines.push(`6. Запуск: ${first.command}`);
-  lines.push(`7. Первая проверка: ${first.ok ? "прошло" : "упало"}`);
+  lines.push(`7. Проверка Node.js smoke-test: ${first.ok ? "прошла" : "не прошла"}`);
+  if (nativeProject) {
+    lines.push("Нативная сборка ядра/RTL и запуск в QEMU/симуляторе не выполнялись этим runner. Успешный Node.js smoke-test не подтверждает работу ОС или процессора.");
+    if (windows) lines.push("Это не Windows 10: совместимость с Windows не реализована и не проверена.");
+    return { text: lines.join("\n\n"), ok: false, ran: true };
+  }
   if (!first.ok) {
     const repaired = await repairAndRerun(project);
     lines.push(repaired.after ? `8. Правка ${repaired.changed}: ${repaired.after.ok ? "прошло" : "снова упало"}` : "8. Автоправки нет.");
