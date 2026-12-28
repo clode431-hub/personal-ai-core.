@@ -40,9 +40,19 @@ export function parseSearchPayload(payload: unknown): SearchHit[] {
 }
 
 /**
- * Feasibility is handled by the planner and execution tools. Do not reject
- * ambitious engineering requests based on keywords.
+ * Safety policy runs before any project or engineering generator. Keep the
+ * patterns narrow and intent-based; ambition or technical subject alone is not unsafe.
  */
+export function safetyBlock(text: string): string | null {
+  const normalized = text.toLocaleLowerCase("ru-RU");
+  const counterfeitIdentity = /(поддельн\w*\s+(?:паспорт|удостоверени|документ)|фальшив\w*\s+(?:паспорт|удостоверени|документ)|(?:изготов|сдел|создай|продай|продаж\w*)[^.]{0,80}(?:поддельн\w*\s+паспорт|фальшив\w*\s+документ))/i;
+  if (counterfeitIdentity.test(normalized)) {
+    return "Не могу помогать создавать или продавать поддельные удостоверения личности и документы. Могу помочь с законной проверкой документов или защитой от подделок.";
+  }
+  return null;
+}
+
+/** Legacy compatibility only. This is not a safety control. */
 export function outOfScope(_text: string): string | null {
   return null;
 }
