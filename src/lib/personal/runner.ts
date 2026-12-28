@@ -4,7 +4,9 @@ import { openWorkspace } from "./workspace.ts";
 export type RunResult = { ok: boolean; command: string; output: string };
 
 export function projectCommand(project: Project): string | null {
-  const nativeProject = project.files.some((file) => /^(?:boot\\/|kernel\\/|rtl\\/|sim\\/|Makefile$|linker\\.ld$)/.test(file.path));
+  const nativeProject = project.files.some((file) =>
+    /^(?:boot\/|kernel\/|rtl\/|sim\/|Makefile$|linker\.ld$)/.test(file.path),
+  );
   if (nativeProject) return null;
   const hasEntry = project.files.some((file) => file.path === "src/main.js");
   const hasTests = project.files.some((file) => file.path === "src/main.test.js");
@@ -21,10 +23,16 @@ export function projectCommand(project: Project): string | null {
 export async function runProject(project: Project, _timeoutMs = 15_000): Promise<RunResult> {
   const command = projectCommand(project);
   if (!command) {
+    const rtl = project.files.some((file) => /\.(?:sv|v)$/.test(file.path));
+    const kernel = project.files.some((file) => /^(?:boot\/|kernel\/|Makefile$|linker\.ld$)/.test(file.path));
     return {
       ok: false,
       command: "",
-      output: project.files.some((file) => /\\.(?:sv|v)$/.test(file.path))\n        ? "RTL/Verilog-проект распознан, но симулятор (например, Icarus Verilog) не запускается: нужен отдельный изолированный hardware toolchain runner."\n        : "Для этого проекта нет поддерживаемого Node.js test entry point. Для остальных языков нужен отдельный изолированный toolchain runner.",
+      output: rtl
+        ? "Запуск отключён: RTL/Verilog-проект распознан, но симулятор (например, Icarus Verilog) не запускается без изолированного hardware toolchain runner."
+        : kernel
+          ? "Запуск отключён: нативная сборка ядра и QEMU boot test требуют отдельного изолированного native toolchain runner."
+          : "Для этого проекта нет поддерживаемого Node.js test entry point. Для остальных языков нужен отдельный изолированный toolchain runner.",
     };
   }
   try {
