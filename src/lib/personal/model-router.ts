@@ -87,7 +87,7 @@ export function languageGuidance(text: string): string {
     return "Язык: C++. По умолчанию C++20; RAII, value semantics, const-correctness, std::span/string_view при уместности, smart pointers вместо ручного владения, исключения или error types последовательно. Учитывай UB, signed overflow, lifetime и границы буферов.";
   }
   if (/\bjava\b|джава/.test(q)) {
-    return "Язык: Java 21 LTS по умолчанию (сверяйся с версией проекта). Используй generics, records и sealed types по делу, immutable data, try-with-resources, корректную обработку исключений, package structure, JUnit 5 и Maven/Gradle. Учитывай JVM, heap/GC, concurrency, virtual threads и thread safety; избегай устаревших API.";
+    return "Язык: Java 17 LTS по умолчанию для совместимости с базовым sandbox toolchain (сверяйся с версией проекта). Используй generics, records и sealed types по делу, immutable data, try-with-resources, корректную обработку исключений, package structure, JUnit 5 и Maven/Gradle. Учитывай JVM, heap/GC, concurrency, virtual threads и thread safety; избегай устаревших API.";
   }
   if (/\brust\b|раст/.test(q)) {
     return "Язык: Rust stable; используй ownership/borrowing, Result/Option, минимизируй clone, не применяй unsafe без доказуемой необходимости и документированного safety invariant. Добавляй cargo test.";
