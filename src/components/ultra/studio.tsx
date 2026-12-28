@@ -7,6 +7,8 @@ import {
   BookOpen,
   Code2,
   Cpu,
+  FileText,
+  FileUp,
   GraduationCap,
   Home,
   LayoutGrid,
@@ -40,11 +42,12 @@ import { remember, searchMessages, solve } from "@/lib/personal/runtime";
 import { previewPathPrefix } from "@/lib/preview-path-prefix";
 import { canListen, listenOnce, primeVoice, speak, stopSpeech, warmVoices, type Mood, type Timbre } from "@/lib/ultra/voice";
 
-type Tab = "home" | "talk" | "code" | "memory" | "voice" | "learn" | "settings";
+type Tab = "home" | "talk" | "code" | "files" | "memory" | "voice" | "learn" | "settings";
 type Profile = { name: string; email: string };
 type Msg = { id: string; role: "user" | "assistant"; text: string; via?: string };
 type Chat = { id: string; title: string; messages: Msg[] };
 type RunResult = { id: string; logs: string[]; result: string; error: string; html?: string; code: string };
+type LocalFile = { id: string; name: string; size: number; type: string; text?: string; note?: string };
 
 const STORAGE = "ultra.studio.v1";
 const MOODS: { id: Mood; label: string }[] = [
@@ -67,7 +70,7 @@ const TOOLS: { id: Tab; title: string; icon: typeof Cpu; memory?: boolean }[] = 
   { id: "talk", title: "Анализ и прогнозы", icon: BarChart3 },
   { id: "learn", title: "Обучение и развитие", icon: BookOpen },
   { id: "code", title: "Код и разработка", icon: Code2 },
-  { id: "memory", title: "Работа с файлами", icon: ListChecks },
+  { id: "files", title: "Работа с файлами", icon: ListChecks },
   { id: "memory", title: "Планы и задачи", icon: LayoutGrid, memory: true },
   { id: "voice", title: "Другие инструменты", icon: AudioLines },
 ];
@@ -107,6 +110,10 @@ export function Studio() {
   const [chats, setChats] = useState<Chat[]>([{ id: "home", title: "Новый разговор", messages: [] }]);
   const [chatId, setChatId] = useState("home");
   const [memory, setMemory] = useState<Memory[]>([]);
+  const [files, setFiles] = useState<LocalFile[]>([]);
+  const [fileNote, setFileNote] = useState("");
+  const filePicker = useRef<HTMLInputElement>(null);
+  const [engineeringTask, setEngineeringTask] = useState("");
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
   const [timbre, setTimbre] = useState<Timbre>("angelina");
@@ -263,7 +270,7 @@ export function Studio() {
     return () => window.removeEventListener("message", onMsg);
   }, []);
 
-  function patchMessage(id: string, text: string, via?: string) {
+  async function importFiles(fileList: FileList | null) {\n    if (!fileList?.length) return;\n    const incoming: LocalFile[] = [];\n    for (const file of Array.from(fileList).slice(0, 10)) {\n      if (file.size > 2_000_000) {\n        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Файл больше 2 МБ — пропущен." });\n        continue;\n      }\n      const textual = file.type.startsWith("text/") || /\\.(txt|md|csv|json|xml|html|css|js|ts|tsx|py|c|cpp|h|java|rs|swift|yml|yaml|toml|sql|log)$/i.test(file.name);\n      if (textual) {\n        try { incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, text: (await file.text()).slice(0, 120_000) }); }\n        catch { incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Не удалось прочитать файл." }); }\n      } else {\n        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: file.type === "application/pdf" ? "PDF выбран. Для извлечения текста нужен PDF-парсер." : "Файл выбран; текстовое содержимое этого формата пока не извлекается." });\n      }\n    }\n    setFiles((prev) => [...incoming, ...prev].slice(0, 30));\n    setFileNote(`Добавлено файлов: ${incoming.length}. Текстовые файлы доступны для анализа.`);\n    if (filePicker.current) filePicker.current.value = "";\n  }\n\n  function attachFileToDraft(file: LocalFile) {\n    const payload = file.text ? `\\n\\nФайл: ${file.name}\\n\\n${file.text}` : `\\n\\nФайл: ${file.name}. ${file.note ?? "Содержимое недоступно для текстового анализа."}`;\n    setDraft((prev) => `${prev}${payload}`.trim());\n    setTab("talk");\n  }\n\n  function patchMessage(id: string, text: string, via?: string) {
     setChats((prev) =>
       prev.map((c) =>
         c.id !== chatId
