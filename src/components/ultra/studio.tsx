@@ -38,13 +38,16 @@ import {
   type UltraMeta,
 } from "@/lib/ultra/engine";
 import { neuralOk, type Memory, type MemoryKind } from "@/lib/ultra/mind";
+import { reflect } from "@/lib/personal/reflect";
+import { createTaskPlan } from "@/lib/personal/task-plan";
+import type { CompletedCheck } from "@/lib/personal/reflect";
 import { remember, searchMessages, solve } from "@/lib/personal/runtime";
 import { previewPathPrefix } from "@/lib/preview-path-prefix";
 import { canListen, listenOnce, primeVoice, speak, stopSpeech, warmVoices, type Mood, type Timbre } from "@/lib/ultra/voice";
 
 type Tab = "home" | "talk" | "code" | "files" | "memory" | "voice" | "learn" | "settings";
 type Profile = { name: string; email: string };
-type Msg = { id: string; role: "user" | "assistant"; text: string; via?: string };
+type Msg = { id: string; role: "user" | "assistant"; text: string; via?: string; checks?: readonly CompletedCheck[]; warnings?: string[] };
 type Chat = { id: string; title: string; messages: Msg[] };
 type RunResult = { id: string; logs: string[]; result: string; error: string; html?: string; code: string };
 type LocalFile = { id: string; name: string; size: number; type: string; text?: string; note?: string };
@@ -305,14 +308,14 @@ export function Studio() {
     setTab("talk");
   }
 
-  function patchMessage(id: string, text: string, via?: string) {
+  function patchMessage(id: string, text: string, via?: string, diagnostics?: { checks?: readonly CompletedCheck[]; warnings?: string[] }) {
     setChats((prev) =>
       prev.map((c) =>
         c.id !== chatId
           ? c
           : {
               ...c,
-              messages: c.messages.map((m) => (m.id === id ? { ...m, text, via: via ?? m.via } : m)),
+              messages: c.messages.map((m) => (m.id === id ? { ...m, text, via: via ?? m.via, ...(diagnostics ? { checks: diagnostics.checks, warnings: diagnostics.warnings } : {}) } : m)),
             },
       ),
     );
@@ -420,8 +423,14 @@ export function Studio() {
               },
             });
             if (gen.current === token) {
-              final = reply.text;
+              const checked = reflect(reply.text, turn.plan ?? createTaskPlan("general"), {
+                sources: turn.sources ?? [],
+                memory: memoryRef.current,
+                question: q,
+              });
+              final = checked.text;
               via = `модель · ${reply.model}`;
+              patchMessage(asst.id, final, via, { checks: checked.completedChecks, warnings: checked.warnings });
             }
           }
         } catch {
@@ -824,6 +833,19 @@ export function Studio() {
                       <div className={`mt-2 ${m.role === "user" ? "border-r border-gold pr-4 text-right font-serif text-lg" : ""}`}>
                         {m.role === "assistant" ? (
                           <RichText text={m.text} onRun={launch} />
+                          {m.checks?.length ? (
+                            <div className="mt-3 rounded-xl border border-ivory/10 bg-panel/60 p-3 text-xs">
+                              <p className="mb-2 font-semibold text-mist">Проверки ответа</p>
+                              <ul className="space-y-1">
+                                {m.checks.map((check) => (
+                                  <li key={check.name} className={check.passed ? "text-emerald-300" : "text-amber-300"}>
+                                    {check.passed ? "✓" : "⚠"} {check.name}{check.detail ? ` — ${check.detail}` : ""}
+                                  </li>
+                                ))}
+                              </ul>
+                              {m.warnings?.length ? <ul className="mt-2 space-y-1 text-amber-300">{m.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul> : null}
+                            </div>
+                          ) : null}
                         ) : (
                           <p className="whitespace-pre-wrap leading-snug">{m.text}</p>
                         )}
