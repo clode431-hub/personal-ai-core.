@@ -205,6 +205,7 @@ export function Studio() {
           chats?: Chat[];
           chatId?: string;
           memory?: Memory[];
+          files?: LocalFile[];
           timbre?: Timbre;
           mood?: Mood;
           speakReplies?: boolean;
@@ -215,6 +216,7 @@ export function Studio() {
           setChatId(data.chatId && data.chats.some((c) => c.id === data.chatId) ? data.chatId : data.chats[0].id);
         }
         if (data.memory) setMemory(data.memory);
+        if (data.files) setFiles(data.files.slice(0, 30));
         if (data.timbre) setTimbre(data.timbre);
         if (data.mood && MOODS.some((m) => m.id === data.mood)) setMood(data.mood);
         if (typeof data.speakReplies === "boolean") setSpeakReplies(data.speakReplies);
@@ -244,9 +246,9 @@ export function Studio() {
     if (!hydrated) return;
     localStorage.setItem(
       STORAGE,
-      JSON.stringify({ chats, chatId, memory, timbre, mood, speakReplies, temperature }),
+      JSON.stringify({ chats, chatId, memory, files, timbre, mood, speakReplies, temperature }),
     );
-  }, [hydrated, chats, chatId, memory, timbre, mood, speakReplies, temperature]);
+  }, [hydrated, chats, chatId, memory, files, timbre, mood, speakReplies, temperature]);
 
   useEffect(() => {
     if (adapter && hydrated) localStorage.setItem("ultra.adapter.v1", adapterToB64(adapter));
@@ -720,6 +722,7 @@ export function Studio() {
         </button>
       </header>
 
+      <input ref={filePicker} type="file" accept="*/*" multiple className="hidden" onChange={(e) => void importFiles(e.target.files)} />
       <div className="flex min-h-0 flex-1">
         <main className="flex min-h-0 min-w-0 flex-1 flex-col pb-20">
           {tab === "home" ? (
@@ -1067,7 +1070,6 @@ export function Studio() {
             <section className="mx-auto flex w-full max-w-xl flex-1 flex-col overflow-auto px-4 py-6">
               <h2 className="font-serif text-3xl italic">Работа с файлами</h2>
               <p className="mt-2 text-sm leading-relaxed text-mist">Выбери документы через системное окно iPhone. Текстовые и исходные файлы можно передать ядру для анализа, суммаризации и исправления.</p>
-              <input ref={filePicker} type="file" accept="*/*" multiple className="hidden" onChange={(e) => void importFiles(e.target.files)} />
               <button type="button" onClick={() => filePicker.current?.click()} className="mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl bg-gold px-4 font-medium text-ink">
                 <FileUp className="size-5" /> Выбрать файлы на iPhone
               </button>
