@@ -286,19 +286,55 @@ export function planReply(raw: string, memory: Memory[]): Plan {
   };
 }
 
-export type NeuralStructuralResult = { ok: true } | { ok: false; reason: "empty" | "control_chars" | "unclosed_code_fence" | "low_letter_ratio" | "triple_repeat" };
+export type NeuralStructuralResult = { ok: true } | { ok: false; reason: "empty" | "control_chars" | "unclosed_code_fence" | "malformed_json" | "low_letter_ratio" | "triple_repeat" };
 
+/**
+ * Structural integrity check for generated output.
+ * ULTRA additionally applies token logprob checks in neuralOk().
+ * The gateway has no per-token logprobs, so it intentionally uses only this
+ * deterministic structural check. Do not copy ULTRA's confidence gate here.
+ */
 export function neuralOkStructural(text: string): NeuralStructuralResult {
-  if (typeof text !== "string" || text.trim().length < 2) return { ok: false, reason: "empty" };
+  if (typeof text !== "string" || text.trim().length < 2) {
+    return { ok: false, reason: "empty" };
+  }
+
   const clean = text.trim();
-  if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(clean)) return { ok: false, reason: "control_chars" };
-  const fence = String.fromCharCode(96).repeat(3);
-  if ((clean.split(fence).length - 1) % 2 !== 0) return { ok: false, reason: "unclosed_code_fence" };
-  const letters = (clean.match(/[a-zа-яё]/gi) || []).length;
-  if (letters < clean.length * 0.4) return { ok: false, reason: "low_letter_ratio" };
+  if (/[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]/.test(clean)) {
+    return { ok: false, reason: "control_chars" };
+  }
+
+  const fence = "```";
+  if ((clean.split(fence).length - 1) % 2 !== 0) {
+    return { ok: false, reason: "unclosed_code_fence" };
+  }
+
+  const looksJson =
+    (clean.startsWith("{") && clean.endsWith("}")) ||
+    (clean.startsWith("[") && clean.endsWith("]"));
+  if (looksJson) {
+    try {
+      JSON.parse(clean);
+      return { ok: true };
+    } catch {
+      return { ok: false, reason: "malformed_json" };
+    }
+  }
+
+  // Code blocks are not prose; whitespace and indentation do not lower prose quality.
+  const prose = clean.replace(/```[\\s\\S]*?```/g, "");
+  const nonWhitespace = prose.replace(/\\s/g, "");
+  const letters = (nonWhitespace.match(/\\p{L}/gu) || []).length;
+  const numeric = (nonWhitespace.match(/\\p{N}/gu) || []).length;
+
+  if (letters === 0 && numeric > 0) return { ok: true };
+  if (nonWhitespace.length > 20 && letters < nonWhitespace.length * 0.4) {
+    return { ok: false, reason: "low_letter_ratio" };
+  }
+
   const counts = new Map<string, number>();
-  for (const line of clean.split(/\r?\n/).map((value) => value.trim()).filter(Boolean)) {
-    const key = line.toLowerCase().replace(/\s+/g, " ");
+  for (const line of clean.split(/\\r?\\n/).map((value) => value.trim()).filter(Boolean)) {
+    const key = line.toLowerCase().replace(/\\s+/g, " ");
     const count = (counts.get(key) ?? 0) + 1;
     if (count >= 3) return { ok: false, reason: "triple_repeat" };
     counts.set(key, count);
@@ -309,25 +345,8 @@ export function neuralOkStructural(text: string): NeuralStructuralResult {
 export function neuralOk(text: string, meanLogprob: number): boolean {
   if (!Number.isFinite(meanLogprob) || !neuralOkStructural(text).ok) return false;
   const clean = text.trim();
-  if (clean.length < 2) return false;
+  // ULTRA has token-level confidence; the gateway does not. This is intentionally
+  // stricter than the gateway's structural-only validation.
   if (meanLogprob < -4.2 && clean.length < 12) return false;
-  if ([...clean].some((char) => { const code = char.charCodeAt(0); return (code >= 0 && code <= 8) || code === 11 || code === 12 || (code >= 14 && code <= 31); })) return false;
-
-  const letters = (clean.match(/[a-zа-яё]/gi) || []).length;
-  if (letters < clean.length * 0.4) return false;
-  if (/(\S{2,})\s+\1\s+\1/i.test(clean)) return false;
-
-  const fenceMarker = String.fromCharCode(96).repeat(3);
-  const fenceCount = clean.split(fenceMarker).length - 1;
-  if (fenceCount % 2 !== 0) return false;
-
-  const lines = clean.split(/\r?\n/).map((line) => line.trim()).filter((line) => line.length >= 12);
-  const lineCounts = new Map<string, number>();
-  for (const line of lines) {
-    const normalized = line.toLowerCase().replace(/\s+/g, " ");
-    const count = (lineCounts.get(normalized) || 0) + 1;
-    if (count >= 3) return false;
-    lineCounts.set(normalized, count);
-  }
   return true;
 }
