@@ -1,3 +1,6 @@
+import { env } from "@/lib/env.server";
+import { readModelRuntimeConfig } from "./model-runtime-config.ts";
+import { parseModelReply } from "./model-contract.ts";
 import { formatProject, type Project } from "./coding-agent.ts";
 import { buildCompilerProject } from "./compiler.ts";
 import { createEngineeringPlan } from "./engineering-agent.ts";
@@ -6,6 +9,7 @@ import { buildProject } from "./coding-agent.ts";
 import { planResearch } from "./research-agent.ts";
 import { repairAndRerun } from "./repair.ts";
 import { runProject } from "./runner.ts";
+import { openWorkspace } from "./workspace.ts";
 
 export type CycleReport = {
   text: string;
@@ -13,32 +17,146 @@ export type CycleReport = {
   ran: boolean;
 };
 
+type GeneratedProject = { project: Project; model: string };
+
 function pickProject(text: string): Project {
   if (/компилятор/i.test(text)) return buildCompilerProject();
-  if (/операционн|свою ос|ядро|windows/i.test(text)) return buildOsProject();
+  if (/операционн|свою ос|ядро|windows|виндовс/i.test(text)) return buildOsProject();
   return buildProject(text);
+}
+
+function parseGeneratedProject(raw: string): Project | null {
+  const cleaned = raw.trim().replace(/^\x60{3}(?:json)?\s*/i, "").replace(/\s*\x60{3}$/i, "");
+  const start = cleaned.indexOf("{");
+  const end = cleaned.lastIndexOf("}");
+  if (start < 0 || end <= start) return null;
+  let value: unknown;
+  try {
+    value = JSON.parse(cleaned.slice(start, end + 1));
+  } catch {
+    return null;
+  }
+  if (!value || typeof value !== "object") return null;
+  const candidate = value as { title?: unknown; files?: unknown; next?: unknown };
+  if (typeof candidate.title !== "string" || !Array.isArray(candidate.files) || candidate.files.length < 1 || candidate.files.length > 40) return null;
+  const files = [];
+  for (const item of candidate.files) {
+    if (!item || typeof item !== "object") return null;
+    const file = item as { path?: unknown; content?: unknown };
+    if (typeof file.path !== "string" || typeof file.content !== "string") return null;
+    files.push({ path: file.path, content: file.content });
+  }
+  const project: Project = {
+    title: candidate.title.slice(0, 100),
+    files,
+    next: typeof candidate.next === "string" ? candidate.next.slice(0, 2_000) : "Уточнить требования, добавить тесты и проверить целевую сборку.",
+  };
+  try {
+    openWorkspace(project, { maxFiles: 40, maxFileBytes: 250_000, maxTotalBytes: 1_000_000 });
+  } catch {
+    return null;
+  }
+  return project;
+}
+
+/**
+ * Uses only the self-hosted OpenAI-compatible inference endpoint. No hosted
+ * AI API is called. If the sidecar is absent or returns invalid project data,
+ * the cycle falls back to the repository's deterministic starter templates.
+ */
+async function generateProjectWithLocalModel(goal: string): Promise<GeneratedProject | null> {
+  const configured = env("LLAMA_SERVER_URL");
+  if (!configured) return null;
+  let base: URL;
+  try {
+    base = new URL(configured);
+  } catch {
+    return null;
+  }
+  if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) return null;
+  const endpoint = new URL("/v1/chat/completions", base);
+  const apiKey = env("LLAMA_API_KEY");
+  const model = env("LLAMA_MODEL") ?? "local-model";
+  const limits = readModelRuntimeConfig(env);
+  const response = await fetch(endpoint, {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
+    },
+    body: JSON.stringify({
+      model,
+      temperature: 0.15,
+      max_tokens: Math.min(limits.maxTokens, 8_192),
+      stream: false,
+      messages: [
+        {
+          role: "system",
+          content: [
+            "Ты автономный инженер-программист PERSONAL AI CORE.",
+            "Создай конкретный многофайловый проект по запросу пользователя, а не план и не демонстрационную заглушку.",
+            "Верни только JSON: {\"title\":string,\"files\":[{\"path\":string,\"content\":string}],\"next\":string}.",
+            "Пути файлов — относительные POSIX. Не создавай скрытые файлы, секреты, абсолютные пути или ../.",
+            "Добавляй тесты, README и реальные исходники. Не заявляй о запуске, компиляции или проверке — их выполнит отдельный инструмент.",
+            "Если задача слишком велика, создай честный первый вертикальный срез и перечисли непокрытые части в next.",
+            "Не называй учебное ядро Windows 10 и не называй RTL-проект готовым Android-процессором.",
+          ].join("\n"),
+        },
+        { role: "user", content: goal },
+      ],
+    }),
+    signal: AbortSignal.timeout(limits.timeoutMs),
+    redirect: "error",
+  });
+  if (!response.ok) throw new Error(`Локальная модель вернула HTTP ${response.status}.`);
+  const contentType = response.headers.get("content-type") ?? "";
+  if (!contentType.toLowerCase().includes("application/json")) throw new Error("Локальная модель вернула не JSON.");
+  const raw = await response.text();
+  if (raw.length > 1_000_000) throw new Error("Ответ локальной модели слишком большой.");
+  let payload: unknown;
+  try {
+    payload = JSON.parse(raw);
+  } catch {
+    throw new Error("Локальная модель вернула повреждённый JSON.");
+  }
+  const reply = parseModelReply(payload);
+  if (!reply) throw new Error("Локальная модель не вернула текст проекта.");
+  const project = parseGeneratedProject(reply.text);
+  if (!project) throw new Error("Локальная модель вернула проект с неверной структурой или небезопасными путями.");
+  return { project, model: reply.model };
 }
 
 export async function runEngineeringCycle(text: string): Promise<CycleReport> {
   const plan = createEngineeringPlan(text);
   const research = planResearch(text);
-  const project = pickProject(text);
+  let generated: GeneratedProject | null = null;
+  let generationNote = "Использован встроенный стартовый шаблон: LLAMA_SERVER_URL не настроен или локальная модель недоступна.";
+  try {
+    generated = await generateProjectWithLocalModel(text);
+    if (generated) generationNote = `Проект сгенерирован локальной моделью: ${generated.model}.`;
+  } catch (error) {
+    generationNote = `Локальная генерация не удалась: ${error instanceof Error ? error.message : "неизвестная ошибка"}. Использован безопасный стартовый шаблон.`;
+  }
+  const project = generated?.project ?? pickProject(text);
+  // Validate every generated or template project before a runner sees it.
+  openWorkspace(project, { maxFiles: 40, maxFileBytes: 250_000, maxTotalBytes: 1_000_000 });
   const runnable = project.files.some((file) => file.path.endsWith(".test.js"));
-  const windows = /windows|\u0432индовс/i.test(text);
+  const windows = /windows|виндовс/i.test(text);
 
   const lines = [
     "1. Задача: " + plan.goal,
     "2. Исследование: " + research.steps.map((step) => step.query).join("; ") + ". Страницы не открыты, пока нет SEARCH_URL.",
     "3. Архитектура: " + plan.domain,
-    "4-5. Файлы:",
+    "4. Генерация: " + generationNote,
+    "5. Файлы:",
     formatProject(project),
   ];
 
   if (!runnable) {
-    lines.push("6. Компилятор здесь не запускался.");
-    lines.push("7-8. Править нечего: проверки не было.");
-    lines.push("9. Готов проект и инструкция. Сборка не подтверждена.");
-    if (windows) lines.push("Это учебное ядро, не Windows 10.");
+    lines.push("6. Компилятор или симулятор для этих файлов здесь не запускался.");
+    lines.push("7-8. Автоисправление не выполнялось: подходящий runner не настроен.");
+    lines.push("9. Исходники сформированы; сборка не подтверждена.");
+    if (windows) lines.push("Это не Windows 10: совместимость с Windows не реализована и не проверена.");
     return { text: lines.join("\n\n"), ok: false, ran: false };
   }
 
