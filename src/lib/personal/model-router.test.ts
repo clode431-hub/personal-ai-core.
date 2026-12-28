@@ -47,6 +47,14 @@ test("adds Linux, Java and Python engineering standards", () => {
   assert.match(languageGuidance("Создай приложение на C#"), /nullable reference types/);
   assert.match(languageGuidance("Сделай мобильное приложение на Flutter"), /null safety/);
   assert.match(languageGuidance("Напиши контракт на Solidity"), /reentrancy protection/);
+  assert.match(languageGuidance("Напиши модуль на C programming"), /C17\/C23/);
+  assert.match(languageGuidance("Создай приложение на Objective-C"), /ARC/);
+  assert.match(languageGuidance("Напиши скрипт PowerShell"), /Pester/);
+  assert.match(languageGuidance("Создай Terraform инфраструктуру"), /remote state locking/);
+  assert.match(languageGuidance("Подготовь Kubernetes manifests"), /readiness probes/);
+  assert.equal(routeTask("Напиши C programming module").role, "code");
+  assert.equal(routeTask("Создай приложение на Objective-C").role, "code");
+  assert.equal(routeTask("Напиши скрипт PowerShell").role, "code");
 });
 
 test("specialist prompts include verification and safety requirements", () => {
