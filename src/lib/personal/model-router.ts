@@ -83,6 +83,21 @@ export function languageGuidance(text: string): string {
   if (/javascript|\bjs\b|node\.js|nodejs/.test(q)) {
     return "Язык: JavaScript. Используй современный ES2022+, ESM, async/await, строгую проверку входных данных и встроенный node:test или указанный пользователем тестовый стек. Не используй eval и shell=true.";
   }
+  if (/\bobjective[- ]?c\b/.test(q)) {
+    return "Язык: Objective-C; ARC и ownership semantics, nullability annotations, blocks, безопасная работа с Foundation/UIKit и XCTest. Сверяйся с deployment target и не смешивай несовместимые Swift/Objective-C API.";
+  }
+  if (/\bpower ?shell\b|\bpwsh\b/.test(q)) {
+    return "Язык: PowerShell 7+; pipeline objects вместо текстового парсинга, параметризация функций, строгая обработка ошибок, безопасное quoting, проверка exit codes и Pester tests.";
+  }
+  if (/terraform|\bhcl\b/.test(q)) {
+    return "IaC: Terraform/HCL; закрепляй версии providers и modules, используй plan до apply, минимальные IAM-права, remote state locking, секреты вне state где возможно и проверку drift.";
+  }
+  if (/dockerfile|docker compose|\bkubernetes\b|\bk8s\b/.test(q)) {
+    return "Инфраструктура: контейнеры и Kubernetes. Используй non-root, минимальные образы, pinned versions, health/readiness probes, resource requests/limits, secrets management, network policies и reproducible deployment manifests.";
+  }
+  if (/\blanguage c\b|\bc programming\b/.test(q)) {
+    return "Язык: C17/C23 по требованиям проекта; проверяй ownership и lifetime, integer overflow, bounds, format strings, errno и системные вызовы. Используй compiler warnings, sanitizers и тесты; избегай неопределённого поведения.";
+  }
   if (/c\+\+|cpp|си\+\+/.test(q)) {
     return "Язык: C++. По умолчанию C++20; RAII, value semantics, const-correctness, std::span/string_view при уместности, smart pointers вместо ручного владения, исключения или error types последовательно. Учитывай UB, signed overflow, lifetime и границы буферов.";
   }
@@ -159,7 +174,7 @@ export function routeTask(text: string): Route {
   if (/исследуй|источник|документац|сравни библиотек|найди спецификац|проанализируй стандарт|веб[- ]?поиск|поиск в интернете|найди в интернете|актуальн.*информац|новости|прогноз|прогнозирован|рыночн.*анализ|аналитик.*данных/i.test(text)) {
     return { role: "research", env: "LLAMA_SERVER_URL", reason: "исследование и проверка технических источников" };
   }
-  if (/код|программ|скрипт|функци|класс|тест|исправ|рефактор|собери|компил|разработ|создай проект|реализ|api|backend|frontend|python|питон|javascript|typescript|linux|линукс|bash|c\+\+|\bjava\b|\brust\b|\bswift\b|\bkotlin\b|\bsql\b|c#|csharp|\.net|dotnet|php|laravel|symfony|ruby|rails|dart|flutter|\br\b|matlab|octave|scala|elixir|phoenix|haskell|\blua\b|\bperl\b|\bzig\b|solidity|ethereum|smart contract|\bassembly\b|ассемблер|\basm\b|godot|unity|unreal|игровой движок|html|css|react|node\.js|приложен|сайт|игр|бот/i.test(text)) {
+  if (/код|программ|скрипт|функци|класс|тест|исправ|рефактор|собери|компил|разработ|создай проект|реализ|api|backend|frontend|python|питон|javascript|typescript|linux|линукс|bash|c\+\+|\bjava\b|\brust\b|\bswift\b|\bkotlin\b|\bsql\b|c#|csharp|\.net|dotnet|objective[- ]?c|power ?shell|\bpwsh\b|terraform|\bhcl\b|dockerfile|docker compose|\bkubernetes\b|\bk8s\b|\bc programming\b|php|laravel|symfony|ruby|rails|dart|flutter|\br\b|matlab|octave|scala|elixir|phoenix|haskell|\blua\b|\bperl\b|\bzig\b|solidity|ethereum|smart contract|\bassembly\b|ассемблер|\basm\b|godot|unity|unreal|игровой движок|html|css|react|node\.js|приложен|сайт|игр|бот/i.test(text)) {
     return { role: "code", env: "LLAMA_SERVER_URL", reason: "разработка, исправление и проверка программного кода" };
   }
   return { role: "chat", env: "LLAMA_SERVER_URL", reason: "обычный диалог" };
