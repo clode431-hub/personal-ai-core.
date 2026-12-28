@@ -1,3 +1,4 @@
+import { readBoundedBody } from "./bounded-response.ts";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
 import { createServerFn } from "@tanstack/react-start";
@@ -67,8 +68,7 @@ export const fetchResearchPage = createServerFn({ method: "POST" })
       }
       const declared = Number(response.headers.get("content-length") ?? 0);
       if (declared > 2_000_000) throw new Error("Страница превышает лимит 2 МБ.");
-      const raw = await response.text();
-      if (raw.length > 2_000_000) throw new Error("Страница превышает лимит 2 МБ.");
+      const raw = await readBoundedBody(response, 2_000_000);
       return extractPageText(raw, current.toString());
     }
     throw new Error("Превышен лимит перенаправлений.");
