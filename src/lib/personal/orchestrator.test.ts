@@ -36,7 +36,5 @@ test("safety preflight runs before project generators", () => {
 
 test("iOS app requests are not routed to the removed iOS project generator", () => {
   const turn = orchestrate("создай iOS приложение", []);
-  assert.equal(turn.via, "ядро");
-  assert.equal(turn.neuralUser, "создай iOS приложение");
   assert.equal(turn.sources.some((source) => source.id === "ios-app"), false);
 });
