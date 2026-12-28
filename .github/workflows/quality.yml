@@ -31,6 +31,6 @@ jobs:
       - name: Training script unit tests
         run: python3 -m unittest discover -s scripts/training -p 'test_*.py' -v
       - name: Shell syntax
-        run: sh -n scripts/models/run-llama-server.sh && sh -n scripts/models/download-qwen3-1.7b.sh && sh -n scripts/train.sh
+        run: sh -n scripts/models/run-llama-server.sh && sh -n scripts/models/download-qwen3-1.7b.sh && sh -n scripts/train.sh && bash -n scripts/sandbox/run-in-docker.sh
       - name: Lint
         run: npm run lint
