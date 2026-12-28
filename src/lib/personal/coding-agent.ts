@@ -86,28 +86,27 @@ endmodule
     },
     {
       path: "README.md",
-      content: `# ${title}
-
-Educational 8-bit multi-cycle CPU implemented in SystemVerilog.
-
-## Instruction set
-
-- \`LDI n\`: load immediate into accumulator
-- \`ADD n\`: add immediate
-- \`SUB n\`: subtract immediate
-- \`JMP n\`: absolute jump
-- \`JZ n\`: jump if accumulator is zero
-- \`HLT\`: halt
-
-## Simulate
-
-```sh
-iverilog -g2012 -s tiny8_cpu_tb -o sim/tiny8.out rtl/tiny8_cpu.sv sim/tiny8_cpu_tb.sv
-vvp sim/tiny8.out
-```
-
-This is a small educational CPU design, not an ARM-compatible or Android-ready chip. It requires simulation and synthesis validation before any FPGA deployment. Physical silicon fabrication is a separate manufacturing process.
-`,
+      content: [
+        "# " + title,
+        "",
+        "Educational 8-bit multi-cycle CPU implemented in SystemVerilog.",
+        "",
+        "## Instruction set",
+        "",
+        "- LDI n: load immediate into accumulator",
+        "- ADD n: add immediate",
+        "- SUB n: subtract immediate",
+        "- JMP n: absolute jump",
+        "- JZ n: jump if accumulator is zero",
+        "- HLT: halt",
+        "",
+        "## Simulate",
+        "",
+        "iverilog -g2012 -s tiny8_cpu_tb -o sim/tiny8.out rtl/tiny8_cpu.sv sim/tiny8_cpu_tb.sv",
+        "vvp sim/tiny8.out",
+        "",
+        "This is a small educational CPU design, not an ARM-compatible or Android-ready chip. It requires simulation and synthesis validation before any FPGA deployment. Physical silicon fabrication is a separate manufacturing process.",
+      ].join("\n"),
     },
   ];
 }
@@ -124,7 +123,7 @@ function software(title: string): ProjectFile[] {
     },
     {
       path: "README.md",
-      content: `# ${title}\n\nРабочий стартовый каркас. Проверка: \`node --test src/main.test.js\`.\n`,
+      content: "# " + title + "\n\nРабочий стартовый каркас. Проверка: node --test src/main.test.js.\n",
     },
   ];
 }
