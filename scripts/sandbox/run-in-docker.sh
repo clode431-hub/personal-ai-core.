@@ -18,6 +18,25 @@ if ! command -v docker >/dev/null 2>&1; then
   exit 69
 fi
 image="${PERSONAL_AI_SANDBOX_IMAGE:-personal-ai-toolchain:latest}"
+memory="${PERSONAL_AI_SANDBOX_MEMORY:-2g}"
+cpus="${PERSONAL_AI_SANDBOX_CPUS:-2}"
+timeout_seconds="${PERSONAL_AI_SANDBOX_TIMEOUT:-30}"
+if [[ ! "$memory" =~ ^[1-9][0-9]*(m|g)$ ]]; then
+  echo "Invalid PERSONAL_AI_SANDBOX_MEMORY; use e.g. 512m or 2g." >&2
+  exit 64
+fi
+if [[ ! "$cpus" =~ ^[1-9][0-9]*(\.[0-9]+)?$ ]]; then
+  echo "Invalid PERSONAL_AI_SANDBOX_CPUS; use a positive number." >&2
+  exit 64
+fi
+if [[ ! "$timeout_seconds" =~ ^[1-9][0-9]{0,3}$ ]]; then
+  echo "Invalid PERSONAL_AI_SANDBOX_TIMEOUT; use 1..9999 seconds." >&2
+  exit 64
+fi
+if ! command -v timeout >/dev/null 2>&1; then
+  echo "GNU timeout is required; refusing to run without a hard wall-clock limit." >&2
+  exit 69
+fi
 if ! docker image inspect "$image" >/dev/null 2>&1; then
   echo "Sandbox image '$image' is missing. Build docker/sandbox/Dockerfile first." >&2
   exit 69
@@ -43,15 +62,15 @@ case "$1" in
   *) echo "Command is not allowlisted: $1" >&2; exit 64 ;;
 esac
 
-exec docker run --rm --init \
+exec timeout --signal=TERM --kill-after=5s "${timeout_seconds}s" docker run --rm --init \
   --network none \
   --read-only \
   --cap-drop ALL \
   --security-opt no-new-privileges:true \
   --pids-limit 128 \
-  --memory "${PERSONAL_AI_SANDBOX_MEMORY:-2g}" \
-  --memory-swap "${PERSONAL_AI_SANDBOX_MEMORY:-2g}" \
-  --cpus "${PERSONAL_AI_SANDBOX_CPUS:-2}" \
+  --memory "$memory" \
+  --memory-swap "$memory" \
+  --cpus "$cpus" \
   --ulimit nofile=256:256 \
   --ulimit fsize=104857600:104857600 \
   --tmpfs /tmp:rw,noexec,nosuid,nodev,size=256m \
