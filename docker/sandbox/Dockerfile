@@ -1,11 +1,10 @@
-FROM ubuntu:24.04
+FROM node:22-bookworm-slim
 
 ENV DEBIAN_FRONTEND=noninteractive
 RUN apt-get update && apt-get install -y --no-install-recommends \
     bash ca-certificates coreutils findutils git \
     python3 python3-pip python3-venv \
-    nodejs npm \
-    openjdk-21-jdk-headless \
+    default-jdk-headless \
     build-essential cmake ninja-build pkg-config \
     iverilog verilator \
     && rm -rf /var/lib/apt/lists/*
