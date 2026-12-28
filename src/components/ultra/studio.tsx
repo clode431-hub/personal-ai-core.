@@ -330,7 +330,7 @@ export function Studio() {
     let final = "";
     let via: Msg["via"] = "библиотека";
     try {
-      if (/(разработай|создай проект|компилятор|свою ос|процессор)/i.test(q)) {
+      if (/(разработай|создай проект|компилятор|свою ос|процессор|операционн|виндовс|windows)/i.test(q)) {
         const { runEngineeringChat } = await import("@/lib/personal/engineering-chat");
         const result = await runEngineeringChat({ data: { question: q } });
         if (gen.current === token) {
