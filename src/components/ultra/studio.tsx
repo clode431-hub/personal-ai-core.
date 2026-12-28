@@ -1279,6 +1279,8 @@ function Intro({ onDone }: { onDone: (profile: Profile) => void }) {
   const [step, setStep] = useState<"welcome" | "tour" | "account">("welcome");
   const [slide, setSlide] = useState(0);
   const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [code, setCode] = useState("");
   const [note, setNote] = useState("");
   const portrait = assetPath("/robot.jpg");
 
@@ -1403,10 +1405,29 @@ function Intro({ onDone }: { onDone: (profile: Profile) => void }) {
       </button>
       {note ? <p role="alert" className="mt-3 text-center text-sm text-gold">{note}</p> : null}
       <div className="mt-5 rounded-2xl border border-ivory/10 bg-panel p-4">
-        <p className="text-sm font-medium">Регистрация по email</p>
-        <p className="mt-1 text-xs leading-relaxed text-mist">
-          Временно недоступна: в этой сборке отключён сервер авторизации и не настроена отправка писем. Для настоящего аккаунта нужно подключить базу данных и почтовый сервер. Не вводи здесь пароль или чужой email.
-        </p>
+        <p className="text-sm font-medium">Код на почту</p>
+        <p className="mt-1 text-xs leading-relaxed text-mist">Письмо уходит только если на сервере задан SMTP. В IPA без сервера код не придёт.</p>
+        <input value={email} onChange={(e) => setEmail(e.target.value)} type="email" placeholder="Email" className="mt-3 h-12 w-full rounded-2xl border border-ivory/10 bg-ink px-4 outline-none" />
+        <button type="button" className="mt-3 h-11 w-full rounded-full border border-gold/50 text-sm text-gold" onClick={async () => {
+          try {
+            const { requestMailCode } = await import("@/lib/personal/mail-code");
+            const result = await requestMailCode({ data: { email: email.trim() } });
+            setNote(result.message);
+          } catch {
+            setNote("Сервер почты недоступен. Проверь SMTP и что приложение запущено не только как IPA.");
+          }
+        }}>Прислать код</button>
+        <input value={code} onChange={(e) => setCode(e.target.value)} inputMode="numeric" placeholder="Код из письма" className="mt-3 h-12 w-full rounded-2xl border border-ivory/10 bg-ink px-4 outline-none" />
+        <button type="button" className="mt-3 h-11 w-full rounded-full bg-gold text-sm font-medium text-ink" onClick={async () => {
+          try {
+            const { confirmMailCode } = await import("@/lib/personal/mail-code");
+            const result = await confirmMailCode({ data: { email: email.trim(), code: code.trim() } });
+            setNote(result.message);
+            if (result.ok && name.trim().length >= 2) onDone({ name: name.trim(), email: email.trim() });
+          } catch {
+            setNote("Код не проверен: сервер не ответил.");
+          }
+        }}>Подтвердить почту</button>
       </div>
     </div>
   );
