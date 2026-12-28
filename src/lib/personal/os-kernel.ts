@@ -73,7 +73,7 @@ static void serial_write(const char *text) {
 
 static void vga_write(const char *text) {
   while (*text && cursor < 80u * 25u) {
-    if (*text == '\\n') {
+    if (*text == 10) {
       cursor = ((cursor / 80u) + 1u) * 80u;
       ++text;
       continue;
@@ -84,9 +84,9 @@ static void vga_write(const char *text) {
 
 void kernel_main(void) {
   serial_init();
-  vga_write("PERSONAL AI CORE OS\\nBooted with GRUB Multiboot\\n");
-  serial_write("PERSONAL_AI_CORE_OS_BOOT_OK\\n");
-  serial_write("32-bit x86 educational kernel is running.\\n");
+  vga_write("PERSONAL AI CORE OS");
+  serial_write("PERSONAL_AI_CORE_OS_BOOT_OK");
+  serial_write("32-bit x86 educational kernel is running.");
   for (;;) __asm__ volatile ("hlt");
 }
 `,
