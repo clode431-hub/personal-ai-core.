@@ -10,8 +10,15 @@ export type RunResult = {
   output: string;
 };
 
-function runnable(project: Project): boolean {
-  return project.files.some((file) => file.path.endsWith(".test.js"));
+export function projectCommand(project: Project): string | null {
+  const paths = project.files.map((file) => file.path);
+  if (paths.some((path) => path.endsWith(".test.js"))) return "node --test src/main.test.js";
+  if (paths.includes("test_main.py")) return "python3 -m unittest test_main.py";
+  if (paths.includes("main.c")) return "gcc -o app main.c && ./app";
+  if (paths.includes("Main.java")) return "javac Main.java && java Main";
+  if (paths.includes("main.rs")) return "rustc main.rs -o app && ./app";
+  if (paths.includes("main.swift")) return "swiftc main.swift -o app && ./app";
+  return null;
 }
 
 async function writeProject(root: string, project: Project): Promise<void> {
@@ -24,7 +31,12 @@ async function writeProject(root: string, project: Project): Promise<void> {
 
 function runCommand(root: string, command: string, timeoutMs: number): Promise<RunResult> {
   return new Promise((resolve) => {
-    const child = spawn(command, { cwd: root, shell: true, timeout: timeoutMs });
+    const child = spawn(command, {
+      cwd: root,
+      shell: true,
+      timeout: timeoutMs,
+      env: { PATH: process.env.PATH, HOME: root, TMPDIR: root },
+    });
     let output = "";
     const take = (chunk: Buffer) => {
       if (output.length < 8000) output += chunk.toString("utf8");
@@ -36,16 +48,16 @@ function runCommand(root: string, command: string, timeoutMs: number): Promise<R
   });
 }
 
-export async function runProject(project: Project, timeoutMs = 15_000): Promise<RunResult> {
-  if (!runnable(project)) {
+export async function runProject(project: Project, timeoutMs = 20_000): Promise<RunResult> {
+  const command = projectCommand(project);
+  if (!command) {
     return {
       ok: false,
       command: "",
-      output: "Для этого проекта нет запускаемого JS-теста. Verilog здесь не симулирую.",
+      output: "Для этого проекта нет команды запуска. Verilog здесь не симулирую.",
     };
   }
   const root = await mkdtemp(join(tmpdir(), "personal-ai-"));
-  const command = "node --test src/main.test.js";
   try {
     await writeProject(root, project);
     return await runCommand(root, command, timeoutMs);
