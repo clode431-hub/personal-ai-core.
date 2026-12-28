@@ -153,7 +153,7 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
   });
 
 
-/** Authenticated readiness probe. Verifies both health and the OpenAI-compatible model listing. */
+/** Authenticated readiness probe. Verifies health, model listing and one tiny real completion. */
 export const getLocalModelStatus = createServerFn({ method: "GET" })
   .middleware([authMiddleware])
   .handler(async (): Promise<LocalModelStatus> => {
@@ -207,8 +207,45 @@ export const getLocalModelStatus = createServerFn({ method: "GET" })
         return { state: "unreachable", message: "llama.cpp отвечает, но не сообщает ни одной загруженной модели через /v1/models.", checkedAt };
       }
       const first = data[0] as { id?: unknown } | null;
-      const modelId = first && typeof first.id === "string" ? first.id.slice(0, 120) : "модель загружена";
-      return { state: "ready", message: `Сервер модели доступен; загружена модель: ${modelId}. Генерация ещё не проверялась.`, checkedAt };
+      const modelId = first && typeof first.id === "string" ? first.id.slice(0, 120) : "";
+      if (!modelId) {
+        return { state: "unreachable", message: "Модель перечислена, но её идентификатор отсутствует.", checkedAt };
+      }
+      const smoke = await fetch(new URL("/v1/chat/completions", base), {
+        method: "POST",
+        headers: { ...headers, "content-type": "application/json", accept: "application/json" },
+        body: JSON.stringify({
+          model: modelId,
+          messages: [{ role: "user", content: "Ответь одним словом: OK" }],
+          temperature: 0,
+          max_tokens: 8,
+          stream: false,
+        }),
+        signal: AbortSignal.timeout(20_000),
+        redirect: "error",
+      });
+      if (!smoke.ok) {
+        return { state: "unreachable", message: `Модель загружена (${modelId}), но тестовая генерация вернула HTTP ${smoke.status}.`, checkedAt };
+      }
+      if (!(smoke.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
+        return { state: "unreachable", message: "Тестовая генерация вернула ответ не в JSON.", checkedAt };
+      }
+      const smokeRaw = await readBoundedBody(smoke, 64_000);
+      let smokePayload: unknown;
+      try { smokePayload = JSON.parse(smokeRaw); } catch {
+        return { state: "unreachable", message: "Тестовая генерация вернула повреждённый JSON.", checkedAt };
+      }
+      const choices = smokePayload && typeof smokePayload === "object"
+        ? (smokePayload as { choices?: unknown }).choices
+        : undefined;
+      const firstChoice = Array.isArray(choices) ? choices[0] : null;
+      const message = firstChoice && typeof firstChoice === "object"
+        ? (firstChoice as { message?: { content?: unknown } }).message
+        : undefined;
+      if (!message || typeof message.content !== "string" || !message.content.trim()) {
+        return { state: "unreachable", message: "Модель отвечает на HTTP, но тестовая генерация не вернула текст.", checkedAt };
+      }
+      return { state: "ready", message: `Модель загружена и тестовая генерация прошла: ${modelId}.`, checkedAt };
     } catch (error) {
       const detail = error instanceof Error && error.name === "TimeoutError"
         ? "тайм-аут проверки"
