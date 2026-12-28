@@ -27,7 +27,7 @@ export function repairProject(project: Project): { project: Project; changed: st
 
 export async function repairAndRerun(project: Project): Promise<RepairReport> {
   const before = await runProject(project);
-  if (before.ok || before.output.includes("Запуск отключён") || before.output.includes("нет поддерживаемого")) {\n    return { before, after: null, changed: null };\n  }
+  if (before.ok || before.output.includes("Запуск отключён") || before.output.includes("нет поддерживаемый")) {
   const repaired = repairProject(project);
   if (!repaired.changed) return { before, after: null, changed: null };
   return { before, after: await runProject(repaired.project), changed: repaired.changed };
