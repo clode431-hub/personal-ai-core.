@@ -25,8 +25,10 @@ export type WorkspaceErrorCode =
   | "workspace_too_large";
 
 export class WorkspacePolicyError extends Error {
-  constructor(public readonly code: WorkspaceErrorCode, message: string) {
+  readonly code: WorkspaceErrorCode;
+  constructor(code: WorkspaceErrorCode, message: string) {
     super(message);
+    this.code = code;
     this.name = "WorkspacePolicyError";
   }
 }
