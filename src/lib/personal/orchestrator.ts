@@ -15,6 +15,7 @@ import { reflect } from "./reflect.ts";
 import { withSources } from "./compose.ts";
 import { classifyTask } from "./reasoning.ts";
 import { createTaskPlan, type TaskPlan } from "./task-plan.ts";
+import { safetyBlockRequest } from "./safety-block.ts";
 
 export type Source = {
   kind: "memory" | "tool" | "library";
@@ -88,6 +89,11 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
 
   if (!clean) {
     return finish("Я слушаю.", "инструмент", mode, plan, [], null);
+  }
+
+  const safetyBlock = safetyBlockRequest(clean);
+  if (safetyBlock) {
+    return finish(safetyBlock.message, "инструмент", mode, plan, [], null);
   }
 
   const advancedCompilerRequest = /\b(?:rust|c\+\+|zig|swift)\b|квант|оптимизир|полноценн|production/i.test(clean);
