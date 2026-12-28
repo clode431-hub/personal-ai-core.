@@ -15,7 +15,7 @@ docker build -t personal-ai-toolchain:latest -f docker/sandbox/Dockerfile .
 ## Запуск
 
 ```bash
-scripts/sandbox/run-in-docker.sh ./workspace node --test src/main.test.js
+bash scripts/sandbox/run-in-docker.sh ./workspace node --test src/main.test.js
 scripts/sandbox/run-in-docker.sh ./workspace python3 -m unittest
 scripts/sandbox/run-in-docker.sh ./workspace g++ -std=c++20 -O2 -Wall -Wextra -o /tmp/program main.cpp
 scripts/sandbox/run-in-docker.sh ./workspace iverilog -g2012 -s tiny8_cpu_tb -o /tmp/tb rtl/tiny8_cpu.sv sim/tiny8_cpu_tb.sv
