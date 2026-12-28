@@ -29,7 +29,7 @@ test("detects actual repeated lines and suspicious prose ratio", () => {
 
 test("warns on numbers not supported by supplied sources for non-gateway answers", () => {
   const result = reflect("Ответ 12345 приблизительно.", plan, {
-    sources: [{ kind: "tool", id: "calc", text: "результат: 999" }],
+    sources: [{ kind: "library", id: "doc-1", text: "результат: 999" }],
     memory: [],
     question: "q",
   });
