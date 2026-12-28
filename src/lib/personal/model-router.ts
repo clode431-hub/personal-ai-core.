@@ -1,3 +1,5 @@
+import { formatCoderProfile } from "./coder-profile.ts";
+
 export type ModelRole = "chat" | "code" | "research" | "hardware";
 
 export type Route = {
@@ -142,6 +144,7 @@ export function systemPrompt(role: ModelRole): string {
       "Перед выдачей мысленно проведи code review: импорты, типы, граничные случаи, race conditions, ресурсы, пути файлов, тесты и соответствие требованиям.",
       "Если формируешь проект, верни полный JSON-объект по заданной схеме. Пути только относительные POSIX, без ../, абсолютных путей и секретов. Включай README, тесты и команды проверки.",
       "Различай написание исходников, успешную сборку, прохождение тестов и готовность к production. Указывай, что реально проверено.",
+      formatCoderProfile(),
     ],
     research: [
       "Работай как технический исследователь. Разделяй подтверждённые факты, выводы и неизвестное.",
