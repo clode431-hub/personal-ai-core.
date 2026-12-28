@@ -256,7 +256,7 @@ export async function runEngineeringCycle(text: string): Promise<CycleReport> {
     lines.push("7-9. Исходники сформированы и проверены на структуру; компиляция и тесты не подтверждены.");
     if (windows) lines.push("Это не Windows 10: совместимость с Windows не реализована и не проверена.");
     lines.push(gaps());
-    return { text: lines.join("\\n\\n"), ok: false, ran: false };
+    return { text: lines.join("\n\n"), ok: false, ran: false };
   }
   lines.push(`6. Запуск: ${first.command}`);
   lines.push(`7. Проверка Node.js smoke-test: ${first.ok ? "прошла" : "не прошла"}`);
