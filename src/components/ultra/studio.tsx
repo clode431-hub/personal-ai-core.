@@ -1279,9 +1279,6 @@ function Intro({ onDone }: { onDone: (profile: Profile) => void }) {
   const [step, setStep] = useState<"welcome" | "tour" | "account">("welcome");
   const [slide, setSlide] = useState(0);
   const [name, setName] = useState("");
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [repeat, setRepeat] = useState("");
   const [note, setNote] = useState("");
   const portrait = assetPath("/robot.jpg");
 
@@ -1311,9 +1308,7 @@ function Intro({ onDone }: { onDone: (profile: Profile) => void }) {
         <button type="button" className="violet-btn mt-auto h-12 rounded-full text-sm font-medium" onClick={() => setStep("tour")}>
           Начать
         </button>
-        <button type="button" className="mt-3 text-sm text-mist" onClick={() => setStep("account")}>
-          Уже есть аккаунт? <span className="text-gold">Войти</span>
-        </button>
+        <p className="mt-3 text-center text-xs text-mist">Регистрация и вход по email пока не подключены. Можно продолжить в локальном режиме.</p>
       </div>
     );
   }
@@ -1328,13 +1323,13 @@ function Intro({ onDone }: { onDone: (profile: Profile) => void }) {
       {
         title: "Код, память, голос.",
         accent: "Всё рядом.",
-        body: "Пиши задачи, сохраняй факты и слушай ответ. Чужие облачные модели не подключаются.",
+        body: "Пиши задачи, сохраняй факты и слушай ответ. Возможности зависят от подключённых инструментов.",
       },
     ];
     const current = slides[slide];
     return (
       <div className="mx-auto flex h-dvh w-full max-w-md flex-col bg-ink px-6 py-6 text-ivory">
-        <button type="button" className="self-end text-sm text-mist" onClick={() => onDone({ name: "друг", email: "" })}>
+        <button type="button" className="self-end text-sm text-mist" onClick={() => setStep("account")}>
           Пропустить
         </button>
         <div className="relative mx-auto mt-4 h-64 w-64">
@@ -1376,56 +1371,42 @@ function Intro({ onDone }: { onDone: (profile: Profile) => void }) {
         <h1 className="mt-3 text-2xl font-semibold">
           PERSONAL <span className="text-gold">AI</span>
         </h1>
-        <h2 className="mt-4 text-xl font-semibold">Создание аккаунта</h2>
-        <p className="mt-2 text-sm text-mist">Это профиль на устройстве, не регистрация с кодом. Письмо не придёт, пока не подключён почтовый сервер.</p>
+        <h2 className="mt-4 text-xl font-semibold">Локальный профиль</h2>
+        <p className="mt-2 text-sm leading-relaxed text-mist">
+          Это имя хранится только на этом устройстве. Сейчас серверная регистрация, проверка email и вход по паролю не подключены. Мы не будем просить пароль или принимать фиктивный email.
+        </p>
       </div>
       <label className="mt-6 block">
-        <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Имя" className="h-12 w-full rounded-2xl border border-ivory/10 bg-panel px-4 outline-none" />
-      </label>
-      <label className="mt-3 block">
-        <input value={email} onChange={(e) => setEmail(e.target.value)} placeholder="Email" type="email" className="h-12 w-full rounded-2xl border border-ivory/10 bg-panel px-4 outline-none" />
-      </label>
-      <label className="mt-3 block">
-        <input value={password} onChange={(e) => setPassword(e.target.value)} placeholder="Пароль" type="password" className="h-12 w-full rounded-2xl border border-ivory/10 bg-panel px-4 outline-none" />
-      </label>
-      <label className="mt-3 block">
-        <input value={repeat} onChange={(e) => setRepeat(e.target.value)} placeholder="Повторите пароль" type="password" className="h-12 w-full rounded-2xl border border-ivory/10 bg-panel px-4 outline-none" />
+        <span className="mb-2 block text-xs text-mist">Как к тебе обращаться</span>
+        <input
+          value={name}
+          onChange={(e) => setName(e.target.value)}
+          autoComplete="given-name"
+          maxLength={40}
+          placeholder="Имя"
+          className="h-12 w-full rounded-2xl border border-ivory/10 bg-panel px-4 outline-none focus:border-gold"
+        />
       </label>
       <button
         type="button"
-        className="violet-btn mt-5 h-12 rounded-full text-sm font-medium"
+        className="violet-btn mt-5 h-12 rounded-full text-sm font-medium disabled:opacity-40"
+        disabled={name.trim().length < 2}
         onClick={() => {
           if (name.trim().length < 2) {
-            setNote("Напиши имя — им я буду здороваться.");
+            setNote("Имя должно содержать хотя бы два символа.");
             return;
           }
-          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
-            setNote("Нужен настоящий email. Любой текст сюда не проходит.");
-            return;
-          }
-          if (password.length < 8 || password !== repeat) {
-            setNote("Пароль от 8 символов, и повтор должен совпасть.");
-            return;
-          }
-          setNote("Код на почту не уходит: почтовый сервер не подключён. Это профиль на устройстве, не подтверждённая регистрация.");
-          onDone({ name: name.trim(), email: email.trim() });
+          onDone({ name: name.trim(), email: "" });
         }}
       >
-        Создать аккаунт
+        Продолжить без аккаунта
       </button>
-      {note ? <p className="mt-3 text-center text-sm text-gold">{note}</p> : null}
-      <p className="mt-4 text-center text-xs text-mist">Apple, Google и Telegram сюда не подключены.</p>
-      <div className="mt-3 grid grid-cols-3 gap-3">
-        {["Apple", "Google", "Telegram"].map((brand) => (
-          <button
-            key={brand}
-            type="button"
-            onClick={() => setNote(`${brand} не подключён. Создай профиль на этом устройстве.`)}
-            className="h-12 rounded-2xl border border-ivory/10 text-xs"
-          >
-            {brand}
-          </button>
-        ))}
+      {note ? <p role="alert" className="mt-3 text-center text-sm text-gold">{note}</p> : null}
+      <div className="mt-5 rounded-2xl border border-ivory/10 bg-panel p-4">
+        <p className="text-sm font-medium">Регистрация по email</p>
+        <p className="mt-1 text-xs leading-relaxed text-mist">
+          Временно недоступна: в этой сборке отключён сервер авторизации и не настроена отправка писем. Для настоящего аккаунта нужно подключить базу данных и почтовый сервер. Не вводи здесь пароль или чужой email.
+        </p>
       </div>
     </div>
   );
