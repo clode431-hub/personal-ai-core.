@@ -1,34 +1,25 @@
 #!/usr/bin/env bash
-# Starts a real open foundation model for PERSONAL AI.
-# The chat already calls this server through LLAMA_SERVER_URL.
-# Compact on-device weights stay as a fallback; this does not replace them.
-set -euo pipefail
+# Start the model downloaded by scripts/models/bootstrap-local-ai.sh.
+set -Eeuo pipefail
 
-MODEL_PATH="${LLAMA_MODEL_PATH:-./models/Qwen3-14B-Q5_K_M.gguf}"
-HOST="${LLAMA_HOST:-127.0.0.1}"
-PORT="${LLAMA_PORT:-8081}"
-CTX="${LLAMA_CTX:-8192}"
-THREADS="${LLAMA_THREADS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 4)}"
-
-if [[ ! -f "$MODEL_PATH" ]]; then
-  echo "Нет файла модели: $MODEL_PATH" >&2
-  echo "Скачай GGUF, например Qwen3-14B-Q5_K_M, и положи в models/." >&2
-  echo "Источник: https://huggingface.co/Qwen" >&2
-  exit 1
+MODEL_PATH="${LLAMA_MODEL_PATH:-}"
+if [ -z "$MODEL_PATH" ]; then
+  for candidate in ./models/qwen3-1.7b/*.gguf ./models/qwen3-4b/*.gguf ./models/qwen3-8b/*.gguf ./models/qwen3-0.6b/*.gguf; do
+    if [ -f "$candidate" ]; then MODEL_PATH="$candidate"; break; fi
+  done
 fi
-
+if [ -z "$MODEL_PATH" ] || [ ! -f "$MODEL_PATH" ]; then
+  echo "GGUF model not found. Run: MODEL_PROFILE=1.7b sh scripts/models/bootstrap-local-ai.sh" >&2
+  exit 2
+fi
 if ! command -v llama-server >/dev/null 2>&1; then
-  echo "Не найден llama-server. Собери llama.cpp: https://github.com/ggml-org/llama.cpp" >&2
-  exit 1
+  echo "llama-server not found. Run scripts/models/bootstrap-local-ai.sh or set LLAMA_SERVER_BIN." >&2
+  exit 2
 fi
 
-echo "Модель: $MODEL_PATH"
-echo "Адрес: http://$HOST:$PORT"
-echo "В .env проекта: LLAMA_SERVER_URL=http://$HOST:$PORT"
-exec llama-server \
-  --model "$MODEL_PATH" \
-  --host "$HOST" \
-  --port "$PORT" \
-  --ctx-size "$CTX" \
-  --threads "$THREADS" \
-  --n-gpu-layers "${LLAMA_GPU_LAYERS:-99}"
+export MODEL_PATH
+export LLAMA_CTX_SIZE="${LLAMA_CTX_SIZE:-2048}"
+export LLAMA_HOST="${LLAMA_HOST:-127.0.0.1}"
+export LLAMA_PORT="${LLAMA_PORT:-8081}"
+export LLAMA_THREADS="${LLAMA_THREADS:-$(getconf _NPROCESSORS_ONLN 2>/dev/null || echo 2)}"
+exec "$(dirname "$0")/../models/run-llama-server.sh"
