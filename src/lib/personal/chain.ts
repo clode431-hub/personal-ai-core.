@@ -9,6 +9,8 @@ export type ChainHit = { text: string; tool: string };
 function windows(text: string): string[] {
   const cuts = text.split(/\s*(?:;|\n|а также|plus)\s+/i);
   return cuts.flatMap((cut) => {
+    const split = cut.match(/^(.*?(?:дней между|сколько дней).*?)\s+и\s+(\d+\s*%.*)$/i);
+    if (split) return [split[1], split[2]];
     const dated = cut.match(/.*?(?:дней между|сколько дней)[^.?!]*/i);
     if (!dated) return [cut];
     const rest = cut.slice(dated[0].length).replace(/^\s*(?:и|and)\s+/i, "");
