@@ -18,7 +18,7 @@ export function readModelRuntimeConfig(
   read: (name: string) => string | undefined,
 ): ModelRuntimeConfig {
   return {
-    maxTokens: positiveInteger(read("LLAMA_MAX_TOKENS"), 8_192, 256, 131_072),
-    timeoutMs: positiveInteger(read("LLAMA_TIMEOUT_MS"), 120_000, 5_000, 300_000),
+    maxTokens: positiveInteger(read("LLAMA_MAX_TOKENS"), 16_384, 256, 131_072),
+    timeoutMs: positiveInteger(read("LLAMA_TIMEOUT_MS"), 240_000, 5_000, 300_000),
   };
 }
