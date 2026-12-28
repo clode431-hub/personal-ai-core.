@@ -238,7 +238,8 @@ export async function runEngineeringCycle(text: string): Promise<CycleReport> {
     lines.push("7-8. Автоисправление не выполнялось: подходящий runner не настроен.");
     lines.push("9. Исходники сформированы; сборка не подтверждена.");
     if (windows) lines.push("Это не Windows 10: совместимость с Windows не реализована и не проверена.");
-    lines.push(gaps());\n  return { text: lines.join("\n\n"), ok: false, ran: false };
+    lines.push(gaps());
+    return { text: lines.join("\n\n"), ok: false, ran: false };
   }
 
   const first = await runProject(project);
@@ -247,17 +248,20 @@ export async function runEngineeringCycle(text: string): Promise<CycleReport> {
   if (nativeProject) {
     lines.push("Нативная сборка ядра/RTL и запуск в QEMU/симуляторе не выполнялись этим runner. Успешный Node.js smoke-test не подтверждает работу ОС или процессора.");
     if (windows) lines.push("Это не Windows 10: совместимость с Windows не реализована и не проверена.");
-    lines.push(gaps());\n  return { text: lines.join("\n\n"), ok: false, ran: true };
+    lines.push(gaps());
+    return { text: lines.join("\n\n"), ok: false, ran: true };
   }
   if (!first.ok) {
     const repaired = await repairAndRerun(project);
     lines.push(repaired.after ? `8. Правка ${repaired.changed}: ${repaired.after.ok ? "прошло" : "снова упало"}` : "8. Автоправки нет.");
     lines.push(`9. Итог: ${repaired.after?.ok ? "проект прошёл проверку" : "проект выдан, проверка не прошла"}.`);
     if (windows) lines.push("Это учебное ядро, не Windows 10.");
-    lines.push(gaps());\n  return { text: lines.join("\n\n"), ok: Boolean(repaired.after?.ok), ran: true };
+    lines.push(gaps());
+    return { text: lines.join("\n\n"), ok: Boolean(repaired.after?.ok), ran: true };
   }
   lines.push("8. Правка не понадобилась.");
   lines.push("9. Проект, исходники и проверка готовы.");
   if (windows) lines.push("Это учебное ядро, не Windows 10.");
-  lines.push(gaps());\n  return { text: lines.join("\n\n"), ok: true, ran: true };
+  lines.push(gaps());
+    return { text: lines.join("\n\n"), ok: true, ran: true };
 }
