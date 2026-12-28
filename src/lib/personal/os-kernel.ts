@@ -172,44 +172,7 @@ test("identifies the generated OS project", () => {
       },
       {
         path: "README.md",
-        content: `# PERSONAL AI CORE OS
-
-A minimal bootable 32-bit x86 educational kernel using the GRUB Multiboot protocol.
-
-## Build prerequisites
-
-- GCC with 32-bit output support
-- NASM
-- GNU ld with the i386 emulation target
-- GRUB tools: grub-file and grub-mkrescue
-- xorriso
-
-On Debian/Ubuntu:
-
-\`\`\`sh
-sudo apt-get update
-sudo apt-get install -y build-essential gcc-multilib nasm grub-pc-bin xorriso
-\`\`\`
-
-## Build and validate
-
-\`\`\`sh
-make clean all
-make check
-\`\`\`
-
-Boot in QEMU:
-
-\`\`\`sh
-qemu-system-i386 -cdrom build/personal-ai-core-os.iso -display none -serial stdio -monitor none
-\`\`\`
-
-The serial output must contain \`PERSONAL_AI_CORE_OS_BOOT_OK\`.
-
-## Scope
-
-This is a real bootable kernel starting point with serial output and a VGA text message. It does not yet include protected user processes, virtual memory, a scheduler, a filesystem, device drivers, networking, graphics, or a Windows-compatible API. It is not Windows 10. Those subsystems require separate implementation and tests.
-\`,
+        content: "# PERSONAL AI CORE OS\\n\\nA minimal bootable 32-bit x86 educational kernel using the GRUB Multiboot protocol.\\n\\nBuild prerequisites: GCC with 32-bit output support, NASM, GNU ld, grub-file, grub-mkrescue, xorriso.\\n\\nOn Debian or Ubuntu install: sudo apt-get install -y build-essential gcc-multilib nasm grub-pc-bin xorriso.\\n\\nBuild: make clean all && make check.\\n\\nBoot: qemu-system-i386 -cdrom build/personal-ai-core-os.iso -display none -serial stdio -monitor none.\\n\\nThe serial output must contain PERSONAL_AI_CORE_OS_BOOT_OK.\\n\\nScope: this is a bootable kernel starting point with serial output and VGA text. It does not yet include protected user processes, virtual memory, a scheduler, a filesystem, device drivers, networking, graphics, or a Windows-compatible API. It is not Windows 10. Those subsystems require separate implementation and tests.\\n",
       },
     ],
     next: "Сформирован проект минимального загрузочного 32-битного x86 ядра. Следующий этап: запустить сборку ISO и QEMU smoke test в CI; затем добавить GDT/IDT, обработчики прерываний, управление памятью, планировщик, файловую систему и драйверы.",
