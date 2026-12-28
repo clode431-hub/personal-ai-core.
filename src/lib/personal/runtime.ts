@@ -1,5 +1,7 @@
 import { type Memory, type MemoryKind } from "../ultra/mind.ts";
-import { orchestrate } from "./orchestrator.ts";
+import { orchestrate, type Source } from "./orchestrator.ts";
+import type { TaskPlan } from "./task-plan.ts";
+import type { CompletedCheck } from "./reflect.ts";
 
 export type Chat = {
   id: string;
@@ -12,6 +14,11 @@ export type PersonalTurn = {
   via: "библиотека" | "память" | "инструмент" | "проверка";
   neuralUser: string | null;
   neuralContext?: string;
+  plan?: TaskPlan;
+  sources?: Source[];
+  requestedChecks?: readonly string[];
+  completedChecks?: CompletedCheck[];
+  warnings?: string[];
 };
 
 export type MemoryConflict = {
@@ -162,12 +169,22 @@ function solveSingle(question: string, memory: Memory[]): PersonalTurn {
       via: "библиотека",
       neuralUser: turn.neuralUser,
       ...(turn.neuralContext ? { neuralContext: turn.neuralContext } : {}),
+      plan: turn.plan,
+      sources: turn.sources,
+      requestedChecks: turn.requestedChecks,
+      completedChecks: turn.completedChecks,
+      warnings: turn.warnings,
     };
   }
   return {
     text: turn.text,
     via: verifyMath(question, turn.text) ? "проверка" : turn.via === "ядро" ? "библиотека" : turn.via,
     neuralUser: null,
+    plan: turn.plan,
+    sources: turn.sources,
+    requestedChecks: turn.requestedChecks,
+    completedChecks: turn.completedChecks,
+    warnings: turn.warnings,
   };
 }
 
