@@ -29,6 +29,29 @@ npm run dataset:check -- ./data/approved.jsonl
 
 The validator checks JSONL syntax, required fields, approval status, duplicate IDs, split coverage, exact prompt leakage, and common credential patterns. It is a guardrail, not a guarantee that an answer is correct or that all secrets are detected.
 
+## Training implementation
+
+The LoRA trainer uses the tokenizer's native chat template. It masks user-prompt tokens with label value `-100`, so the loss is calculated on assistant response tokens only. It uses approved `train` records for gradients and approved `validation` records for checkpoint selection. The `test` split is not loaded by the trainer.
+
+Minimums: 32 approved training pairs and 4 approved validation pairs. A CUDA GPU is required by the current training profile. The trainer refuses to proceed when the tokenizer has no chat template or when an answer cannot fit within `MAX_LENGTH`.
+
+Example configuration:
+
+```bash
+BASE_MODEL=Qwen/Qwen3-1.7B \
+OUTPUT_DIR=adapters/personal-lora \
+MAX_LENGTH=2048 \
+./scripts/train.sh ./data/approved.jsonl
+```
+
+Install training dependencies on the GPU machine:
+
+```bash
+python3 -m pip install torch transformers peft accelerate
+```
+
+The example dataset in this repository is deliberately too small to train. It is a schema example, not a training corpus.
+
 ## Training gate
 
 Do not start a training run until all of these are available and verified:
