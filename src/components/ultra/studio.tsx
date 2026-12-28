@@ -118,6 +118,7 @@ export function Studio() {
   const [files, setFiles] = useState<LocalFile[]>([]);
   const [fileNote, setFileNote] = useState("");
   const filePicker = useRef<HTMLInputElement>(null);
+  const [attachOnImport, setAttachOnImport] = useState(false);
   const [engineeringTask, setEngineeringTask] = useState("");
   const [draft, setDraft] = useState("");
   const [busy, setBusy] = useState(false);
@@ -311,7 +312,7 @@ export function Studio() {
     return () => window.removeEventListener("message", onMsg);
   }, []);
 
-  async function importFiles(fileList: FileList | null) {
+  async function importFiles(fileList: FileList | null, attachToChat = false) {
     if (!fileList?.length) return;
     const incoming: LocalFile[] = [];
     for (const file of Array.from(fileList).slice(0, 10)) {
@@ -334,6 +335,14 @@ export function Studio() {
     }
     setFiles((prev) => [...incoming, ...prev].slice(0, 30));
     setFileNote(`Добавлено файлов: ${incoming.length}.`);
+    if (attachToChat) {
+      const usable = incoming.filter((file) => file.text);
+      const context = usable.map((file) => `Файл: ${file.name}\\n${file.text}`).join("\\n\\n");
+      const skipped = incoming.filter((file) => !file.text).map((file) => file.name);
+      const attachmentText = [context, skipped.length ? `Файлы без извлечённого текста: ${skipped.join(", ")}` : ""].filter(Boolean).join("\\n\\n");
+      if (attachmentText) setDraft((prev) => [prev.trim(), attachmentText].filter(Boolean).join("\\n\\n"));
+      setTab("talk");
+    }
     if (filePicker.current) filePicker.current.value = "";
   }
 
@@ -728,7 +737,7 @@ export function Studio() {
         </button>
       </header>
 
-      <input ref={filePicker} type="file" accept="*/*" multiple className="hidden" onChange={(e) => void importFiles(e.target.files)} />
+      <input ref={filePicker} type="file" accept="*/*" multiple className="hidden" onChange={(e) => void importFiles(e.target.files, attachOnImport)} />
       <div className="flex min-h-0 flex-1">
         <main className="flex min-h-0 min-w-0 flex-1 flex-col pb-20">
           {tab === "home" ? (
@@ -973,7 +982,7 @@ export function Studio() {
                 >
                   <AudioLines className="size-5" />
                 </button>
-                <button type="button" aria-label="Прикрепить файл" onClick={() => filePicker.current?.click()} className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-ivory/10 text-mist">
+                <button type="button" aria-label="Прикрепить файл" onClick={() => { setAttachOnImport(true); filePicker.current?.click(); }} className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-ivory/10 text-mist">
                   <FileUp className="size-5" />
                 </button>
                 <textarea
@@ -1076,7 +1085,7 @@ export function Studio() {
             <section className="mx-auto flex w-full max-w-xl flex-1 flex-col overflow-auto px-4 py-6">
               <h2 className="font-serif text-3xl italic">Работа с файлами</h2>
               <p className="mt-2 text-sm leading-relaxed text-mist">Выбери документы через системное окно iPhone. Текстовые и исходные файлы можно передать ядру для анализа, суммаризации и исправления.</p>
-              <button type="button" onClick={() => filePicker.current?.click()} className="mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl bg-gold px-4 font-medium text-ink">
+              <button type="button" onClick={() => { setAttachOnImport(false); filePicker.current?.click(); }} className="mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl bg-gold px-4 font-medium text-ink">
                 <FileUp className="size-5" /> Выбрать файлы на iPhone
               </button>
               {fileNote ? <p className="mt-3 text-sm text-mist">{fileNote}</p> : null}
