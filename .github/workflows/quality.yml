@@ -28,6 +28,8 @@ jobs:
         run: npm run typecheck
       - name: Tests
         run: npm test
+      - name: Training script unit tests
+        run: python3 -m unittest discover -s scripts/training -p 'test_*.py' -v
       - name: Shell syntax
         run: sh -n scripts/models/run-llama-server.sh && sh -n scripts/models/download-qwen3-1.7b.sh && sh -n scripts/train.sh
       - name: Lint
