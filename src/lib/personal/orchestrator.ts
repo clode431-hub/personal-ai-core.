@@ -65,7 +65,12 @@ function finish(
   neuralUser: string | null,
   neuralContext?: string,
 ): OrchestratedTurn {
-  const checked = reflect(withSources(text, sources), plan);
+  const checked = reflect(withSources(text, sources), plan, {
+    sources,
+    memory: sources.filter((source) => source.kind === "memory").map((source) => ({ id: source.id ?? "memory", text: source.text })),
+    question: neuralUser ?? text,
+    fromGateway: neuralUser !== null,
+  });
   return {
     text: checked.text,
     via,
