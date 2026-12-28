@@ -32,6 +32,7 @@ const requestSchema = z.object({
 export type ModelRequest = z.infer<typeof requestSchema>;
 
 import { parseModelReply, type ModelReply } from "./model-contract.ts";
+import { neuralOkStructural } from "../ultra/mind.ts";
 import { readModelRuntimeConfig } from "./model-runtime-config.ts";
 import { languageGuidance, modelNameForRole, modelProfile, routeTask, systemPrompt } from "./model-router.ts";
 
@@ -103,6 +104,10 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
       throw new Error("Локальная модель вернула повреждённый JSON.");
     }
     const reply = parseModelReply(payload);
-    if (!reply) throw new Error("Локальная модель вернула ответ в неизвестном формате.");
+    if (!reply) throw new Error("Локальная модель вернула пустой или неизвестный ответ.");
+    const structural = neuralOkStructural(reply.text);
+    if (!structural.ok) {
+      throw new Error(`Локальная модель вернула непригодный ответ (${structural.reason}).`);
+    }
     return reply;
   });
