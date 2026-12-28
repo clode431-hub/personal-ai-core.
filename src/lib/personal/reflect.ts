@@ -1,17 +1,38 @@
 import type { TaskPlan } from "./task-plan.ts";
 
+export type CompletedCheck = {
+  name: "non-empty" | "bounded-length";
+  passed: boolean;
+  detail?: string;
+};
+
 export type Reflection = {
   text: string;
-  checks: string[];
+  requestedChecks: string[];
+  completedChecks: CompletedCheck[];
+  warnings: string[];
 };
 
 /**
- * Adds a verification layer on top of an answer. The original text is kept
- * in full; checks are attached, never used to shorten the reply.
+ * Runs only deterministic output-integrity checks. Task-plan criteria are
+ * requirements, not evidence that verification actually happened.
+ * This function does not fact-check claims or detect hallucinations.
  */
 export function reflect(answer: string, plan: TaskPlan): Reflection {
+  const completedChecks: CompletedCheck[] = [
+    { name: "non-empty", passed: answer.trim().length > 0 },
+    { name: "bounded-length", passed: answer.length <= 50_000, detail: `${answer.length} chars` },
+  ];
+  const warnings: string[] = [];
+  if (!answer.trim()) warnings.push("Ответ пустой.");
+  if (answer.length > 50_000) warnings.push("Ответ превышает лимит длины.");
+  if (plan.verification.length) {
+    warnings.push("Критерии проверки из плана перечислены как запрошенные; фактическая проверка содержания не выполнялась.");
+  }
   return {
     text: answer,
-    checks: [...plan.verification],
+    requestedChecks: [...plan.verification],
+    completedChecks,
+    warnings,
   };
 }
