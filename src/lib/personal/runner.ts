@@ -22,7 +22,7 @@ export async function runProject(project: Project, _timeoutMs = 15_000): Promise
     return {
       ok: false,
       command: "",
-      output: "Для этого проекта нет поддерживаемого Node.js test entry point. Для остальных языков нужен отдельный изолированный toolchain runner.",
+      output: project.files.some((file) => /\\.(?:sv|v)$/.test(file.path))\n        ? "RTL/Verilog-проект распознан, но симулятор (например, Icarus Verilog) не запускается: нужен отдельный изолированный hardware toolchain runner."\n        : "Для этого проекта нет поддерживаемого Node.js test entry point. Для остальных языков нужен отдельный изолированный toolchain runner.",
     };
   }
   try {
