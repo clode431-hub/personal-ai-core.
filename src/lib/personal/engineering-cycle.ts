@@ -173,6 +173,12 @@ async function searchEngineeringSources(plan: ReturnType<typeof planResearch>): 
 export async function runEngineeringCycle(text: string): Promise<CycleReport> {
   const plan = createEngineeringPlan(text);
   const research = planResearch(text);
+  let sources: SearchHit[] = [];
+  try {
+    sources = await searchEngineeringSources(research);
+  } catch {
+    sources = [];
+  }
   let generated: GeneratedProject | null = null;
   let generationNote = "Использован встроенный стартовый шаблон: LLAMA_SERVER_URL не настроен или локальная модель недоступна.";
   try {
@@ -189,7 +195,7 @@ export async function runEngineeringCycle(text: string): Promise<CycleReport> {
 
   const lines = [
     "1. Задача: " + plan.goal,
-    "2. Исследование: " + (sources.length ? `Найдено ${sources.length} источников через SearXNG:\\n${sources.map((item, index) => `${index + 1}. ${item.title} — ${item.url}\\n${item.snippet}`).join("\\n\\n")}` : research.steps.map((step) => step.query).join("; ") + ". Живые источники не получены: проверьте SEARCH_URL и доступность SearXNG."),
+    "2. Исследование: " + (sources.length ? `Найдено ${sources.length} источников через SearXNG:\\n${sources.map((item, index) => `${index + 1}. ${item.title} — ${item.url}\\n${item.snippet}`).join("\n\n")}` : research.steps.map((step) => step.query).join("; ") + ". Живые источники не получены: проверьте SEARCH_URL и доступность SearXNG."),
     "3. Архитектура: " + plan.domain,
     "4. Генерация: " + generationNote,
     "5. Файлы:",
