@@ -11,9 +11,10 @@ node --experimental-strip-types --test src/lib/personal/capability-eval.test.ts
 ```
 
 The suite checks:
-- routing of ordinary dialogue, web research, forecasting, hardware/RTL, programming languages and game engines;
-- language-specific engineering guidance for representative languages;
-- required prompt contracts for tests, source quality, uncertainty, media honesty, context handling and hardware verification.
+- routing of ordinary dialogue, web research, forecasting, hardware/RTL, programming languages, infrastructure stacks and game engines;
+- language-specific engineering guidance for representative languages and toolchains;
+- required prompt contracts for tests, source quality, uncertainty, media honesty, context handling, ecosystem architecture and hardware verification.
+- per-domain scores for routing, language guidance and prompt contracts, so one strong category cannot hide a weak one.
 
 These checks verify routing and instruction presence only. They do **not** measure model intelligence, factual accuracy, code execution success, visual understanding, search quality or forecast calibration.
 
