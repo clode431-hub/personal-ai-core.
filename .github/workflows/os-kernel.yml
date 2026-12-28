@@ -36,6 +36,8 @@ jobs:
         run: |
           ROOT="$(node --experimental-strip-types scripts/build-os-fixture.mjs)"
           echo "root=$ROOT" >> "$GITHUB_OUTPUT"
+      - name: Test OS project generator
+        run: node --experimental-strip-types --test src/lib/personal/os-kernel.test.ts
       - name: Build bootable ISO
         run: make -C "${{ steps.project.outputs.root }}" clean all check
       - name: QEMU serial boot smoke test
