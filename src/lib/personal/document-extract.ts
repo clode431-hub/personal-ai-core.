@@ -35,7 +35,7 @@ export const extractDocumentText = createServerFn({ method: "POST" })
     }
 
     const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
-    const document = await pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: true, isEvalSupported: false }).promise;
+    const document = await pdfjs.getDocument({ data: new Uint8Array(bytes), useSystemFonts: true }).promise;
     try {
       const pageCount = Math.min(document.numPages, 40);
       const pages: string[] = [];
