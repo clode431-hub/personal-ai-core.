@@ -27,14 +27,23 @@ export function repairProject(project: Project): { project: Project; changed: st
 
 export async function repairAndRerun(project: Project): Promise<RepairReport> {
   const before = await runProject(project);
-  if (before.ok || before.output.includes("Запуск отключён") || before.output.includes("нет поддерживаем")) {
+  const executionUnavailable =
+    before.output.includes("Запуск отключён") ||
+    before.output.includes("нет поддерживаем");
+  if (before.ok || executionUnavailable) {
+    return { before, after: null, changed: null };
+  }
   const repaired = repairProject(project);
   if (!repaired.changed) return { before, after: null, changed: null };
   return { before, after: await runProject(repaired.project), changed: repaired.changed };
 }
 
 export function formatRepair(report: RepairReport): string {
-  const first = `До: ${report.before.ok ? "прошло" : "упало"}\n${report.before.output}`;
-  if (!report.after) return `${first}\n\nПравку не применял.`;
+  const unavailable = report.before.output.includes("Запуск отключён") ||
+    report.before.output.includes("нет поддерживаем");
+  const first = `До: ${report.before.ok ? "прошло" : unavailable ? "не запускалось" : "упало"}\n${report.before.output}`;
+  if (!report.after) {
+    return `${first}\n\n${unavailable ? "Автоисправление не выполнялось: нет результата запуска." : "Правку не применял."}`;
+  }
   return `${first}\n\nИзменил ${report.changed}.\nПосле: ${report.after.ok ? "прошло" : "снова упало"}\n${report.after.output}`;
 }
