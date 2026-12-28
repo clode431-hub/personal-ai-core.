@@ -93,10 +93,22 @@ export function runCapabilityEval(): CapabilityCheck[] {
 
 export function summarizeCapabilityEval(checks = runCapabilityEval()) {
   const failed = checks.filter((item) => !item.passed).map((item) => item.id);
+  const areas = [...new Set(checks.map((item) => item.area))];
+  const byArea = Object.fromEntries(areas.map((area) => {
+    const group = checks.filter((item) => item.area === area);
+    const passedInArea = group.filter((item) => item.passed).length;
+    return [area, {
+      passed: passedInArea,
+      total: group.length,
+      score: group.length ? passedInArea / group.length : 0,
+      failed: group.filter((item) => !item.passed).map((item) => item.id),
+    }];
+  })) as Record<CapabilityCheck["area"], { passed: number; total: number; score: number; failed: string[] }>;
   return {
     passed: checks.length - failed.length,
     total: checks.length,
     score: checks.length ? (checks.length - failed.length) / checks.length : 0,
+    byArea,
     failed,
   };
 }
