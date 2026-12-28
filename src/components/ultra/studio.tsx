@@ -832,7 +832,8 @@ export function Studio() {
                       </p>
                       <div className={`mt-2 ${m.role === "user" ? "border-r border-gold pr-4 text-right font-serif text-lg" : ""}`}>
                         {m.role === "assistant" ? (
-                          <RichText text={m.text} onRun={launch} />
+                          <>
+                            <RichText text={m.text} onRun={launch} />
                           {m.checks?.length ? (
                             <div className="mt-3 rounded-xl border border-ivory/10 bg-panel/60 p-3 text-xs">
                               <p className="mb-2 font-semibold text-mist">Проверки ответа</p>
@@ -846,6 +847,7 @@ export function Studio() {
                               {m.warnings?.length ? <ul className="mt-2 space-y-1 text-amber-300">{m.warnings.map((warning, index) => <li key={index}>{warning}</li>)}</ul> : null}
                             </div>
                           ) : null}
+                          </>
                         ) : (
                           <p className="whitespace-pre-wrap leading-snug">{m.text}</p>
                         )}
