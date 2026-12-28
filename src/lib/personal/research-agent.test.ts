@@ -1,15 +1,47 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatResearch, planResearch, wantsResearch } from "./research-agent.ts";
+import {
+  formatResearch,
+  planResearch,
+  prepareResearchSources,
+  wantsResearch,
+} from "./research-agent.ts";
 
-test("detects a research request", () => {
+test("detects research requests without hijacking ordinary questions", () => {
   assert.equal(wantsResearch("исследуй документацию RISC-V"), true);
+  assert.equal(wantsResearch("проверь факты о новом стандарте"), true);
   assert.equal(wantsResearch("который час"), false);
 });
 
-test("plans three checks and does not invent pages", () => {
+test("plans complementary source checks and does not invent pages", () => {
   const plan = planResearch("исследуй RISC-V");
-  assert.equal(plan.steps.length, 3);
-  assert.match(formatResearch(plan), /SEARCH_URL/);
+  assert.equal(plan.steps.length, 4);
+  assert.match(formatResearch(plan), /runtime не получил/);
   assert.doesNotMatch(formatResearch(plan), /https?:\/\//);
+  assert.match(plan.compare, /Противоречия/);
+});
+
+test("normalizes and deduplicates safe web sources", () => {
+  const result = prepareResearchSources([
+    { title: "Spec", url: "https://example.org/spec#top", snippet: "The architecture defines instruction formats and registers." },
+    { title: "Spec duplicate", url: "https://example.org/spec", snippet: "Duplicate page content." },
+    { title: "Other", url: "https://other.example/spec", snippet: "The architecture defines instruction formats and registers clearly." },
+    { title: "Unsafe", url: "javascript:alert(1)", snippet: "not a source" },
+    { title: "No credentials", url: "https://user:pass@example.org/", snippet: "not allowed" },
+  ]);
+  assert.equal(result.sources.length, 2);
+  assert.equal(result.corroborated.length, 2);
+  assert.equal(result.rejected.length, 2);
+  assert.equal(result.sources[0].url, "https://example.org/spec");
+});
+
+test("limits source count and bounds untrusted source text", () => {
+  const input = Array.from({ length: 20 }, (_, index) => ({
+    title: `Source ${index}`,
+    url: `https://source${index}.example/page`,
+    snippet: "x".repeat(3_000),
+  }));
+  const result = prepareResearchSources(input);
+  assert.equal(result.sources.length, 12);
+  assert.equal(result.sources[0].snippet.length, 2_000);
 });
