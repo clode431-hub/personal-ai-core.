@@ -97,7 +97,9 @@ export function prepareResearchSources(input: readonly ResearchSource[]): Resear
   sources.forEach((source, index) => {
     const tokens = sourceTokens[index];
     const overlaps = sourceTokens.filter((other, otherIndex) =>
-      otherIndex !== index && [...tokens].filter((token) => other.has(token)).length >= 3,
+      otherIndex !== index &&
+      new URL(sources[otherIndex].url).hostname !== new URL(source.url).hostname &&
+      [...tokens].filter((token) => other.has(token)).length >= 3,
     ).length;
     (overlaps > 0 ? corroborated : singleSource).push(source);
   });
