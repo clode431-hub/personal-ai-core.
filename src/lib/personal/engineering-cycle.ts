@@ -161,7 +161,21 @@ async function searchEngineeringSources(plan: ReturnType<typeof planResearch>): 
       } catch {
         return [];
       }
-      return parseSearchPayload(payload).slice(0, 4);
+      const rows = payload && typeof payload === "object"
+        ? (payload as { results?: unknown }).results
+        : null;
+      const normalized = Array.isArray(rows)
+        ? rows.map((item) => {
+            if (!item || typeof item !== "object") return {};
+            const row = item as { title?: unknown; url?: unknown; content?: unknown; snippet?: unknown };
+            return {
+              title: row.title,
+              url: row.url,
+              snippet: typeof row.content === "string" ? row.content : row.snippet,
+            };
+          })
+        : [];
+      return parseSearchPayload({ results: normalized }).slice(0, 4);
     } catch {
       return [];
     }
