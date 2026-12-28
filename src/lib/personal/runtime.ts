@@ -14,6 +14,11 @@ export type PersonalTurn = {
   via: "библиотека" | "память" | "инструмент" | "проверка";
   neuralUser: string | null;
   neuralContext?: string;
+  plan?: TaskPlan;
+  sources?: Source[];
+  requestedChecks?: readonly string[];
+  completedChecks?: readonly CompletedCheck[];
+  warnings?: string[];
 };
 
 export type MemoryConflict = {
