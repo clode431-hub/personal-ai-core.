@@ -2,11 +2,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runEngineeringPipeline } from "./engineering-pipeline.ts";
 
-test("a software request is planned, built and tested", async () => {
+test("software request is planned and built but not executed without a sandbox", async () => {
   const result = await runEngineeringPipeline("разработай проект заметок");
-  assert.equal(result.ran, true);
-  assert.equal(result.ok, true);
-  assert.match(result.text, /прошло/);
+  assert.equal(result.ran, false);
+  assert.equal(result.ok, false);
+  assert.match(result.text, /Запуск отключён/);
 });
 
 test("a processor request is not marked as simulated", async () => {
