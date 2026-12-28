@@ -143,7 +143,7 @@ export function buildProject(text: string): Project {
 
 export function formatProject(project: Project): string {
   const files = project.files
-    .map((file) => ````${file.path}\n${file.content.trim()}\n````)
+    .map((file) => "```" + file.path + "\n" + file.content.trim() + "\n```")
     .join("\n\n");
   return `Проект ${project.title}\n\n${files}\n\n${project.next}`;
 }
