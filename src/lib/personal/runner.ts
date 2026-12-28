@@ -4,6 +4,8 @@ import { openWorkspace } from "./workspace.ts";
 export type RunResult = { ok: boolean; command: string; output: string };
 
 export function projectCommand(project: Project): string | null {
+  const nativeProject = project.files.some((file) => /^(?:boot\\/|kernel\\/|rtl\\/|sim\\/|Makefile$|linker\\.ld$)/.test(file.path));
+  if (nativeProject) return null;
   const hasEntry = project.files.some((file) => file.path === "src/main.js");
   const hasTests = project.files.some((file) => file.path === "src/main.test.js");
   return hasEntry && hasTests ? "node --test src/main.test.js" : null;
