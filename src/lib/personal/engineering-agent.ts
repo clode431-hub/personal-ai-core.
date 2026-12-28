@@ -16,7 +16,7 @@ const COMMON_PHASES: EngineeringPhase[] = [
 
 export function classifyEngineeringDomain(input: string): EngineeringDomain {
   if (/(процессор|чип|схемотехник|fpga|systemverilog|verilog|rtl|микроархитектур)/i.test(input)) return "hardware";
-  if (/(операционн(?:ая|ую) систем|\\bос\\b|ядро linux|bootloader|драйвер|kernel)/i.test(input)) return "operating_system";
+  if (/(операционн(?:ая|ую) систем|\bос\b|ядро linux|bootloader|драйвер|kernel)/i.test(input)) return "operating_system";
   if (/(найди в интернете|поищи в интернете|исследуй|источники|актуальн|свежие данные|research)/i.test(input)) return "research";
   if (/(создай|разработай|напиши|собери|реализуй|программ|приложени|сайт|игр|компилятор|код)/i.test(input)) return "software";
   return "general";
