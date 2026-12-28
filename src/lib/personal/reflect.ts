@@ -83,8 +83,8 @@ export function reflect(answer: string, plan: TaskPlan, ctx?: ReflectContext): R
       passed: null,
       detail: "не проверялось: ответ получен от внешней модели без подтверждённой привязки к источникам",
     });
-  } else if (ctx?.sources.length && answerNumbers.length) {
-    const sourceText = ctx.sources.map((source) => source.text).join(" ");
+  } else if (ctx?.sources.some((source) => source.kind === "library") && answerNumbers.length) {
+    const sourceText = ctx.sources.filter((source) => source.kind === "library").map((source) => source.text).join(" ");
     const ungrounded = [...new Set(answerNumbers)].filter((number) => !sourceText.includes(number));
     completedChecks.push({
       name: "numeric-grounding",
