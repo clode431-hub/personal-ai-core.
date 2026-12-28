@@ -45,3 +45,13 @@ test("limits source count and bounds untrusted source text", () => {
   assert.equal(result.sources.length, 12);
   assert.equal(result.sources[0].snippet.length, 2_000);
 });
+
+
+test("same-domain pages are not treated as cross-source corroboration", () => {
+  const result = prepareResearchSources([
+    { title: "Page A", url: "https://publisher.example/a", snippet: "The protocol supports signed requests and rotating access tokens." },
+    { title: "Page B", url: "https://publisher.example/b", snippet: "The protocol supports signed requests and rotating access tokens." },
+  ]);
+  assert.equal(result.corroborated.length, 0);
+  assert.equal(result.singleSource.length, 2);
+});
