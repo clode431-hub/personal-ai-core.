@@ -318,15 +318,15 @@ export function Studio() {
   async function importFiles(fileList: FileList | null, attachToChat = false) {
     if (!fileList?.length) return;
     const incoming: LocalFile[] = [];
-    for (const file of Array.from(fileList).slice(0, 10)) {
-      if (file.size > 2_000_000) {
-        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Файл больше 2 МБ — пропущен." });
+    for (const file of Array.from(fileList)) {
+      if (file.size > 50_000_000) {
+        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Файл больше серверного лимита 50 МБ — пропущен." });
         continue;
       }
       const textual = file.type.startsWith("text/") || /\.(txt|md|csv|json|xml|html|css|js|ts|tsx|py|c|cpp|h|java|rs|swift|yml|yaml|toml|sql|log|svg)$/i.test(file.name);
       if (textual) {
         try {
-          incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, text: (await file.text()).slice(0, 120_000) });
+          incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, text: (await file.text()).slice(0, 2_000_000) });
         } catch {
           incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Не удалось прочитать файл." });
         }
@@ -339,7 +339,7 @@ export function Studio() {
           }
           const { extractDocumentText } = await import("@/lib/personal/document-extract");
           const extracted = await extractDocumentText({ data: { name: file.name, mimeType: file.type, base64: btoa(binary) } });
-          incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, text: extracted.text, note: [extracted.truncated ? "Текст обрезан до 120 000 символов." : "", ...extracted.warnings].filter(Boolean).join(" ") || undefined });
+          incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, text: extracted.text, note: [extracted.truncated ? "Текст обрезан до 2 000 000 символов." : "", ...extracted.warnings].filter(Boolean).join(" ") || undefined });
         } catch (error) {
           incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: error instanceof Error ? error.message : "Не удалось извлечь текст документа." });
         }
