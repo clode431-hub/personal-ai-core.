@@ -26,3 +26,20 @@ test("general requests do not pretend to execute a project", () => {
   assert.equal(plan.domain, "general");
   assert.ok(plan.caveats.length > 0);
 });
+test("recognizes broader OS and embedded hardware wording", () => {
+  assert.equal(classifyEngineeringDomain("Собери проект для Arduino ESP32"), "hardware");
+  assert.equal(classifyEngineeringDomain("Разработай операционную систему"), "operating_system");
+});
+
+test("engineering plan states that native verification is not available in-app", () => {
+  const os = createEngineeringPlan("Разработай ядро операционной системы");
+  assert.ok(os.caveats.some((item) => item.includes("QEMU")));
+  const hw = createEngineeringPlan("Разработай FPGA процессор");
+  assert.ok(hw.caveats.some((item) => item.includes("RTL simulation")));
+});
+
+test("long goals are visibly marked as truncated", () => {
+  const plan = createEngineeringPlan("создай " + "x".repeat(2_100));
+  assert.equal(plan.truncated, true);
+  assert.match(formatEngineeringPlan(plan), /обрезано до 2000 символов/);
+});
