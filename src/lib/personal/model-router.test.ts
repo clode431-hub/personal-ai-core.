@@ -47,3 +47,17 @@ test("specialist prompts include verification and safety requirements", () => {
 test("does not invent a model when the endpoint is missing", () => {
   assert.match(formatRoute(routeTask("исправь тест"), false), /не задан/);
 });
+
+test("chat profile favors natural conversational variation without changing specialist determinism", () => {
+  assert.equal(modelProfile("chat").temperature, 0.68);
+  assert.ok(modelProfile("chat").temperature > modelProfile("code").temperature);
+  assert.equal(modelProfile("code").temperature, 0.15);
+});
+
+test("chat system prompt preserves context and avoids robotic formatting", () => {
+  const prompt = systemPrompt("chat");
+  assert.match(prompt, /естественный диалог/i);
+  assert.match(prompt, /историю диалога/i);
+  assert.match(prompt, /не превращай каждый ответ в список/i);
+  assert.match(prompt, /не выдумывай личные воспоминания/i);
+});
