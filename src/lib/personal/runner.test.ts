@@ -23,5 +23,5 @@ test("does not execute Python on the application host without a sandbox", async 
 test("does not pretend to simulate a processor", async () => {
   const result = await runProject(buildProject("создай проект процессора"));
   assert.equal(result.ok, false);
-  assert.match(result.output, /Verilog/);
+  assert.match(result.output, /Node.js test entry point|изолированный toolchain runner/);
 });
