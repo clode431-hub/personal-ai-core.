@@ -1,5 +1,7 @@
 import { type Memory, type MemoryKind } from "../ultra/mind.ts";
-import { orchestrate } from "./orchestrator.ts";
+import { orchestrate, type Source } from "./orchestrator.ts";
+import type { TaskPlan } from "./task-plan.ts";
+import type { CompletedCheck } from "./reflect.ts";
 
 export type Chat = {
   id: string;
@@ -161,7 +163,7 @@ function solveSingle(question: string, memory: Memory[]): PersonalTurn {
       text: turn.text,
       via: "библиотека",
       neuralUser: turn.neuralUser,
-      ...(turn.neuralContext ? { neuralContext: turn.neuralContext } : {}),
+      ...(turn.neuralContext ? { neuralContext: turn.neuralContext } : {}),\n      plan: turn.plan,\n      sources: turn.sources,\n      requestedChecks: turn.requestedChecks,\n      completedChecks: turn.completedChecks,\n      warnings: turn.warnings,
     };
   }
   return {
