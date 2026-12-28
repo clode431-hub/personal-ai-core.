@@ -34,6 +34,7 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
         let page = WKWebView(frame: view.bounds, configuration: config)
         page.autoresizingMask = [.flexibleWidth, .flexibleHeight]
         page.navigationDelegate = self
+        page.uiDelegate = self
         page.isOpaque = false
         page.backgroundColor = view.backgroundColor
         page.scrollView.contentInsetAdjustmentBehavior = .never
