@@ -6,7 +6,6 @@ import { outOfScope, searchQuery, wantsSearch } from "../ultra/web.ts";
 import { buildStarter, wantsBuild } from "../ultra/builder.ts";
 import { buildProject, formatProject, wantsProject } from "./coding-agent.ts";
 import { buildCompilerProject, wantsCompiler } from "./compiler.ts";
-import { buildIosProject, wantsIos } from "./ios-app.ts";
 import { buildOsProject, wantsOs } from "./os-kernel.ts";
 import { formatResearch, planResearch, wantsResearch } from "./research-agent.ts";
 import { chainCountable, formatChain } from "./chain.ts";
@@ -100,11 +99,6 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
   if (wantsCompiler(clean) && !advancedCompilerRequest) {
     const project = buildCompilerProject();
     return finish(formatProject(project), "инструмент", mode, plan, project.files.map((file) => ({ kind: "tool", id: "compiler", text: file.path })), null);
-  }
-
-  if (wantsIos(clean)) {
-    const project = buildIosProject();
-    return finish(formatProject(project), "инструмент", mode, plan, project.files.map((file) => ({ kind: "tool", id: "ios-app", text: file.path })), null);
   }
 
   if (wantsOs(clean)) {
