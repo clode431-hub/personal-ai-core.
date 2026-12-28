@@ -4,22 +4,23 @@ export type CoderLanguage = {
   extensions: string[];
   run: string;
   notes: string;
+  executableHere: boolean;
 };
 
 export const coderLanguages: CoderLanguage[] = [
-  { id: "javascript", title: "JavaScript", extensions: [".js"], run: "node --test src/main.test.js", notes: "Запускается в песочнице Node." },
-  { id: "typescript", title: "TypeScript", extensions: [".ts"], run: "node --experimental-strip-types --test src/main.test.ts", notes: "Без tsc: проверка через Node." },
-  { id: "python", title: "Python", extensions: [".py"], run: "python3 -m unittest test_main.py", notes: "Изолированный каталог." },
-  { id: "c", title: "C / C++", extensions: [".c", ".cpp"], run: "gcc -o app main.c && ./app", notes: "Нужен gcc. Если его нет, сборка честно упадёт." },
-  { id: "java", title: "Java", extensions: [".java"], run: "javac Main.java && java Main", notes: "Нужен JDK." },
-  { id: "kotlin", title: "Kotlin", extensions: [".kt"], run: "kotlinc Main.kt -include-runtime -d app.jar && java -jar app.jar", notes: "Без kotlinc остаётся исходник." },
-  { id: "rust", title: "Rust", extensions: [".rs"], run: "rustc main.rs -o app && ./app", notes: "Нужен rustc." },
-  { id: "go", title: "Go", extensions: [".go"], run: "go run main.go", notes: "Нужен Go. Сеть для модулей не открываю." },
-  { id: "php", title: "PHP", extensions: [".php"], run: "php main.php", notes: "Нужен php." },
-  { id: "ruby", title: "Ruby", extensions: [".rb"], run: "ruby main.rb", notes: "Нужен ruby." },
-  { id: "csharp", title: "C#", extensions: [".cs"], run: "dotnet run", notes: "Без dotnet остаётся исходник." },
-  { id: "swift", title: "Swift", extensions: [".swift"], run: "swiftc main.swift -o app && ./app", notes: "На этом сервере Swift обычно нет." },
-  { id: "sql", title: "SQL", extensions: [".sql"], run: "не запускается", notes: "Только исходник, без базы." },
+  { id: "javascript", title: "JavaScript", extensions: [".js"], run: "node --test src/main.test.js", notes: "Запускается в ограниченном Node runner.", executableHere: true },
+  { id: "typescript", title: "TypeScript", extensions: [".ts"], run: "node --experimental-strip-types --test src/main.test.ts", notes: "Требуется отдельный изолированный TypeScript runner.", executableHere: false },
+  { id: "python", title: "Python", extensions: [".py"], run: "python3 -m unittest test_main.py", notes: "Требуется отдельный изолированный Python runner.", executableHere: false },
+  { id: "c", title: "C / C++", extensions: [".c", ".cpp"], run: "gcc/clang + отдельный sandbox", notes: "Требуется отдельный изолированный native runner.", executableHere: false },
+  { id: "java", title: "Java", extensions: [".java"], run: "javac + java в sandbox", notes: "Требуется отдельный изолированный JDK runner.", executableHere: false },
+  { id: "kotlin", title: "Kotlin", extensions: [".kt"], run: "kotlinc в sandbox", notes: "Требуется отдельный изолированный Kotlin runner.", executableHere: false },
+  { id: "rust", title: "Rust", extensions: [".rs"], run: "rustc в sandbox", notes: "Требуется отдельный изолированный Rust runner.", executableHere: false },
+  { id: "go", title: "Go", extensions: [".go"], run: "go test в sandbox", notes: "Требуется отдельный изолированный Go runner.", executableHere: false },
+  { id: "php", title: "PHP", extensions: [".php"], run: "php в sandbox", notes: "Требуется отдельный изолированный PHP runner.", executableHere: false },
+  { id: "ruby", title: "Ruby", extensions: [".rb"], run: "ruby в sandbox", notes: "Требуется отдельный изолированный Ruby runner.", executableHere: false },
+  { id: "csharp", title: "C#", extensions: [".cs"], run: "dotnet в sandbox", notes: "Требуется отдельный изолированный .NET runner.", executableHere: false },
+  { id: "swift", title: "Swift", extensions: [".swift"], run: "swiftc в sandbox", notes: "Требуется отдельный изолированный Swift runner.", executableHere: false },
+  { id: "sql", title: "SQL", extensions: [".sql"], run: "нужна изолированная тестовая БД", notes: "Требуется отдельная временная БД и SQL sandbox.", executableHere: false },
 ];
 
 export const coderProfile = {
@@ -31,13 +32,13 @@ export const coderProfile = {
     "Пиши рабочие файлы, не план.",
     "Добавляй тест, если язык его поддерживает.",
     "Не говори, что собрал, пока исполнитель не подтвердил.",
-    "После падения правь известную ошибку и запускай снова.",
+    "После падения анализируй фактический вывод, правь минимальную причину и повторяй тест только в изолированном runner.",
     "Не выдавай учебное ядро за Windows и RTL за готовый чип.",
   ],
 };
 
 export function formatCoderProfile(): string {
-  const langs = coderLanguages.map((item) => `${item.title}: ${item.run}`).join("\n");
+  const langs = coderLanguages.map((item) => `${item.title}: ${item.run} — ${item.executableHere ? "доступно в текущем ограниченном runner" : item.notes}`).join("\n");
   return [
     `Исполнитель: temperature ${coderProfile.temperature}, top_p ${coderProfile.topP}, max_tokens ${coderProfile.maxTokens}.`,
     "Правила:",
