@@ -143,6 +143,7 @@ export function Studio() {
   const [profile, setProfile] = useState<Profile | null>(null);
   const scroller = useRef<HTMLDivElement>(null);
   const gen = useRef(0);
+  const sendLock = useRef<number | null>(null);
   const speakCtl = useRef<{ cancel: () => void } | null>(null);
   const listenCtl = useRef<{ stop: () => void } | null>(null);
   const liveRef = useRef(false);
@@ -355,9 +356,10 @@ export function Studio() {
   async function send(text: string) {
     primeVoice();
     const q = text.trim();
-    if (!q || busy) return;
+    if (!q || sendLock.current !== null) return;
     setDraft("");
     const token = ++gen.current;
+    sendLock.current = token;
     const user: Msg = { id: uid(), role: "user", text: q };
     const asst: Msg = { id: uid(), role: "assistant", text: "…" };
     setChats((prev) =>
@@ -445,13 +447,15 @@ export function Studio() {
             n: 0,
           };
           let chunk = { text: "", done: false, meanLogprob: -10 };
-          while (!chunk.done && gen.current === token) {
+          let generatedSteps = 0;
+          while (!chunk.done && gen.current === token && generatedSteps < 256) {
             chunk = stepGenerate(coreRef.current, state, temperature, 64, adapterRef.current);
+            generatedSteps += 1;
             if (chunk.text) patchMessage(asst.id, chunk.text, "сеть");
             await new Promise((r) => setTimeout(r, 0));
           }
           if (gen.current !== token) return;
-          if (neuralOk(chunk.text, chunk.meanLogprob)) {
+          if (chunk.done && neuralOk(chunk.text, chunk.meanLogprob)) {
             final = chunk.text.trim();
             via = "сеть";
           } else {
@@ -465,8 +469,19 @@ export function Studio() {
       if (gen.current !== token) return;
       patchMessage(asst.id, final, via);
       }
+    } catch (error) {
+      if (gen.current === token) {
+        final = error instanceof Error
+          ? `Не удалось получить ответ: ${error.message}`
+          : "Не удалось получить ответ из-за неизвестной ошибки. Попробуй ещё раз.";
+        via = "ошибка";
+        patchMessage(asst.id, final, via);
+      }
     } finally {
-      if (gen.current === token) setBusy(false);
+      if (sendLock.current === token) {
+        sendLock.current = null;
+        setBusy(false);
+      }
     }
     if (gen.current === token && final) say(final);
     else if (liveRef.current && gen.current === token) {
@@ -481,6 +496,7 @@ export function Studio() {
     setLive(false);
     ear.current += 1;
     gen.current += 1;
+    sendLock.current = null;
     setBusy(false);
     listenCtl.current?.stop();
     listenCtl.current = null;
