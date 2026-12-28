@@ -3,19 +3,34 @@ import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
 import { env } from "@/lib/env.server";
 
+export type ModelGatewayFailureReason = "config_error" | "timeout" | "network_error" | "upstream_http" | "invalid_response";
+
+export class ModelGatewayError extends Error {
+  constructor(public readonly reason: ModelGatewayFailureReason, message: string) {
+    super(message);
+    this.name = "ModelGatewayError";
+  }
+}
+
+export type LocalModelStatus = {
+  state: "ready" | "not_configured" | "invalid_config" | "unreachable";
+  message: string;
+  checkedAt: string;
+};
+
 function modelEndpoint(): string {
   const configured = env("LLAMA_SERVER_URL");
   if (!configured) {
-    throw new Error("Локальная модель не настроена: отсутствует LLAMA_SERVER_URL.");
+    throw new ModelGatewayError("config_error", "Локальная модель не настроена: отсутствует LLAMA_SERVER_URL.");
   }
   let base: URL;
   try {
     base = new URL(configured);
   } catch {
-    throw new Error("LLAMA_SERVER_URL должен быть корректным абсолютным URL.");
+    throw new ModelGatewayError("config_error", "LLAMA_SERVER_URL должен быть корректным абсолютным URL.");
   }
   if ((base.protocol !== "http:" && base.protocol !== "https:") || base.username || base.password) {
-    throw new Error("LLAMA_SERVER_URL должен использовать HTTP(S) без встроенных учётных данных.");
+    throw new ModelGatewayError("config_error", "LLAMA_SERVER_URL должен использовать HTTP(S) без встроенных учётных данных.");
   }
   return new URL("/v1/chat/completions", base).toString();
 }
@@ -67,47 +82,97 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
       })),
       { role: "user", content: data.question },
     ];
-    const response = await fetch(endpoint, {
-      method: "POST",
-      headers: {
-        "content-type": "application/json",
-        ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
-      },
-      body: JSON.stringify({
-        model,
-        messages,
-        temperature: profile.temperature,
-        top_p: profile.topP,
-        frequency_penalty: profile.frequencyPenalty,
-        presence_penalty: profile.presencePenalty,
-        repeat_penalty: profile.repeatPenalty,
-        max_tokens: Math.min(runtime.maxTokens, profile.maxTokens),
-        stream: false,
-      }),
-      signal: AbortSignal.timeout(runtime.timeoutMs),
-    });
+    let response: Response;
+    try {
+      response = await fetch(endpoint, {
+        method: "POST",
+        headers: {
+          "content-type": "application/json",
+          ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
+        },
+        body: JSON.stringify({
+          model,
+          messages,
+          temperature: profile.temperature,
+          top_p: profile.topP,
+          frequency_penalty: profile.frequencyPenalty,
+          presence_penalty: profile.presencePenalty,
+          repeat_penalty: profile.repeatPenalty,
+          max_tokens: Math.min(runtime.maxTokens, profile.maxTokens),
+          stream: false,
+        }),
+        signal: AbortSignal.timeout(runtime.timeoutMs),
+        redirect: "error",
+      });
+    } catch (error) {
+      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
+      const detail = error instanceof Error ? error.message : "неизвестная ошибка сети";
+      throw new ModelGatewayError(
+        timedOut ? "timeout" : "network_error",
+        timedOut
+          ? `Локальная модель не ответила за ${runtime.timeoutMs} мс.`
+          : `Не удалось связаться с локальной моделью: ${detail}`,
+      );
+    }
     if (!response.ok) {
-      throw new Error(`Локальная модель вернула HTTP ${response.status}.`);
+      throw new ModelGatewayError("upstream_http", `Локальная модель вернула HTTP ${response.status}.`);
     }
     const contentType = response.headers.get("content-type") ?? "";
     if (!contentType.toLowerCase().includes("application/json")) {
-      throw new Error("Локальная модель вернула ответ не в JSON.");
+      throw new ModelGatewayError("invalid_response", "Локальная модель вернула ответ не в JSON.");
     }
     const raw = await response.text();
     if (raw.length > 1_000_000) {
-      throw new Error("Ответ локальной модели превышает допустимый размер.");
+      throw new ModelGatewayError("invalid_response", "Ответ локальной модели превышает допустимый размер.");
     }
     let payload: unknown;
     try {
       payload = JSON.parse(raw);
     } catch {
-      throw new Error("Локальная модель вернула повреждённый JSON.");
+      throw new ModelGatewayError("invalid_response", "Локальная модель вернула повреждённый JSON.");
     }
     const reply = parseModelReply(payload);
-    if (!reply) throw new Error("Локальная модель вернула пустой или неизвестный ответ.");
+    if (!reply) throw new ModelGatewayError("invalid_response", "Локальная модель вернула пустой или неизвестный ответ.");
     const structural = neuralOkStructural(reply.text);
     if (!structural.ok) {
-      throw new Error(`Локальная модель вернула непригодный ответ (${structural.reason}).`);
+      throw new ModelGatewayError("invalid_response", `Локальная модель вернула непригодный ответ (${structural.reason}).`);
     }
     return reply;
+  });
+
+
+/** Authenticated readiness probe; never exposes the configured upstream URL. */
+export const getLocalModelStatus = createServerFn({ method: "GET" })
+  .middleware([authMiddleware])
+  .handler(async (): Promise<LocalModelStatus> => {
+    const checkedAt = new Date().toISOString();
+    const configured = env("LLAMA_SERVER_URL");
+    if (!configured) {
+      return { state: "not_configured", message: "LLAMA_SERVER_URL не задан.", checkedAt };
+    }
+    let base: URL;
+    try {
+      base = new URL(configured);
+    } catch {
+      return { state: "invalid_config", message: "LLAMA_SERVER_URL имеет неверный формат.", checkedAt };
+    }
+    if (!["http:", "https:"].includes(base.protocol) || base.username || base.password) {
+      return { state: "invalid_config", message: "Разрешён только HTTP(S) URL без встроенных учётных данных.", checkedAt };
+    }
+    try {
+      const response = await fetch(new URL("/health", base), {
+        method: "GET",
+        headers: { accept: "application/json, text/plain, */*" },
+        signal: AbortSignal.timeout(3_000),
+        redirect: "error",
+      });
+      return response.ok
+        ? { state: "ready", message: "Локальный сервер модели отвечает на /health.", checkedAt }
+        : { state: "unreachable", message: `Проверка /health вернула HTTP ${response.status}.`, checkedAt };
+    } catch (error) {
+      const detail = error instanceof Error && error.name === "TimeoutError"
+        ? "тайм-аут 3 секунды"
+        : "сервер недоступен или соединение отклонено";
+      return { state: "unreachable", message: detail, checkedAt };
+    }
   });
