@@ -57,5 +57,6 @@ export function runToolWithPolicy(
   if (tool.dangerous && options.approvedDangerous !== true) {
     return { ok: false, text: "Для этого действия требуется явное подтверждение.", error: "approval_required" };
   }
-  return boundedResult(runTool(name, args, context));
+  const memorySnapshot = Object.freeze(context.memory.map((item) => Object.freeze({ ...item }))) as unknown as ToolContext["memory"];
+  return boundedResult(runTool(name, args, { ...context, memory: memorySnapshot }));
 }
