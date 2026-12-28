@@ -1,6 +1,7 @@
 import { env } from "@/lib/env.server";
 import { readModelRuntimeConfig } from "./model-runtime-config.ts";
 import { parseModelReply } from "./model-contract.ts";
+import { modelProfile, routeTask, systemPrompt } from "./model-router.ts";
 import { formatProject, type Project } from "./coding-agent.ts";
 import { buildCompilerProject } from "./compiler.ts";
 import { buildLanguageProject } from "./language-lab.ts";
@@ -82,6 +83,8 @@ async function generateProjectWithLocalModel(goal: string, sources: SearchHit[])
   const apiKey = env("LLAMA_API_KEY");
   const model = env("LLAMA_MODEL") ?? "local-model";
   const limits = readModelRuntimeConfig(env);
+  const route = routeTask(goal);
+  const profile = modelProfile(route.role);
   const response = await fetch(endpoint, {
     method: "POST",
     headers: {
