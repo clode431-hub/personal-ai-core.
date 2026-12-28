@@ -208,6 +208,7 @@ export async function runEngineeringCycle(text: string): Promise<CycleReport> {
   // Validate every generated or template project before a runner sees it.
   openWorkspace(project, { maxFiles: 40, maxFileBytes: 250_000, maxTotalBytes: 1_000_000 });
   const command = projectCommand(project);
+  const nativeProject = project.files.some((file) => /^(boot\/|kernel\/|rtl\/|sim\/|Makefile$|linker\.ld$)/.test(file.path));
   const windows = /windows|виндовс/i.test(text);
 
   const lines = [
