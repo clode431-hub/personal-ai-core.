@@ -5,7 +5,7 @@ const COMMON_PHASES: EngineeringPhase[] = ["requirements", "design", "implementa
 const PHASE_LABEL: Record<EngineeringPhase, string> = { requirements: "требования", research: "исследование", design: "проектирование", implementation: "реализация", verification: "проверка", packaging: "упаковка" };
 export function classifyEngineeringDomain(input: string): EngineeringDomain {
   if (/(процессор|чип|схемотехник|fpga|systemverilog|verilog|rtl|микроархитектур|ардуино|arduino|esp32|stm32|raspberry\s*pi|микроконтроллер|\bpcb\b|плат[ауы]|печатн)/i.test(input)) return "hardware";
-  if (/(операционн\w*\s+систем|операционк|\bос\b|ядро\s+linux|bootloader|драйвер|kernel)/i.test(input)) return "operating_system";
+  if (/(операционн[а-яё]*\s+систем|операционк|\bос\b|ядро\s+linux|bootloader|драйвер|kernel)/i.test(input)) return "operating_system";
   if (/(найди в интернете|поищи в интернете|исследуй|источник\w*|документац\w*|research)/i.test(input)) return "research";
   if (/(создай|разработай|напиши|собери|реализуй|программ|приложени|сайт|игр|компилятор|код)/i.test(input)) return "software";
   return "general";
