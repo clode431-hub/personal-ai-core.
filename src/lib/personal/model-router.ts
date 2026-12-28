@@ -74,6 +74,9 @@ export function languageGuidance(text: string): string {
   if (/python|питон|пайтон/.test(q)) {
     return "Язык: Python 3.11+ (если проект не задаёт другую версию). Используй type hints, pathlib, dataclasses по делу, context managers, явные исключения, pytest или unittest; разделяй I/O и бизнес-логику, учитывай GIL, процессы/потоки и asyncio. Не блокируй event loop, не используй eval и не скрывай ошибки.";
   }
+  if (/linux|unix|bash|shell|posix|линукс|ядро операционн|системное программирование/.test(q)) {
+    return "Платформа: Linux/POSIX. Уточняй дистрибутив, версию kernel и архитектуру; учитывай процессы, сигналы, файловые дескрипторы, права доступа, pipes, sockets, mmap, syscalls, namespaces/cgroups и systemd. Для Bash используй безопасное quoting, проверку exit codes и корректную обработку путей; не выполняй разрушительные команды без явного подтверждения.";
+  }
   if (/typescript|тайпскрипт|\bts\b/.test(q)) {
     return "Язык: TypeScript. Используй strict typing, unknown вместо any, явные типы границ API, безопасную валидацию runtime-данных и актуальные ES-модули. Не подавляй ошибки типов без обоснования.";
   }
