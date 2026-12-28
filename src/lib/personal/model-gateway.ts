@@ -1,3 +1,4 @@
+import { readBoundedBody } from "./bounded-response.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { authMiddleware } from "@/lib/auth/middleware";
@@ -123,7 +124,7 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
     }
     let raw: string;
     try {
-      raw = await response.text();
+      raw = await readBoundedBody(response, 1_000_000);
     } catch (error) {
       const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
       throw new ModelGatewayError(
