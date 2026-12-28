@@ -1,6 +1,13 @@
 name: OS kernel build
 
 on:
+  push:
+    branches:
+      - feature/engineering-lab-foundation
+    paths:
+      - "src/lib/personal/os-kernel.ts"
+      - "scripts/build-os-fixture.mjs"
+      - ".github/workflows/os-kernel.yml"
   pull_request:
     paths:
       - "src/lib/personal/os-kernel.ts"
