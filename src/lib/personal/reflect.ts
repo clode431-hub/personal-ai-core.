@@ -33,6 +33,7 @@ export function reflect(answer: string, plan: TaskPlan, ctx?: ReflectContext): R
   if (!trimmed) warnings.push("Ответ пустой.");
   if (answer.length > 50_000) warnings.push("Ответ превышает лимит длины.");
 
+  // eslint-disable-next-line no-control-regex -- reject non-printing control characters in model output.
   const hasControl = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(answer);
   completedChecks.push({ name: "no-control-chars", passed: !hasControl });
   if (hasControl) warnings.push("В ответе есть управляющие символы.");
