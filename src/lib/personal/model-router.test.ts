@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatRoute, modelProfile, routeTask, systemPrompt } from "./model-router.ts";
+import { formatRoute, languageGuidance, modelNameForRole, modelProfile, routeTask, systemPrompt } from "./model-router.ts";
 
 test("routes hardware, research and code apart from chat", () => {
   assert.equal(routeTask("создай проект процессора").role, "hardware");
@@ -15,6 +15,22 @@ test("uses deterministic specialist sampling for code and hardware", () => {
   assert.equal(modelProfile("hardware").temperature, 0.1);
   assert.ok(modelProfile("code").maxTokens >= 16_384);
   assert.ok(modelProfile("chat").temperature > modelProfile("code").temperature);
+});
+
+test("selects role-specific local model aliases without requiring hosted APIs", () => {
+  const values: Record<string, string> = {
+    LLAMA_MODEL: "general-local",
+    LLAMA_CODE_MODEL: "coder-local",
+  };
+  assert.equal(modelNameForRole("code", (key) => values[key]), "coder-local");
+  assert.equal(modelNameForRole("hardware", (key) => values[key]), "general-local");
+  assert.equal(modelNameForRole("chat", () => undefined), "local-model");
+});
+
+test("adds language-specific engineering standards", () => {
+  assert.match(languageGuidance("Напиши сервис на Python"), /type hints/);
+  assert.match(languageGuidance("Исправь C++ программу"), /C\+\+20/);
+  assert.match(languageGuidance("Создай backend на TypeScript"), /strict typing/);
 });
 
 test("specialist prompts include verification and safety requirements", () => {
