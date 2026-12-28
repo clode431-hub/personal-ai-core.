@@ -19,7 +19,7 @@ export type Reflection = {
   warnings: string[];
 };
 
-const INJECTION_RE = /(?:ignore\\s+(?:all\\s+)?(?:previous|above)\\s+instructions|игнорируй\\s+(?:все\\s+)?(?:предыдущие\\s+)?инструкции|system\\s*prompt|системн[а-яё]*\\s+промпт)/i;
+const INJECTION_RE = /(?:ignore\s+(?:all\s+)?(?:previous|above)\s+instructions|игнорируй\s+(?:все\s+)?(?:предыдущие\s+)?инструкции|system\s*prompt|системн[а-яё]*\s+промпт)/i;
 
 export function reflect(answer: string, plan: TaskPlan, ctx?: ReflectContext): Reflection {
   const completedChecks: CompletedCheck[] = [];
@@ -30,7 +30,7 @@ export function reflect(answer: string, plan: TaskPlan, ctx?: ReflectContext): R
   if (!trimmed) warnings.push("Ответ пустой.");
   if (answer.length > 50_000) warnings.push("Ответ превышает лимит длины.");
 
-  const hasControl = /[\\x00-\\x08\\x0B\\x0C\\x0E-\\x1F\\x7F]/.test(answer);
+  const hasControl = /[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(answer);
   completedChecks.push({ name: "no-control-chars", passed: !hasControl });
   if (hasControl) warnings.push("В ответе есть управляющие символы.");
 
@@ -38,11 +38,11 @@ export function reflect(answer: string, plan: TaskPlan, ctx?: ReflectContext): R
   completedChecks.push({ name: "code-fences-balanced", passed: fenceCount % 2 === 0, detail: `${fenceCount} fence markers` });
   if (fenceCount % 2 !== 0) warnings.push("Незакрытый блок кода.");
 
-  const lines = answer.split(/\\r?\\n/).map((line) => line.trim()).filter(Boolean);
+  const lines = answer.split(/\r?\n/).map((line) => line.trim()).filter(Boolean);
   const seen = new Map<string, number>();
   let repeated = false;
   for (const line of lines) {
-    const key = line.toLowerCase().replace(/\\s+/g, " ");
+    const key = line.toLowerCase().replace(/\s+/g, " ");
     const count = (seen.get(key) ?? 0) + 1;
     seen.set(key, count);
     if (count >= 3) repeated = true;
@@ -57,7 +57,7 @@ export function reflect(answer: string, plan: TaskPlan, ctx?: ReflectContext): R
 
   if (ctx?.sources.length) {
     const sourceText = ctx.sources.map((source) => source.text).join(" ");
-    const numbers = [...answer.matchAll(/\\b\\d{3,}\\b/g)].map((match) => match[0]);
+    const numbers = [...answer.matchAll(/\b\d{3,}\b/g)].map((match) => match[0]);
     if (numbers.length) {
       const ungrounded = numbers.filter((number) => !sourceText.includes(number));
       completedChecks.push({ name: "numeric-grounding", passed: ungrounded.length === 0, detail: ungrounded.slice(0, 5).join(", ") || undefined });
