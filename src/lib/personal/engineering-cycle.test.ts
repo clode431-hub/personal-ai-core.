@@ -2,15 +2,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { runEngineeringCycle } from "./engineering-cycle.ts";
 
-test("a software request walks the cycle and passes", async () => {
+test("software project is generated but not executed without a sandbox", async () => {
   const report = await runEngineeringCycle("разработай проект заметок");
-  assert.equal(report.ok, true);
-  assert.match(report.text, /1\. Задача/);
-  assert.match(report.text, /9\. Проект/);
+  assert.equal(report.ok, false);
+  assert.equal(report.ran, false);
+  assert.match(report.text, /Задача/);
+  assert.match(report.text, /безопасная песочница недоступна/);
 });
 
-test("windows is an educational kernel, not the product", async () => {
+test("Windows request is explicitly scoped as an educational kernel", async () => {
   const report = await runEngineeringCycle("Создай операционную систему уровня Windows 10");
   assert.match(report.text, /не Windows 10/);
-  assert.equal(report.ran, true);
+  assert.equal(report.ran, false);
 });
