@@ -42,7 +42,7 @@ jobs:
           set -euo pipefail
           nvidia-smi
           test -f "$DATASET"
-          npm ci --no-audit --no-fund
+          npm install --no-audit --no-fund
           npm run dataset:check -- "$DATASET"
       - name: Set up Python
         uses: actions/setup-python@v5
