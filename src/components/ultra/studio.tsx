@@ -877,7 +877,12 @@ export function Studio() {
                   className="min-h-64 flex-1 resize-none bg-ink px-4 pb-4 font-mono text-sm leading-relaxed outline-none"
                   aria-label="Редактор кода"
                 />
-                <div className="flex gap-2 px-4 pb-4">
+                <div className="flex flex-col gap-2 px-4 pb-4">
+                  <textarea value={engineeringTask} onChange={(e) => setEngineeringTask(e.target.value)} placeholder="Опиши, что создать или исправить: приложение, игру, сайт, API, модуль ОС…" className="min-h-24 w-full resize-y rounded-2xl border border-ivory/10 bg-panel p-3 text-sm outline-none focus:border-gold" />
+                  <button type="button" disabled={!engineeringTask.trim() || busy} className="h-11 rounded-full bg-gold px-4 text-sm font-medium text-ink disabled:opacity-40" onClick={() => { const task = engineeringTask.trim(); if (!task) return; setEngineeringTask(""); void send("Разработай программный проект по техническому заданию. Создай файлы, реализуй функциональность и запусти доступные тесты.\\n\\nТехническое задание: " + task); }}>
+                    Создать / исправить проект
+                  </button>
+                  <button
                   <button
                     type="button"
                     className="h-10 rounded-full border border-ivory/10 px-4 text-sm text-mist"
@@ -908,6 +913,36 @@ export function Studio() {
                     </pre>
                   </>
                 ) : null}
+              </div>
+            </section>
+          ) : null}
+
+          {tab === "files" ? (
+            <section className="mx-auto flex w-full max-w-xl flex-1 flex-col overflow-auto px-4 py-6">
+              <h2 className="font-serif text-3xl italic">Работа с файлами</h2>
+              <p className="mt-2 text-sm leading-relaxed text-mist">Выбери документы через системное окно iPhone. Текстовые и исходные файлы можно передать ядру для анализа, суммаризации и исправления.</p>
+              <input ref={filePicker} type="file" multiple className="hidden" onChange={(e) => void importFiles(e.target.files)} />
+              <button type="button" onClick={() => filePicker.current?.click()} className="mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl bg-gold px-4 font-medium text-ink">
+                <FileUp className="size-5" /> Выбрать файлы на iPhone
+              </button>
+              {fileNote ? <p className="mt-3 text-sm text-mist">{fileNote}</p> : null}
+              <div className="mt-5 flex-1 space-y-3">
+                {files.length === 0 ? <p className="text-sm text-mist">Пока нет файлов. Нажми «Выбрать файлы на iPhone».</p> : null}
+                {files.map((file) => (
+                  <article key={file.id} className="rounded-2xl border border-ivory/10 bg-panel p-3">
+                    <div className="flex items-start gap-3">
+                      <FileText className="mt-1 size-5 shrink-0 text-gold" />
+                      <div className="min-w-0 flex-1">
+                        <p className="break-all text-sm font-medium">{file.name}</p>
+                        <p className="mt-1 text-xs text-mist">{(file.size / 1024).toFixed(1)} КБ · {file.text ? "текст извлечён" : file.note}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex gap-2">
+                      <button type="button" disabled={!file.text} onClick={() => attachFileToDraft(file)} className="h-9 rounded-full border border-gold/50 px-3 text-xs text-gold disabled:opacity-40">Добавить в чат</button>
+                      <button type="button" onClick={() => setFiles((prev) => prev.filter((x) => x.id !== file.id))} className="h-9 rounded-full border border-ivory/10 px-3 text-xs text-mist">Удалить</button>
+                    </div>
+                  </article>
+                ))}
               </div>
             </section>
           ) : null}
