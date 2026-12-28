@@ -39,12 +39,13 @@ import {
 } from "@/lib/ultra/engine";
 import { neuralOk, type Memory, type MemoryKind } from "@/lib/ultra/mind";
 import { remember, searchMessages, solve } from "@/lib/personal/runtime";
+import { reflect } from "@/lib/personal/reflect";
 import { previewPathPrefix } from "@/lib/preview-path-prefix";
 import { canListen, listenOnce, primeVoice, speak, stopSpeech, warmVoices, type Mood, type Timbre } from "@/lib/ultra/voice";
 
 type Tab = "home" | "talk" | "code" | "files" | "memory" | "voice" | "learn" | "settings";
 type Profile = { name: string; email: string };
-type Msg = { id: string; role: "user" | "assistant"; text: string; via?: string };
+type Msg = { id: string; role: "user" | "assistant"; text: string; via?: string; requestedChecks?: readonly string[]; completedChecks?: { name: string; passed: boolean; detail?: string }[]; warnings?: string[] };
 type Chat = { id: string; title: string; messages: Msg[] };
 type RunResult = { id: string; logs: string[]; result: string; error: string; html?: string; code: string };
 type LocalFile = { id: string; name: string; size: number; type: string; text?: string; note?: string };
@@ -305,14 +306,14 @@ export function Studio() {
     setTab("talk");
   }
 
-  function patchMessage(id: string, text: string, via?: string) {
+  function patchMessage(id: string, text: string, via?: string, diagnostics?: Pick<Msg, "requestedChecks" | "completedChecks" | "warnings">) {
     setChats((prev) =>
       prev.map((c) =>
         c.id !== chatId
           ? c
           : {
               ...c,
-              messages: c.messages.map((m) => (m.id === id ? { ...m, text, via: via ?? m.via } : m)),
+              messages: c.messages.map((m) => (m.id === id ? { ...m, text, via: via ?? m.via, ...(diagnostics ?? {}) } : m)),
             },
       ),
     );
@@ -372,6 +373,7 @@ export function Studio() {
     setBusy(true);
     let final = "";
     let via: Msg["via"] = "библиотека";
+    let diagnostics: Pick<Msg, "requestedChecks" | "completedChecks" | "warnings"> | undefined;
     try {
       const engineering = await import("@/lib/personal/engineering-chat");
       if (engineering.wantsEngineeringChat(q)) {
@@ -420,8 +422,10 @@ export function Studio() {
               },
             });
             if (gen.current === token) {
-              final = reply.text;
-              via = `модель · ${reply.model}`;
+              const checked = reflect(reply.text, turn.plan!, { sources: turn.sources ?? [], memory: memoryRef.current, question: q });
+              final = checked.text;
+              diagnostics = { requestedChecks: checked.requestedChecks, completedChecks: [...checked.completedChecks], warnings: [...checked.warnings] };
+              via = `локальная модель · ${reply.model}`;
             }
           }
         } catch {
@@ -457,17 +461,22 @@ export function Studio() {
           if (gen.current !== token) return;
           if (chunk.done && neuralOk(chunk.text, chunk.meanLogprob)) {
             final = chunk.text.trim();
-            via = "сеть";
+            via = "ULTRA · локальный движок";
+          const checked = reflect(final, turn.plan!, { sources: turn.sources ?? [], memory: memoryRef.current, question: q });
+          diagnostics = { requestedChecks: checked.requestedChecks, completedChecks: [...checked.completedChecks], warnings: [...checked.warnings] };
           } else {
             final = turn.text;
-            via = "библиотека";
+            via = "библиотека · fallback (локальная модель недоступна)";
+            diagnostics = { requestedChecks: turn.requestedChecks, completedChecks: turn.completedChecks, warnings: turn.warnings };
           }
         } else if (!final) {
           final = turn.text;
+          via = "библиотека · fallback (локальная модель недоступна)";
+          diagnostics = { requestedChecks: turn.requestedChecks, completedChecks: turn.completedChecks, warnings: turn.warnings };
         }
       }
       if (gen.current !== token) return;
-      patchMessage(asst.id, final, via);
+      patchMessage(asst.id, final, via, diagnostics);
       }
     } catch (error) {
       if (gen.current === token) {
