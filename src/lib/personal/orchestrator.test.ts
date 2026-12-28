@@ -33,3 +33,10 @@ test("safety preflight runs before project generators", () => {
   assert.match(turn.text, /Не могу создавать вредоносное ПО/);
   assert.equal(turn.sources.length, 0);
 });
+
+test("iOS app requests are not routed to the removed iOS project generator", () => {
+  const turn = orchestrate("создай iOS приложение", []);
+  assert.equal(turn.via, "ядро");
+  assert.equal(turn.neuralUser, "создай iOS приложение");
+  assert.equal(turn.sources.some((source) => source.id === "ios-app"), false);
+});
