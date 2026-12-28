@@ -270,7 +270,41 @@ export function Studio() {
     return () => window.removeEventListener("message", onMsg);
   }, []);
 
-  async function importFiles(fileList: FileList | null) {\n    if (!fileList?.length) return;\n    const incoming: LocalFile[] = [];\n    for (const file of Array.from(fileList).slice(0, 10)) {\n      if (file.size > 2_000_000) {\n        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Файл больше 2 МБ — пропущен." });\n        continue;\n      }\n      const textual = file.type.startsWith("text/") || /\\.(txt|md|csv|json|xml|html|css|js|ts|tsx|py|c|cpp|h|java|rs|swift|yml|yaml|toml|sql|log)$/i.test(file.name);\n      if (textual) {\n        try { incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, text: (await file.text()).slice(0, 120_000) }); }\n        catch { incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Не удалось прочитать файл." }); }\n      } else {\n        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: file.type === "application/pdf" ? "PDF выбран. Для извлечения текста нужен PDF-парсер." : "Файл выбран; текстовое содержимое этого формата пока не извлекается." });\n      }\n    }\n    setFiles((prev) => [...incoming, ...prev].slice(0, 30));\n    setFileNote(`Добавлено файлов: ${incoming.length}. Текстовые файлы доступны для анализа.`);\n    if (filePicker.current) filePicker.current.value = "";\n  }\n\n  function attachFileToDraft(file: LocalFile) {\n    const payload = file.text ? `\\n\\nФайл: ${file.name}\\n\\n${file.text}` : `\\n\\nФайл: ${file.name}. ${file.note ?? "Содержимое недоступно для текстового анализа."}`;\n    setDraft((prev) => `${prev}${payload}`.trim());\n    setTab("talk");\n  }\n\n  function patchMessage(id: string, text: string, via?: string) {
+  async function importFiles(fileList: FileList | null) {
+    if (!fileList?.length) return;
+    const incoming: LocalFile[] = [];
+    for (const file of Array.from(fileList).slice(0, 10)) {
+      if (file.size > 2_000_000) {
+        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Файл больше 2 МБ — пропущен." });
+        continue;
+      }
+      const textual = file.type.startsWith("text/") || /\.(txt|md|csv|json|xml|html|css|js|ts|tsx|py|c|cpp|h|java|rs|swift|yml|yaml|toml|sql|log|svg)$/i.test(file.name);
+      if (textual) {
+        try {
+          incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, text: (await file.text()).slice(0, 120_000) });
+        } catch {
+          incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Не удалось прочитать файл." });
+        }
+      } else if (file.type.startsWith("image/")) {
+        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Скриншот выбран. Текст с картинки здесь не читаю, но файл можно вставить в чат." });
+      } else {
+        incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: file.type === "application/pdf" ? "PDF выбран. Текст из PDF здесь не извлекаю." : "Файл выбран. Текстовое содержимое этого формата не извлекаю." });
+      }
+    }
+    setFiles((prev) => [...incoming, ...prev].slice(0, 30));
+    setFileNote(`Добавлено файлов: ${incoming.length}.`);
+    if (filePicker.current) filePicker.current.value = "";
+  }
+
+  function attachFileToDraft(file: LocalFile) {
+    const payload = file.text
+      ? `\n\nФайл: ${file.name}\n\n${file.text}`
+      : `\n\nФайл: ${file.name}. ${file.note ?? "Содержимое не текстовое."}`;
+    setDraft((prev) => `${prev}${payload}`.trim());
+    setTab("talk");
+  }
+
+  function patchMessage(id: string, text: string, via?: string) {
     setChats((prev) =>
       prev.map((c) =>
         c.id !== chatId
@@ -820,6 +854,9 @@ export function Studio() {
                 >
                   <AudioLines className="size-5" />
                 </button>
+                <button type="button" aria-label="Прикрепить файл" onClick={() => filePicker.current?.click()} className="grid h-12 w-12 shrink-0 place-items-center rounded-full border border-ivory/10 text-mist">
+                  <FileUp className="size-5" />
+                </button>
                 <textarea
                   value={draft}
                   onChange={(e) => setDraft(e.target.value)}
@@ -883,7 +920,6 @@ export function Studio() {
                     Создать / исправить проект
                   </button>
                   <button
-                  <button
                     type="button"
                     className="h-10 rounded-full border border-ivory/10 px-4 text-sm text-mist"
                     onClick={() => void send(`Посмотри код и скажи, что он делает:\n\n\`\`\`js\n${editor.slice(0, 1200)}\n\`\`\``)}
@@ -894,7 +930,7 @@ export function Studio() {
               </div>
               <div className="min-h-0 overflow-auto p-4">
                 <h3 className="text-xs uppercase tracking-widest text-mist">Результат</h3>
-                {!run ? <p className="mt-3 text-mist">Здесь появится вывод или страница.</p> : null}
+                {!run ? <pre className="mt-3 whitespace-pre-wrap text-sm text-ivory">{[...chat.messages].reverse().find((m) => m.role === "assistant" && m.text && m.text !== "…")?.text || "Опиши задачу и нажми «Создать». Ответ агента появится здесь и в чате."}</pre> : null}
                 {run?.html ? (
                   <iframe
                     title="Превью"
@@ -921,7 +957,7 @@ export function Studio() {
             <section className="mx-auto flex w-full max-w-xl flex-1 flex-col overflow-auto px-4 py-6">
               <h2 className="font-serif text-3xl italic">Работа с файлами</h2>
               <p className="mt-2 text-sm leading-relaxed text-mist">Выбери документы через системное окно iPhone. Текстовые и исходные файлы можно передать ядру для анализа, суммаризации и исправления.</p>
-              <input ref={filePicker} type="file" multiple className="hidden" onChange={(e) => void importFiles(e.target.files)} />
+              <input ref={filePicker} type="file" accept="*/*" multiple className="hidden" onChange={(e) => void importFiles(e.target.files)} />
               <button type="button" onClick={() => filePicker.current?.click()} className="mt-5 flex h-14 items-center justify-center gap-2 rounded-2xl bg-gold px-4 font-medium text-ink">
                 <FileUp className="size-5" /> Выбрать файлы на iPhone
               </button>
@@ -938,7 +974,7 @@ export function Studio() {
                       </div>
                     </div>
                     <div className="mt-3 flex gap-2">
-                      <button type="button" disabled={!file.text} onClick={() => attachFileToDraft(file)} className="h-9 rounded-full border border-gold/50 px-3 text-xs text-gold disabled:opacity-40">Добавить в чат</button>
+                      <button type="button" onClick={() => attachFileToDraft(file)} className="h-9 rounded-full border border-gold/50 px-3 text-xs text-gold">Добавить в чат</button>
                       <button type="button" onClick={() => setFiles((prev) => prev.filter((x) => x.id !== file.id))} className="h-9 rounded-full border border-ivory/10 px-3 text-xs text-mist">Удалить</button>
                     </div>
                   </article>
@@ -1341,7 +1377,7 @@ function Intro({ onDone }: { onDone: (profile: Profile) => void }) {
           PERSONAL <span className="text-gold">AI</span>
         </h1>
         <h2 className="mt-4 text-xl font-semibold">Создание аккаунта</h2>
-        <p className="mt-2 text-sm text-mist">Профиль хранится только на этом устройстве. Пароль никуда не отправляется и не сохраняется.</p>
+        <p className="mt-2 text-sm text-mist">Это профиль на устройстве, не регистрация с кодом. Письмо не придёт, пока не подключён почтовый сервер.</p>
       </div>
       <label className="mt-6 block">
         <input value={name} onChange={(e) => setName(e.target.value)} placeholder="Имя" className="h-12 w-full rounded-2xl border border-ivory/10 bg-panel px-4 outline-none" />
@@ -1363,10 +1399,15 @@ function Intro({ onDone }: { onDone: (profile: Profile) => void }) {
             setNote("Напиши имя — им я буду здороваться.");
             return;
           }
-          if (password.length < 4 || password !== repeat) {
-            setNote("Пароль короткий или повтор не совпал. Он не сохранится, это только проверка.");
+          if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) {
+            setNote("Нужен настоящий email. Любой текст сюда не проходит.");
             return;
           }
+          if (password.length < 8 || password !== repeat) {
+            setNote("Пароль от 8 символов, и повтор должен совпасть.");
+            return;
+          }
+          setNote("Код на почту не уходит: почтовый сервер не подключён. Это профиль на устройстве, не подтверждённая регистрация.");
           onDone({ name: name.trim(), email: email.trim() });
         }}
       >
