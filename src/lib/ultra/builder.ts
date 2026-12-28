@@ -86,5 +86,5 @@ export function buildStarter(text: string): string {
   const target = buildTarget(text);
   const title = kind === "game" ? "Игра" : "Приложение";
   const code = kind === "game" ? gameHtml(title) : appHtml(title);
-  return `${nativeNote(target)}\n\n\`\`\`html\n${code}\n\`\`\``;
+  return nativeNote(target) + "\n\n```html\n" + code + "\n```";
 }
