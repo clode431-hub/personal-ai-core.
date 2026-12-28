@@ -30,7 +30,7 @@ test("selects role-specific local model aliases without requiring hosted APIs", 
 test("adds language-specific engineering standards", () => {
   assert.match(languageGuidance("Напиши сервис на Python"), /type hints/);
   assert.match(languageGuidance("Исправь C++ программу"), /C\+\+20/);
-  assert.match(languageGuidance("Создай backend на TypeScript"), /strict typing/);
+  assert.match(languageGuidance("Создай backend на TypeScript"), /strict typing/);\n  assert.match(languageGuidance("Сделай многопоточный сервис на Java"), /JVM/);\n  assert.match(languageGuidance("Напиши async API на Python"), /asyncio/);\n  assert.match(languageGuidance("Объясни процессы и права доступа Linux"), /POSIX/);\n  assert.equal(routeTask("Объясни процессы Linux").role, "code");
 });
 
 test("specialist prompts include verification and safety requirements", () => {
