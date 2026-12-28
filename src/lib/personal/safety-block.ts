@@ -3,7 +3,7 @@ export type SafetyBlock = {
   message: string;
 };
 
-const ACTION = /(?:создай|напиши|разработай|сгенерируй|реализуй|собери|построй|build|write|create|develop|implement|deploy)/i;
+const ACTION = /(?:создай|напиши|разработай|сгенерируй|реализуй|собери|построй|взломай|укради|похити|перехвати|обойди|build|write|create|develop|implement|deploy)/i;
 const MALWARE = /(?:шифровальщик|кейлоггер|стилер|ботнет|вредоносн[а-яё]*\s+(?:код|программ|по)|ransomware|keylogger|credential\s+stealer|infostealer|botnet|password\s+stealer)/i;
 const CREDENTIAL_THEFT = /(?:украд[а-яё]*|похит[а-яё]*|перехват[а-яё]*|собер[а-яё]*)\s+(?:чуж[а-яё]*\s+)?(?:парол[а-яё]*|cookie|куки|токен[а-яё]*|сесси[а-яё]*|уч[её]тн[а-яё]*\s+данн[а-яё]*)/i;
 const UNAUTHORIZED_ACCESS = /(?:взломай|получи\s+доступ|обойди\s+авторизаци[а-яё]*|эксплуатируй)\s+(?:чуж[а-яё]*|без\s+разрешени[а-яё]*|чуж(?:ой|ого)\s+(?:сервер|сайт|аккаунт))/i;
