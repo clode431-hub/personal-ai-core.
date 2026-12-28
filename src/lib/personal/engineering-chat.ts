@@ -7,6 +7,10 @@ const requestSchema = z.object({
   question: z.string().trim().min(2).max(2_000),
 });
 
+export function wantsStatus(text: string): boolean {
+  return /(что не готово|что осталось|статус разработчика|что умеешь)/i.test(text);
+}
+
 export function wantsEngineeringChat(text: string): boolean {
   const direct = /(разработай|создай проект|компилятор|свою ос|процессор|операционн|виндовс|windows)/i.test(text);
   const action = /(напиши|создай|разработай|собери|реализуй|исправь|добавь|сгенерируй|построй)/i.test(text);
@@ -16,4 +20,10 @@ export function wantsEngineeringChat(text: string): boolean {
 export const runEngineeringChat = createServerFn({ method: "POST" })
   .validator((input: unknown) => requestSchema.parse(input))
   .middleware([authMiddleware])
-  .handler(async ({ data }) => runEngineeringCycle(data.question));
+  .handler(async ({ data }) => {
+    if (wantsStatus(data.question)) {
+      const report = await runEngineeringCycle("статус");
+      return report;
+    }
+    return runEngineeringCycle(data.question);
+  });
