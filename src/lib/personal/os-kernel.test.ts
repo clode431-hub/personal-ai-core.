@@ -8,7 +8,8 @@ test("detects an os request", () => {
   assert.equal(wantsOs("создай проект процессора"), false);
 });
 
-test("the kernel starter actually passes", async () => {
+test("kernel starter is generated but not executed without an isolated runner", async () => {
   const result = await runProject(buildOsProject());
-  assert.equal(result.ok, true);
+  assert.equal(result.ok, false);
+  assert.match(result.output, /изолированный toolchain runner/);
 });
