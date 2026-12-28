@@ -63,7 +63,7 @@ function add() {
   if (!value) return;
   items.push(value);
   document.getElementById("t").value = "";
-  document.getElementById("list").innerHTML = items.map((item) => `<li>${item}</li>`).join("");
+  document.getElementById("list").innerHTML = items.map((item) => "<li>" + item + "</li>").join("");
 }
 </script>`;
 }
