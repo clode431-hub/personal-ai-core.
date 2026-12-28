@@ -9,10 +9,11 @@ test("detects requested languages", () => {
   assert.equal(detectLanguage("обычный вопрос"), null);
 });
 
-test("python project actually passes in isolation", async () => {
+test("generates Python project but refuses execution without an isolated runner", async () => {
   const project = buildLanguageProject("создай проект на Python");
   assert.ok(project);
   const result = await runProject(project);
-  assert.equal(result.ok, true);
-  assert.match(result.command, /python3/);
+  assert.equal(result.ok, false);
+  assert.equal(result.command, "");
+  assert.match(result.output, /изолированный toolchain runner/);
 });
