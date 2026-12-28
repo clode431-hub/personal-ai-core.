@@ -1,0 +1,26 @@
+name: PersonalAI
+options:
+  bundleIdPrefix: app.personalai
+  deploymentTarget:
+    iOS: "16.0"
+targets:
+  PersonalAI:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources/PersonalAI
+    resources:
+      - path: web
+    info:
+      path: Info.plist
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: app.personalai.ultra
+        PRODUCT_NAME: PersonalAI
+        SWIFT_VERSION: "6.0"
+        IPHONEOS_DEPLOYMENT_TARGET: "16.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        CODE_SIGNING_ALLOWED: "NO"
+        GENERATE_INFOPLIST_FILE: "YES"
+    scheme:
+      gatherCoverageData: false
