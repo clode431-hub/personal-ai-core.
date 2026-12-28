@@ -29,7 +29,7 @@ export async function runEngineeringPipeline(text: string): Promise<PipelineResu
   }
   const result = await runProject(project);
   return {
-    text: `${formatEngineeringPlan(plan)}\n\n${formatProject(project)}\n\nПроверка: ${result.command}\nРезультат: ${result.ok ? "прошло" : "упало"}\n${result.output}`,
+    text: `${formatEngineeringPlan(plan)}\n\n${formatProject(project)}\n\n${result.output.includes("Запуск отключён") ? "Проверка не запускалась: нет изолированной песочницы." : `Проверка: ${result.command}\nРезультат: ${result.ok ? "прошло" : "упало"}`}\n${result.output}`,
     ran: result.ok,
     ok: result.ok,
   };
