@@ -300,6 +300,7 @@ export function neuralOkStructural(text: string): NeuralStructuralResult {
   }
 
   const clean = text.trim();
+  // eslint-disable-next-line no-control-regex -- reject non-printing control characters in generated output.
   if (/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/.test(clean)) {
     return { ok: false, reason: "control_chars" };
   }
