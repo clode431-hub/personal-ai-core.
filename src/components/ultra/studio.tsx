@@ -140,6 +140,9 @@ export function Studio() {
   const [fact, setFact] = useState("");
   const [memKind, setMemKind] = useState<MemoryKind>("fact");
   const [memNote, setMemNote] = useState("");
+  const [memSearch, setMemSearch] = useState("");
+  const [editingMemoryId, setEditingMemoryId] = useState<string | null>(null);
+  const [editingMemoryText, setEditingMemoryText] = useState("");
   const [seek, setSeek] = useState("");
   const [editor, setEditor] = useState(
     'function reverse(text) {\n  return Array.from(text).reverse().join("");\n}\nconsole.log(reverse("ультра"));\n',
@@ -1116,26 +1119,28 @@ export function Studio() {
               <p className="mt-2 text-mist">
                 Память на устройстве. Она не переписывает веса — для этого отдельный шаг на вкладке «Ядро».
               </p>
-              <ul className="mt-6 flex flex-1 flex-col gap-3 overflow-auto">
+              <input value={memSearch} onChange={(e) => setMemSearch(e.target.value)} placeholder="Найти в памяти…" className="mt-5 h-11 w-full rounded-xl border border-ivory/10 bg-panel px-3 text-sm outline-none focus:border-gold" />
+              <ul className="mt-4 flex flex-1 flex-col gap-3 overflow-auto">
                 {memory.length === 0 ? <li className="text-mist">Пока пусто.</li> : null}
-                {memory.map((m) => (
-                  <li key={m.id} className="flex items-start gap-3 border-b border-ivory/10 py-3">
-                    <p className="flex-1 leading-relaxed">
-                      <span className="mr-2 text-xs uppercase tracking-widest text-gold">
-                        {{ fact: "факт", preference: "вкус", project: "проект", note: "заметка" }[m.kind ?? "fact"]}
-                      </span>
-                      {m.text}
-                    </p>
-                    <button
-                      type="button"
-                      aria-label="Удалить факт"
-                      className="grid h-10 w-10 shrink-0 place-items-center text-mist hover:text-ivory"
-                      onClick={() => setMemory((prev) => prev.filter((x) => x.id !== m.id))}
-                    >
-                      <Trash2 className="size-4" />
-                    </button>
+                {memory.filter((item) => !memSearch.trim() || item.text.toLocaleLowerCase().includes(memSearch.trim().toLocaleLowerCase())).map((m) => (
+                  <li key={m.id} className="border-b border-ivory/10 py-3">
+                    <div className="flex items-start gap-3">
+                      <div className="min-w-0 flex-1">
+                        <span className="mr-2 text-xs uppercase tracking-widest text-gold">{{ fact: "факт", preference: "вкус", project: "проект", note: "заметка" }[m.kind ?? "fact"]}</span>
+                        {editingMemoryId === m.id ? (
+                          <textarea value={editingMemoryText} onChange={(e) => setEditingMemoryText(e.target.value)} rows={3} maxLength={4000} className="mt-2 w-full rounded-xl border border-gold/40 bg-panel p-3 text-sm outline-none" />
+                        ) : <p className="mt-1 whitespace-pre-wrap leading-relaxed">{m.text}</p>}
+                      </div>
+                      {editingMemoryId === m.id ? (
+                        <button type="button" disabled={!editingMemoryText.trim()} className="h-9 rounded-full bg-gold px-3 text-xs text-ink disabled:opacity-40" onClick={() => { setMemory((prev) => prev.map((item) => item.id === m.id ? { ...item, text: editingMemoryText.trim() } : item)); setEditingMemoryId(null); setMemNote("Запись памяти обновлена."); }}>Сохранить</button>
+                      ) : (
+                        <button type="button" aria-label="Редактировать запись" className="h-9 rounded-full border border-ivory/10 px-3 text-xs text-mist" onClick={() => { setEditingMemoryId(m.id); setEditingMemoryText(m.text); }}>Изменить</button>
+                      )}
+                      <button type="button" aria-label="Удалить запись" className="grid h-9 w-9 shrink-0 place-items-center text-mist hover:text-ivory" onClick={() => setMemory((prev) => prev.filter((x) => x.id !== m.id))}><Trash2 className="size-4" /></button>
+                    </div>
                   </li>
                 ))}
+                {memory.length > 0 && !memory.some((item) => !memSearch.trim() || item.text.toLocaleLowerCase().includes(memSearch.trim().toLocaleLowerCase())) ? <li className="text-sm text-mist">Совпадений нет.</li> : null}
               </ul>
               <form
                 className="mt-4 flex flex-col gap-2"
