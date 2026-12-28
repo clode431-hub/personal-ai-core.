@@ -441,7 +441,6 @@ export function Studio() {
               final = "Живой веб-поиск сейчас недоступен. Проверьте настройку SEARCH_URL и доступность SearXNG; я не буду подменять поиск выдуманными результатами.";
               via = "поиск недоступен";
             }
-          }
           } else {
             const reason = error instanceof Error ? error.message : String(error);
             gatewayWarnings.push(`Локальная модель не ответила: ${reason}. Используется резервный режим.`);
