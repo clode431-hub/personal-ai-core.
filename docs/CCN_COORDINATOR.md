@@ -96,3 +96,16 @@ npm run ccn:enroll
 ```
 
 The CLI displays the prototype limits and requires the owner to type `YES` before registration. It writes only the local consent record with restrictive file permissions and displays the worker token once; store that token in an OS secret manager and provide it to the worker as `CCN_WORKER_TOKEN`. It never silently installs or starts the worker.
+
+
+## Stop and revoke participation
+
+Stop the worker on the device with:
+
+```sh
+npm run ccn:stop
+```
+
+The command disables the local consent file first. To also revoke the participant at the coordinator, provide `CCN_COORDINATOR_URL` and `CCN_WORKER_TOKEN` in the environment before running it. The command reports remote revocation only after the coordinator confirms `consentEnabled: false`. If the network is unavailable, local participation remains disabled and the remote status must be retried later.
+
+The command does not kill a separately running worker process; stop that process with Ctrl+C or the relevant process manager. The worker checks local consent on each polling cycle and exits when it sees the disabled flag.
