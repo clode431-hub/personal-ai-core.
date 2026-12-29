@@ -66,9 +66,11 @@ workflows:
           test -d package/Payload/PersonalAI.app/web/assets
           cd package
           ditto -c -k --sequesterRsrc --keepParent Payload ../PERSONAL_AI.ipa
-          test -s ../PERSONAL_AI.ipa
-          unzip -l ../PERSONAL_AI.ipa | grep -q 'Payload/PersonalAI.app/web/index.html'
-          unzip -l ../PERSONAL_AI.ipa | grep -q 'Payload/PersonalAI.app/web/assets/'
+          cd ..
+          test -s PERSONAL_AI.ipa
+          unzip -l PERSONAL_AI.ipa | grep -q 'Payload/PersonalAI.app/web/index.html'
+          unzip -l PERSONAL_AI.ipa | grep -q 'Payload/PersonalAI.app/web/assets/'
+          echo "IPA created successfully:"
+          ls -lh PERSONAL_AI.ipa
     artifacts:
       - PERSONAL_AI.ipa
-      - build/ios/Build/Products/Release-iphoneos/*.app
