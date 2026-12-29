@@ -61,6 +61,41 @@ export function modelProfile(role: ModelRole): ModelProfile {
   return { ...PROFILES[role] };
 }
 
+function boundedNumber(
+  value: string | undefined,
+  fallback: number,
+  minimum: number,
+  maximum: number,
+): number {
+  if (value === undefined || value.trim() === "") return fallback;
+  const parsed = Number(value);
+  return Number.isFinite(parsed) && parsed >= minimum && parsed <= maximum
+    ? parsed
+    : fallback;
+}
+
+/**
+ * Resolves optional deployment overrides for one specialist profile.
+ * Invalid values fall back to the reviewed defaults; no request can change
+ * server-side generation parameters directly.
+ */
+export function resolveModelProfile(
+  role: ModelRole,
+  read: (name: string) => string | undefined,
+): ModelProfile {
+  const base = modelProfile(role);
+  const prefix = `LLAMA_${role.toUpperCase()}_`;
+  return {
+    ...base,
+    temperature: boundedNumber(read(`${prefix}TEMPERATURE`), base.temperature, 0, 2),
+    topP: boundedNumber(read(`${prefix}TOP_P`), base.topP, 0, 1),
+    frequencyPenalty: boundedNumber(read(`${prefix}FREQUENCY_PENALTY`), base.frequencyPenalty, -2, 2),
+    presencePenalty: boundedNumber(read(`${prefix}PRESENCE_PENALTY`), base.presencePenalty, -2, 2),
+    repeatPenalty: boundedNumber(read(`${prefix}REPEAT_PENALTY`), base.repeatPenalty, 0.1, 2),
+    maxTokens: Math.round(boundedNumber(read(`${prefix}MAX_TOKENS`), base.maxTokens, 256, 131_072)),
+  };
+}
+
 export function modelNameForRole(
   role: ModelRole,
   read: (name: string) => string | undefined,
