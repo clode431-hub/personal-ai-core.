@@ -50,8 +50,11 @@ declarative task handlers; it never executes task-supplied code or shell command
 
 ## Bootstrap via BitTorrent or HTTPS
 
-The repository does not currently publish a torrent. Once a release bundle is
-published, set the exact `.torrent` URL and independently obtained SHA-256:
+The repository now includes a release workflow that packages the opt-in Companion,
+creates a `.torrent` file and publishes a SHA-256 checksum on a prerelease. The
+workflow has not yet produced a public release. Use only the exact asset URLs and
+checksum shown on the official GitHub release page. Once a release bundle is
+published, set the exact `.torrent` URL and SHA-256:
 
 Linux/macOS:
 ```sh
