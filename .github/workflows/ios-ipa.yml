@@ -29,9 +29,12 @@ jobs:
         run: npm install --no-package-lock --no-audit --no-fund
       - name: Build static iPhone web app
         run: |
-          rm -rf ios/PersonalAI/web
-          npx vite build --config vite.ipa.config.ts --outDir ios/PersonalAI/web
-          test -f ios/PersonalAI/web/index.html
+          rm -rf dist ios/PersonalAI/web
+          npx vite build --config vite.ipa.config.ts
+          test -f dist/server/server.js
+          mkdir -p ios/PersonalAI/web
+          cp -R dist/. ios/PersonalAI/web/
+          test -f ios/PersonalAI/web/client/index.html
       - name: Install XcodeGen
         run: brew install xcodegen
       - name: Generate iOS project
