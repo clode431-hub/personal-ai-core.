@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { getToolchainSpec, listToolchainSpecs, normalizeToolchainLanguage, toolchainCapabilities } from "./toolchain-registry.ts";
+import { detectToolchainLanguage, getToolchainSpec, listToolchainSpecs, normalizeToolchainLanguage, toolchainCapabilities } from "./toolchain-registry.ts";
 
 test("normalizes common language aliases without guessing unknown languages", () => {
   assert.equal(normalizeToolchainLanguage(" C++ "), "cpp");
@@ -45,4 +45,12 @@ test("reports capabilities separately from actual tool availability", () => {
   });
   assert.equal(toolchainCapabilities("unknown"), null);
   assert.equal(toolchainCapabilities("html")?.canBuild, false);
+});
+
+test("detects languages from natural engineering requests", () => {
+  assert.equal(detectToolchainLanguage("Собери приложение на C++"), "cpp");
+  assert.equal(detectToolchainLanguage("Напиши скрипт на Bash"), "bash");
+  assert.equal(detectToolchainLanguage("Создай страницу HTML5 и CSS3"), "html");
+  assert.equal(detectToolchainLanguage("Разработай сервис на Go"), "go");
+  assert.equal(detectToolchainLanguage("Привет, как дела?"), null);
 });
