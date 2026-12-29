@@ -73,6 +73,14 @@ test("language-specific requests use the language project generator", () => {
   const hdl = orchestrate("создай модуль SystemVerilog", []);
   assert.equal(hdl.sources[0]?.id, "language-lab");
   assert.match(hdl.text, /tiny8_counter/);
+
+  const html = orchestrate("создай HTML5 страницу", []);
+  assert.equal(html.sources[0]?.id, "language-lab");
+  assert.match(html.text, /index.html/);
+
+  const css = orchestrate("сделай стили CSS3", []);
+  assert.equal(css.sources[0]?.id, "language-lab");
+  assert.match(css.text, /styles.css/);
 });
 
 test("processor requests keep the dedicated CPU project path", () => {
