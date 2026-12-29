@@ -57,3 +57,10 @@ test("engineering plans detect build and infrastructure tools", () => {
   assert.deepEqual(plan.engineeringTools.map((tool) => tool.id), ["cmake", "ninja", "docker"]);
   assert.match(formatEngineeringPlan(plan), /Инструменты проекта:/);
 });
+
+test("engineering plans inspect project manifests and lockfiles", () => {
+  const plan = createEngineeringPlan("Разработай сервис на Rust", ["Cargo.toml", "Cargo.lock", "Dockerfile"]);
+  assert.deepEqual(plan.projectEnvironment.managers, ["cargo"]);
+  assert.equal(plan.projectEnvironment.reproducible, true);
+  assert.match(formatEngineeringPlan(plan), /воспроизводимость: подтверждена/);
+});
