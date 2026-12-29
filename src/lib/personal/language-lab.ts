@@ -15,8 +15,8 @@ export function detectLanguage(text: string): Language | null {
   if (/matlab|octave/.test(q)) return "matlab";
   if (/solidity|ethereum|smart contract/.test(q)) return "solidity";
   if (/\bassembly\b|ассемблер|\basm\b/.test(q)) return "assembly";
-  if (/systemverilog|system verilog|\\bverilog\\b/.test(q)) return "systemverilog";
-  if (/\\bbash\\b|shell script|скрипт оболочки/.test(q)) return "bash";
+  if (/systemverilog|system verilog|\bverilog\b/.test(q)) return "systemverilog";
+  if (/\bbash\b|shell script|скрипт оболочки/.test(q)) return "bash";
   if (/(^|[^a-z])r([^a-z]|$)|rstudio|язык r|на r для статистик/.test(q)) return "r";
   if (/\bkotlin\b|котлин/.test(q)) return "kotlin";
   if (/\bjava\b|джава/.test(q)) return "java";
