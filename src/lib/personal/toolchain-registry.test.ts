@@ -27,8 +27,8 @@ test("registry covers the supported language families with argv-based commands",
 test("returns defensive copies so callers cannot mutate the registry", () => {
   const first = getToolchainSpec("rust");
   assert.ok(first);
-  first.notes.push("caller mutation");
-  first.versionCommand.args.push("--caller-mutation");
+  (first.notes as string[]).push("caller mutation");
+  (first.versionCommand.args as string[]).push("--caller-mutation");
   const second = getToolchainSpec("rust");
   assert.ok(second);
   assert.equal(second.notes.includes("caller mutation"), false);
