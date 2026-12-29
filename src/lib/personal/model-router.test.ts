@@ -35,6 +35,8 @@ test("resolves bounded role-specific generation parameters", () => {
     LLAMA_CODE_REPEAT_PENALTY: "1.12",
     LLAMA_CODE_PRESENCE_PENALTY: "0.2",
     LLAMA_CODE_FREQUENCY_PENALTY: "0.1",
+    LLAMA_CODE_MIN_P: "0.12",
+    LLAMA_CODE_SEED: "42",
   };
   const profile = resolveModelProfile("code", (key) => values[key]);
   assert.equal(profile.temperature, 0.05);
@@ -43,6 +45,8 @@ test("resolves bounded role-specific generation parameters", () => {
   assert.equal(profile.repeatPenalty, 1.12);
   assert.equal(profile.presencePenalty, 0.2);
   assert.equal(profile.frequencyPenalty, 0.1);
+  assert.equal(profile.minP, 0.12);
+  assert.equal(profile.seed, 42);
 });
 
 test("rejects malformed or out-of-range generation overrides", () => {
@@ -50,11 +54,15 @@ test("rejects malformed or out-of-range generation overrides", () => {
     LLAMA_CODE_TEMPERATURE: "9",
     LLAMA_CODE_TOP_P: "not-a-number",
     LLAMA_CODE_MAX_TOKENS: "1",
+    LLAMA_CODE_MIN_P: "1.5",
+    LLAMA_CODE_SEED: "-2",
   };
   const profile = resolveModelProfile("code", (key) => values[key]);
   assert.equal(profile.temperature, modelProfile("code").temperature);
   assert.equal(profile.topP, modelProfile("code").topP);
   assert.equal(profile.maxTokens, modelProfile("code").maxTokens);
+  assert.equal(profile.minP, modelProfile("code").minP);
+  assert.equal(profile.seed, modelProfile("code").seed);
 });
 
 test("selects role-specific local model aliases without requiring hosted APIs", () => {
