@@ -21,8 +21,8 @@ const pool = authConfigured
 const instance = authConfigured && pool
   ? betterAuth({
       appName: "PERSONAL AI",
-      baseURL,
-      secret,
+      baseURL: baseURL!,
+      secret: secret,
       database: pool,
       trustedOrigins: [baseURL!],
       emailAndPassword: {
