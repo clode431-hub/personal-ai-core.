@@ -115,8 +115,30 @@ internet links. GPU training and federated learning require separate threat
 models, secure aggregation, model-update validation and explicit participant
 consent.
 
-## Rollout
+## Worker implementation status (2026-12-29)
 
+The repository now includes `scripts/ccn/worker.mjs`, a Node.js 22 worker with:
+- HTTPS-only coordinator communication and bearer-token authentication;
+- local opt-in file checked before each polling cycle;
+- bounded JSON payload/result sizes and same-origin HTTPS payload URLs;
+- fixed declarative handlers only (dataset validation, declarative equality checks, bounded SHA-256 benchmark, and exact-match model evaluation); no shell or arbitrary code;
+- conservative CPU and free-memory pause checks; GPU disabled.
+
+The coordinator must implement the documented heartbeat/lease/result endpoints.
+A lease response is expected to contain `{ task, lease }`; `task` includes a
+same-origin HTTPS `payloadUrl`. A result submission contains the lease token and
+SHA-256 digest. The worker does not claim that a model is being trained: it
+currently performs bounded dataset checks and evaluation tasks. Federated model
+updates require a separately reviewed protocol.
+
+The bootstrap script downloads a release bundle from a `.torrent` URL using
+aria2 or falls back to HTTPS, then verifies a SHA-256 supplied independently by
+the operator. No torrent or bundle is published by this repository yet. The
+bootstrap intentionally does not execute or extract the downloaded archive.
+
+See [CCN bootstrap guide](CCN_BOOTSTRAP.md).
+
+## Rollout
 1. Policy library and unit tests (this commit).
 2. Coordinator persistence, auth and consent endpoints.
 3. Desktop worker prototype with fixed CPU-only handlers.
