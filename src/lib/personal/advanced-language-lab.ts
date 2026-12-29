@@ -3,20 +3,20 @@ import type { Project } from "./coding-agent.ts";
 type AdvancedLanguage = "fortran" | "julia" | "ocaml" | "clojure" | "erlang" | "fsharp" | "groovy" | "nim" | "crystal" | "ada" | "cobol" | "prolog" | "racket" | "scheme";
 
 const DETECTORS: Array<[RegExp, AdvancedLanguage]> = [
-  [/\\bfortran\\b|\\bf90\\b|\\bf95\\b/i, "fortran"],
-  [/\\bjulia\\b/i, "julia"],
-  [/\\bocaml\\b/i, "ocaml"],
-  [/\\bclojure\\b|\\bclj\\b/i, "clojure"],
-  [/\\berlang\\b|\\berl\\b/i, "erlang"],
-  [/(?:f#(?![a-z])|\\bfsharp\\b|\\bf sharp\\b)/i, "fsharp"],
-  [/\\bgroovy\\b/i, "groovy"],
-  [/\\bnim\\b/i, "nim"],
-  [/\\bcrystal\\b/i, "crystal"],
-  [/\\bada\\b/i, "ada"],
-  [/\\bcobol\\b/i, "cobol"],
-  [/\\bprolog\\b/i, "prolog"],
-  [/\\bracket\\b/i, "racket"],
-  [/\\bscheme\\b/i, "scheme"],
+  [/\bfortran\b|\bf90\b|\bf95\b/i, "fortran"],
+  [/\bjulia\b/i, "julia"],
+  [/\bocaml\b/i, "ocaml"],
+  [/\bclojure\b|\bclj\b/i, "clojure"],
+  [/\berlang\b|\berl\b/i, "erlang"],
+  [/(?:f#(?![a-z])|\bfsharp\b|\bf sharp\b)/i, "fsharp"],
+  [/\bgroovy\b/i, "groovy"],
+  [/\bnim\b/i, "nim"],
+  [/\bcrystal\b/i, "crystal"],
+  [/\bada\b/i, "ada"],
+  [/\bcobol\b/i, "cobol"],
+  [/\bprolog\b/i, "prolog"],
+  [/\bracket\b/i, "racket"],
+  [/\bscheme\b/i, "scheme"],
 ];
 
 const STARTERS: Record<AdvancedLanguage, { path: string; content: string; run: string }> = {
@@ -48,7 +48,7 @@ export function buildAdvancedLanguageProject(input: string): Project | null {
     title: `${language}-lab`,
     files: [
       { path: starter.path, content: starter.content },
-      { path: "README.md", content: `# ${language} starter\\n\\nGenerated minimal project. Pin the compiler/runtime and dependencies before production use.\\n\\nRun: \`${starter.run}\`\\n` },
+      { path: "README.md", content: `# ${language} starter\n\nGenerated minimal project. Pin the compiler/runtime and dependencies before production use.\n\nRun: \`${starter.run}\`\n` },
     ],
     next: starter.run,
   };
