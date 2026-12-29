@@ -178,9 +178,8 @@ export function languageGuidance(text: string): string {
   if (/dart|flutter/.test(q)) {
     return "Язык: Dart stable и Flutter; null safety, async/await, управление состоянием без смешения UI и domain logic, responsive/accessibility и flutter test.";
   }
-  if (/\br\b|rstudio| статистик/.test(q)) {
-    return "Язык: R; воспроизводимые проекты, явные зависимости, tidyverse/base R по контексту, контроль NA и типов, set.seed и тесты testthat.";
-  }
+  if (/(^|[^a-z])r([^a-z]|$)|rstudio|статистик/.test(q)) {
+    return "Язык: R; делай воспроизводимый анализ, фиксируй seed, контролируй NA и типы, отделяй подготовку данных от статистических выводов, используй testthat и указывай допущения моделей.";
   if (/rstudio|\\bR\\b|язык r|статистик/.test(text)) {
     return "Язык: R; делай воспроизводимый анализ, фиксируй seed, контролируй NA и типы, отделяй подготовку данных от статистических выводов, используй testthat и указывай допущения моделей.";
   }
