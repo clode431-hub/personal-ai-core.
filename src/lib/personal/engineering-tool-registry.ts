@@ -35,7 +35,7 @@ const SPECS: readonly EngineeringToolSpec[] = [
 
 const PATTERNS: readonly [string, RegExp][] = [
   ["cmake", /\bcmake\b|cmakelists\.txt/i], ["make", /\bgnu make\b|\bmakefile\b/i],
-  ["ninja", /\bninja build\b|\bbuild\.ninja\b/i], ["bazel", /\bbazel\b/i],
+  ["ninja", /\bninja\b|\bbuild\.ninja\b/i], ["bazel", /\bbazel\b/i],
   ["docker", /\bdocker\b|\bcontainerfile\b/i], ["podman", /\bpodman\b/i],
   ["kubernetes", /\bkubernetes\b|\bk8s\b|\bkubectl\b/i], ["terraform", /\bterraform\b/i],
   ["opentofu", /\bopentofu\b|\btofu\b/i], ["helm", /\bhelm chart\b|\bhelm\b/i],
