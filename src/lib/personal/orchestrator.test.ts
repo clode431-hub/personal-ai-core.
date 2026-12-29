@@ -88,3 +88,8 @@ test("processor requests keep the dedicated CPU project path", () => {
   assert.equal(turn.sources.some((source) => source.id === "language-lab"), false);
   assert.match(turn.text, /tiny8_cpu/);
 });
+
+test("CPU acronym requests stay out of the generic language project generator", () => {
+  const turn = orchestrate("создай CPU на SystemVerilog", []);
+  assert.equal(turn.sources.some((source) => source.id === "language-lab"), false);
+});
