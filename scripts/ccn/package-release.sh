@@ -4,6 +4,10 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 OUT_DIR="${1:-$ROOT/dist/ccn}"
 VERSION="${CCN_VERSION:-0.1.0}"
+if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([.-][A-Za-z0-9.-]+)?$ ]]; then
+  echo "CCN_VERSION must be a safe semantic version (for example 0.1.0)." >&2
+  exit 2
+fi
 STAGE="$OUT_DIR/stage"
 BUNDLE="$OUT_DIR/personal-ai-core-ccn-companion-$VERSION.tar.gz"
 
