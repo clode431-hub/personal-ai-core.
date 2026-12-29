@@ -63,3 +63,20 @@ test("plain arithmetic accepts multiplication and division glyphs", () => {
   const division = orchestrate("81 ÷ 9", []);
   assert.match(division.text, /9/);
 });
+
+test("language-specific requests use the language project generator", () => {
+  const bash = orchestrate("напиши Bash скрипт для проверки файлов", []);
+  assert.equal(bash.via, "инструмент");
+  assert.equal(bash.sources[0]?.id, "language-lab");
+  assert.match(bash.text, /bash-lab/);
+
+  const hdl = orchestrate("создай модуль SystemVerilog", []);
+  assert.equal(hdl.sources[0]?.id, "language-lab");
+  assert.match(hdl.text, /tiny8_counter/);
+});
+
+test("processor requests keep the dedicated CPU project path", () => {
+  const turn = orchestrate("создай процессор на SystemVerilog", []);
+  assert.equal(turn.sources.some((source) => source.id === "language-lab"), false);
+  assert.match(turn.text, /tiny8_cpu/);
+});
