@@ -51,3 +51,9 @@ test("engineering plans include a detected toolchain and minimum version", () =>
   assert.equal(plan.toolchain?.minimumVersion, "stable");
   assert.match(formatEngineeringPlan(plan), /Toolchain: Rust/);
 });
+
+test("engineering plans detect build and infrastructure tools", () => {
+  const plan = createEngineeringPlan("Собери C++ проект через CMake и Ninja, упакуй в Docker");
+  assert.deepEqual(plan.engineeringTools.map((tool) => tool.id), ["cmake", "ninja", "docker"]);
+  assert.match(formatEngineeringPlan(plan), /Инструменты проекта:/);
+});
