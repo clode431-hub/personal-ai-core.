@@ -3,11 +3,13 @@ import type { Project } from "./coding-agent.ts";
 export type Language =
   | "python" | "c" | "cpp" | "java" | "kotlin" | "rust" | "go" | "php" | "ruby"
   | "csharp" | "swift" | "objective-c" | "typescript" | "javascript" | "sql"
-  | "dart" | "lua" | "perl" | "zig" | "scala" | "elixir" | "haskell" | "powershell" | "bash" | "systemverilog" | "r" | "matlab" | "solidity" | "assembly";
+  | "dart" | "lua" | "perl" | "zig" | "scala" | "elixir" | "haskell" | "powershell" | "bash" | "systemverilog" | "html" | "css" | "r" | "matlab" | "solidity" | "assembly";
 
 export function detectLanguage(text: string): Language | null {
   const q = text.toLowerCase();
   if (/objective[- ]?c|обджектив[- ]?си/.test(q)) return "objective-c";
+  if (/\\bhtml5?\\b|веб[- ]?страниц|html[- ]?страниц/.test(q)) return "html";
+  if (/\\bcss3?\\b|каскадн.*таблиц|стил.*css/.test(q)) return "css";
   if (/c\+\+|\bcpp\b|си плюс/.test(q)) return "cpp";
   if (/typescript|\bts\b|тайпскрипт/.test(q)) return "typescript";
   if (/javascript|\bjs\b|джаваскрипт/.test(q)) return "javascript";
@@ -78,6 +80,53 @@ main "$@"
 ` },
     { path: "README.md", content: `# Bash lab\n\nRun with Bash 5+: bash main.sh\n` },
   ], "bash -n main.sh && bash main.sh");
+  if (language === "html") return project("html-lab", [
+    { path: "index.html", content: `<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PERSONAL AI CORE Web Project</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main class="container">
+    <h1>Проект готов к разработке</h1>
+    <p>HTML5 starter page.</p>
+    <button id="action" type="button">Проверить JavaScript</button>
+    <output id="result" aria-live="polite"></output>
+  </main>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
+` },
+    { path: "styles.css", content: `:root { color-scheme: light dark; font-family: system-ui, sans-serif; }
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; display: grid; place-items: center; }
+.container { width: min(42rem, calc(100% - 2rem)); padding: 2rem; border: 1px solid currentColor; border-radius: 1rem; }
+button { padding: .7rem 1rem; cursor: pointer; }
+` },
+    { path: "app.js", content: `const button = document.querySelector("#action");
+const result = document.querySelector("#result");
+button?.addEventListener("click", () => {
+  if (result) result.textContent = "JavaScript подключён";
+});
+` },
+    { path: "README.md", content: "# HTML5 lab\\n\\nOpen index.html in a modern browser. No build step is required.\\n" },
+  ], "Открой index.html в современном браузере; отдельная сборка не требуется.");
+  if (language === "css") return project("css-lab", [
+    { path: "index.html", content: `<!doctype html>
+<html lang="ru">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>CSS lab</title><link rel="stylesheet" href="styles.css"></head>
+<body><main class="card"><h1>CSS starter</h1><p>Responsive layout baseline.</p></main></body>
+</html>
+` },
+    { path: "styles.css", content: `:root { font-family: system-ui, sans-serif; color: #172033; background: #eef2f8; }
+* { box-sizing: border-box; }
+body { min-height: 100vh; margin: 0; display: grid; place-items: center; padding: 1rem; }
+.card { width: min(36rem, 100%); padding: 2rem; border-radius: 1rem; background: white; box-shadow: 0 1rem 3rem #17203318; }
+` },
+  ], "Открой index.html в браузере и проверь адаптивность на мобильной и десктопной ширине.");
   if (language === "systemverilog") return project("systemverilog-lab", [
     { path: "rtl/tiny8_counter.sv", content: `module tiny8_counter(input logic clk, input logic rst_n, output logic [7:0] count);
 always_ff @(posedge clk or negedge rst_n) begin
