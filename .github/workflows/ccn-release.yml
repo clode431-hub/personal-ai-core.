@@ -43,7 +43,7 @@ jobs:
           cd dist/ccn
           BUNDLE="personal-ai-core-ccn-companion-$VERSION.tar.gz"
           sha256sum "$BUNDLE" > "$BUNDLE.sha256"
-          mktorrent -o "$BUNDLE.torrent" "$BUNDLE"
+          mktorrent -w "https://github.com/clode431-hub/personal-ai-core./releases/download/ccn-v$VERSION/$BUNDLE" -o "$BUNDLE.torrent" "$BUNDLE"
           test -s "$BUNDLE.torrent"
           test -s "$BUNDLE.sha256"
           ls -lh "$BUNDLE" "$BUNDLE.torrent" "$BUNDLE.sha256"
