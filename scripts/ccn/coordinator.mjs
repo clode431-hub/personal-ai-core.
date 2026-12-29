@@ -41,8 +41,30 @@ function validSnapshot(s) {
     Number.isInteger(s.memoryAvailableMb) && s.memoryAvailableMb >= 0 && typeof s.foregroundActive === "boolean" &&
     typeof s.gpuAvailable === "boolean" && typeof s.platform === "string" && s.platform.length <= 40;
 }
+const rateBuckets = new Map();
+const rateWindowMs = 60_000;
+const rateLimit = 120;
+function rateLimitExceeded(req, now = Date.now()) {
+  const key = req.socket.remoteAddress || "unknown";
+  let bucket = rateBuckets.get(key);
+  if (!bucket || now - bucket.startedAt >= rateWindowMs) {
+    bucket = { startedAt: now, count: 0 };
+    rateBuckets.set(key, bucket);
+  }
+  bucket.count += 1;
+  if (rateBuckets.size > 10_000) {
+    for (const [address, item] of rateBuckets) {
+      if (now - item.startedAt >= rateWindowMs) rateBuckets.delete(address);
+    }
+  }
+  return bucket.count > rateLimit;
+}
 const server=http.createServer(async(req,res)=>{
   try {
+    if (rateLimitExceeded(req)) {
+      res.setHeader("retry-after", "60");
+      return send(res, 429, { error: "Rate limit exceeded" });
+    }
     const url=new URL(req.url,"http://localhost");
     if (req.method==="GET" && url.pathname==="/health") return send(res,200,{ok:true,service:"personal-ai-core-ccn",version:"0.1.0"});
     if (req.method==="POST" && url.pathname==="/ccn/v1/participants/register") {
