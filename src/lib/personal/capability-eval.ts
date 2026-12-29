@@ -35,6 +35,8 @@ const ROUTE_CASES: Array<{ id: string; input: string; role: ModelRole }> = [
   { id: "code-solidity", input: "Создай контракт на Solidity", role: "code" },
   { id: "code-assembly", input: "Напиши модуль на Assembly", role: "code" },
   { id: "code-bash", input: "Создай Bash shell script", role: "code" },
+  { id: "code-html", input: "Создай HTML5 страницу", role: "code" },
+  { id: "code-css", input: "Сделай CSS3 стили", role: "code" },
   { id: "code-matlab", input: "Реализуй расчёт в MATLAB", role: "code" },
   { id: "code-r-statistics", input: "Сделай статистический анализ на R", role: "code" },
   { id: "game-godot", input: "Создай игру на Godot", role: "code" },
