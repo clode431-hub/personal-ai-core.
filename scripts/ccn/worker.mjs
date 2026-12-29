@@ -64,6 +64,7 @@ async function fetchPayload(task) {
   if (declared > maxPayloadBytes) throw new Error("Payload exceeds size limit.");
   const bytes = Buffer.from(await response.arrayBuffer());
   if (bytes.length > maxPayloadBytes) throw new Error("Payload exceeds size limit.");
+  if (typeof task.payloadSha256 !== "string" || sha256(bytes) !== task.payloadSha256.toLowerCase()) throw new Error("Payload SHA-256 mismatch.");
   return JSON.parse(bytes.toString("utf8"));
 }
 function runFixedHandler(kind, payload) {
@@ -117,7 +118,9 @@ async function main() {
       const lease = leaseResponse?.lease;
       if (!task || !lease) { await sleep(pollMs); continue; }
       if (!allowedKinds.has(task.kind) || task.id !== lease.taskId || lease.participantId !== participantId) throw new Error("Coordinator lease/task mismatch.");
-      if (Date.parse(lease.expiresAt) <= Date.now()) throw new Error("Lease expired before execution.");
+      if (typeof lease.leaseToken !== "string" || lease.leaseToken.length < 32 || lease.leaseToken.length > 256) throw new Error("Invalid lease token.");
+      if (!Number.isInteger(lease.maxRuntimeSeconds) || lease.maxRuntimeSeconds < 1 || lease.maxRuntimeSeconds > 30) throw new Error("Lease runtime exceeds worker limit.");
+      if (Date.parse(lease.expiresAt) <= Date.now() || Date.parse(task.expiresAt) <= Date.now()) throw new Error("Lease or task expired before execution.");
       const payload = await fetchPayload(task);
       const result = runFixedHandler(task.kind, payload);
       const resultText = JSON.stringify(result);
