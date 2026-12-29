@@ -137,11 +137,11 @@ export function detectToolchainLanguage(text: string): ToolchainLanguage | null 
     [/\bgroovy\b/, "groovy"],
     [/\bnim\b/, "nim"],
     [/\bcrystal\b/, "crystal"],
-    [/\\bada\\b/, "ada"],
-    [/\\bcobol\\b/, "cobol"],
-    [/\\bprolog\\b/, "prolog"],
-    [/\\bracket\\b|\\bracket-lang\\b/, "racket"],
-    [/\\bscheme\\b/, "scheme"],
+    [/\bada\b/, "ada"],
+    [/\bcobol\b/, "cobol"],
+    [/\bprolog\b/, "prolog"],
+    [/\bracket\b|\bracket-lang\b/, "racket"],
+    [/\bscheme\b/, "scheme"],
     [/(^|[^a-z])r([^a-z]|$)|rstudio/, "r"],
   ];
   return patterns.find(([pattern]) => pattern.test(q))?.[1] ?? null;
