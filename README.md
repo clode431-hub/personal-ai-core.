@@ -65,3 +65,7 @@ A standalone opt-in coordinator prototype and Postgres schema are available. See
 ## CCN torrent-client integration
 
 A local qBittorrent bridge now detects every newly added torrent job, regardless of content type, without modifying the torrent or downloaded files. Monitoring requires an explicit local confirmation; joining CCN remains a separate opt-in. See [CCN Torrent Bridge](docs/CCN_TORRENT_BRIDGE.md). Run with `npm run ccn:torrent-bridge` after configuring qBittorrent Web UI credentials.
+
+## Deploy the CCN coordinator
+
+A Docker Compose deployment bundle for PostgreSQL, the coordinator and automatic HTTPS via Caddy is available in [CCN_DEPLOYMENT_DOCKER.md](docs/CCN_DEPLOYMENT_DOCKER.md). It requires a Linux server, a DNS name pointing to that server, and operator-generated secrets. The stack is prepared in the repository but is not deployed until it is launched on a real server.
