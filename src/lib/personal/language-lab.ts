@@ -1,21 +1,36 @@
 import type { Project } from "./coding-agent.ts";
 
-export type Language = "python" | "c" | "java" | "kotlin" | "rust" | "go" | "php" | "ruby" | "csharp" | "swift" | "typescript" | "javascript" | "sql";
+export type Language =
+  | "python" | "c" | "cpp" | "java" | "kotlin" | "rust" | "go" | "php" | "ruby"
+  | "csharp" | "swift" | "objective-c" | "typescript" | "javascript" | "sql"
+  | "dart" | "lua" | "perl" | "zig" | "scala" | "elixir" | "haskell" | "powershell";
 
 export function detectLanguage(text: string): Language | null {
-  if (/typescript|\bts\b|тайпскрипт/i.test(text)) return "typescript";
-  if (/\bpython|питон/i.test(text)) return "python";
-  if (/c\+\+|\bcpp\b|си плюс/i.test(text)) return "c";
-  if (/\bkotlin|котлин/i.test(text)) return "kotlin";
-  if (/\bjava\b|джава/i.test(text)) return "java";
-  if (/\brust\b|раст/i.test(text)) return "rust";
-  if (/\bgolang|\bgo\b|голанг/i.test(text)) return "go";
-  if (/\bphp\b/i.test(text)) return "php";
-  if (/\bruby|руби/i.test(text)) return "ruby";
-  if (/c#|csharp|си шарп/i.test(text)) return "csharp";
-  if (/\bswift\b|свифт/i.test(text)) return "swift";
-  if (/\bsql\b/i.test(text)) return "sql";
-  if (/игр|javascript|\bjs\b/i.test(text)) return "javascript";
+  const q = text.toLowerCase();
+  if (/objective[- ]?c|обджектив[- ]?си/.test(q)) return "objective-c";
+  if (/c\+\+|\bcpp\b|си плюс/.test(q)) return "cpp";
+  if (/typescript|\bts\b|тайпскрипт/.test(q)) return "typescript";
+  if (/javascript|\bjs\b|джаваскрипт/.test(q)) return "javascript";
+  if (/\bpython\b|питон/.test(q)) return "python";
+  if (/\bkotlin\b|котлин/.test(q)) return "kotlin";
+  if (/\bjava\b|джава/.test(q)) return "java";
+  if (/\brust\b|раст/.test(q)) return "rust";
+  if (/\bgolang\b|\bgo\b|голанг/.test(q)) return "go";
+  if (/\bphp\b/.test(q)) return "php";
+  if (/\bruby\b|руби/.test(q)) return "ruby";
+  if (/c#|csharp|си шарп/.test(q)) return "csharp";
+  if (/\bswift\b|свифт/.test(q)) return "swift";
+  if (/\bsql\b|postgres|sqlite/.test(q)) return "sql";
+  if (/\bdart\b|flutter/.test(q)) return "dart";
+  if (/\blua\b/.test(q)) return "lua";
+  if (/\bperl\b/.test(q)) return "perl";
+  if (/\bzig\b/.test(q)) return "zig";
+  if (/\bscala\b/.test(q)) return "scala";
+  if (/\belixir\b|phoenix/.test(q)) return "elixir";
+  if (/\bhaskell\b/.test(q)) return "haskell";
+  if (/powershell|\bpwsh\b/.test(q)) return "powershell";
+  if (/\bc\b|язык c|си язык/.test(q)) return "c";
+  if (/игр/.test(q)) return "javascript";
   return null;
 }
 
@@ -30,7 +45,8 @@ export function buildLanguageProject(text: string): Project | null {
     { path: "main.py", content: "def ready():\n    return \"python ok\"\n" },
     { path: "test_main.py", content: "import unittest\nfrom main import ready\n\nclass Ready(unittest.TestCase):\n    def test_ready(self):\n        self.assertEqual(ready(), \"python ok\")\n" },
   ], "python3 -m unittest test_main.py");
-  if (language === "c") return project("c-lab", [{ path: "main.c", content: "#include <stdio.h>\nint main(void) { puts(\"c ok\"); return 0; }\n" }], "gcc -o app main.c && ./app");
+  if (language === "c") return project("c-lab", [{ path: "main.c", content: "#include <stdio.h>\nint main(void) { puts(\"c ok\"); return 0; }\n" }], "cc -std=c17 -Wall -Wextra -Wpedantic -o app main.c && ./app");
+  if (language === "cpp") return project("cpp-lab", [{ path: "main.cpp", content: "#include <iostream>\nint main() { std::cout << \"cpp ok\\n\"; }\n" }], "c++ -std=c++20 -Wall -Wextra -Wpedantic -o app main.cpp && ./app");
   if (language === "java") return project("java-lab", [{ path: "Main.java", content: "public class Main { public static void main(String[] args) { System.out.println(\"java ok\"); } }\n" }], "javac Main.java && java Main");
   if (language === "kotlin") return project("kotlin-lab", [{ path: "Main.kt", content: "fun main() { println(\"kotlin ok\") }\n" }], "kotlinc Main.kt -include-runtime -d app.jar && java -jar app.jar");
   if (language === "rust") return project("rust-lab", [{ path: "main.rs", content: "fn main() { println!(\"rust ok\"); }\n" }], "rustc main.rs -o app && ./app");
@@ -39,13 +55,22 @@ export function buildLanguageProject(text: string): Project | null {
   if (language === "ruby") return project("ruby-lab", [{ path: "main.rb", content: "puts \"ruby ok\"\n" }], "ruby main.rb");
   if (language === "csharp") return project("csharp-lab", [{ path: "Program.cs", content: "Console.WriteLine(\"csharp ok\");\n" }], "dotnet run");
   if (language === "swift") return project("swift-lab", [{ path: "main.swift", content: "print(\"swift ok\")\n" }], "swiftc main.swift -o app && ./app");
-  if (language === "sql") return project("sql-lab", [{ path: "schema.sql", content: "create table notes (id integer primary key, text text);\n" }], "SQL здесь не исполняется: базы нет.");
+  if (language === "objective-c") return project("objective-c-lab", [{ path: "main.m", content: "#import <Foundation/Foundation.h>\nint main(void) { @autoreleasepool { NSLog(@\"objective-c ok\"); } return 0; }\n" }], "clang -fobjc-arc -framework Foundation main.m -o app && ./app");
+  if (language === "dart") return project("dart-lab", [{ path: "bin/main.dart", content: "void main() { print('dart ok'); }\n" }], "dart run bin/main.dart");
+  if (language === "lua") return project("lua-lab", [{ path: "main.lua", content: "print('lua ok')\n" }], "lua main.lua");
+  if (language === "perl") return project("perl-lab", [{ path: "main.pl", content: "use strict;\nuse warnings;\nprint \"perl ok\\n\";\n" }], "perl main.pl");
+  if (language === "zig") return project("zig-lab", [{ path: "main.zig", content: 'const std = @import("std");\npub fn main() void { std.debug.print("zig ok\\n", .{}); }\n' }], "zig build-exe main.zig -O Debug -femit-bin=app && ./app");
+  if (language === "scala") return project("scala-lab", [{ path: "Main.scala", content: 'object Main { def main(args: Array[String]): Unit = println("scala ok") }\n' }], "scala Main.scala");
+  if (language === "elixir") return project("elixir-lab", [{ path: "main.exs", content: 'IO.puts("elixir ok")\n' }], "elixir main.exs");
+  if (language === "haskell") return project("haskell-lab", [{ path: "Main.hs", content: 'main :: IO ()\nmain = putStrLn "haskell ok"\n' }], "runghc Main.hs");
+  if (language === "powershell") return project("powershell-lab", [{ path: "main.ps1", content: 'Write-Output "powershell ok"\n' }], "pwsh -NoProfile -File main.ps1");
+  if (language === "sql") return project("sql-lab", [{ path: "schema.sql", content: "create table notes (id integer primary key, text text);\n" }], "SQL здесь не исполняется: требуется отдельная временная тестовая БД.");
   if (language === "typescript") return project("ts-lab", [
-    { path: "src/main.ts", content: "export function ready() { return \"ts ok\"; }\n" },
-    { path: "src/main.test.ts", content: "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { ready } from \"./main.ts\";\ntest(\"ready\", () => assert.equal(ready(), \"ts ok\"));\n" },
+    { path: "src/main.ts", content: 'export function ready() { return "ts ok"; }\n' },
+    { path: "src/main.test.ts", content: 'import assert from "node:assert/strict";\nimport test from "node:test";\nimport { ready } from "./main.ts";\ntest("ready", () => assert.equal(ready(), "ts ok"));\n' },
   ], "node --experimental-strip-types --test src/main.test.ts");
   return project("js-lab", [
-    { path: "src/main.js", content: "export function ready() { return \"js ok\"; }\n" },
-    { path: "src/main.test.js", content: "import assert from \"node:assert/strict\";\nimport test from \"node:test\";\nimport { ready } from \"./main.js\";\ntest(\"ready\", () => assert.equal(ready(), \"js ok\"));\n" },
+    { path: "src/main.js", content: 'export function ready() { return "js ok"; }\n' },
+    { path: "src/main.test.js", content: 'import assert from "node:assert/strict";\nimport test from "node:test";\nimport { ready } from "./main.js";\ntest("ready", () => assert.equal(ready(), "js ok"));\n' },
   ], "node --test src/main.test.js");
 }
