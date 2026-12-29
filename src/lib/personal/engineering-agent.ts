@@ -1,8 +1,9 @@
 import { detectToolchainLanguage, getToolchainSpec } from "./toolchain-registry.ts";
 import { detectEngineeringTools } from "./engineering-tool-registry.ts";
+import { detectProjectEnvironment, type ProjectEnvironment } from "./project-environment.ts";
 export type EngineeringDomain = "software" | "operating_system" | "hardware" | "research" | "general";
 export type EngineeringPhase = "requirements" | "research" | "design" | "implementation" | "verification" | "packaging";
-export type EngineeringPlan = { domain: EngineeringDomain; goal: string; phases: EngineeringPhase[]; deliverables: string[]; verification: string[]; caveats: string[]; truncated: boolean; toolchain: { language: string; displayName: string; minimumVersion: string } | null; engineeringTools: { id: string; name: string; purpose: string }[] };
+export type EngineeringPlan = { domain: EngineeringDomain; goal: string; phases: EngineeringPhase[]; deliverables: string[]; verification: string[]; caveats: string[]; truncated: boolean; toolchain: { language: string; displayName: string; minimumVersion: string } | null; engineeringTools: { id: string; name: string; purpose: string }[]; projectEnvironment: ProjectEnvironment };
 const COMMON_PHASES: EngineeringPhase[] = ["requirements", "design", "implementation", "verification", "packaging"];
 const PHASE_LABEL: Record<EngineeringPhase, string> = { requirements: "требования", research: "исследование", design: "проектирование", implementation: "реализация", verification: "проверка", packaging: "упаковка" };
 export function classifyEngineeringDomain(input: string): EngineeringDomain {
@@ -12,7 +13,7 @@ export function classifyEngineeringDomain(input: string): EngineeringDomain {
   if (/(создай|разработай|напиши|собери|реализуй|программ|приложени|сайт|игр|компилятор|код)/i.test(input)) return "software";
   return "general";
 }
-export function createEngineeringPlan(input: string): EngineeringPlan {
+export function createEngineeringPlan(input: string, projectFiles: readonly string[] = []): EngineeringPlan {
   const trimmed = input.trim();
   const goal = trimmed.slice(0, 2_000);
   const domain = classifyEngineeringDomain(goal);
@@ -44,6 +45,7 @@ export function createEngineeringPlan(input: string): EngineeringPlan {
     domain, goal, phases, deliverables: deliverables[domain], verification: verification[domain],
     caveats: caveats[domain], truncated: trimmed.length > 2_000,
     engineeringTools: detectEngineeringTools(goal).map(({ id, name, purpose }) => ({ id, name, purpose })),
+    projectEnvironment: detectProjectEnvironment(projectFiles),
     toolchain: detectedToolchain ? {
       language: detectedToolchain.language,
       displayName: detectedToolchain.displayName,
@@ -57,6 +59,7 @@ export function formatEngineeringPlan(plan: EngineeringPlan): string {
     `Цель: ${plan.goal}${plan.truncated ? " (описание обрезано до 2000 символов)" : ""}`,
     ...(plan.toolchain ? [`Toolchain: ${plan.toolchain.displayName} (${plan.toolchain.minimumVersion}; id: ${plan.toolchain.language})`] : []),
     ...(plan.engineeringTools.length ? [`Инструменты проекта: ${plan.engineeringTools.map((tool) => `${tool.name} — ${tool.purpose}`).join("; ")}`] : []),
+    ...(plan.projectEnvironment.manifests.length ? [`Конфигурация проекта: ${plan.projectEnvironment.managers.join(", ")}; lockfiles: ${plan.projectEnvironment.lockfiles.join(", ") || "не найдены"}; воспроизводимость: ${plan.projectEnvironment.reproducible ? "подтверждена по найденным lockfile" : "не подтверждена"}`, ...plan.projectEnvironment.warnings.map((warning) => `- ${warning}`)] : []),
     "", "Этапы:",
     ...plan.phases.map((phase, index) => `${index + 1}. ${PHASE_LABEL[phase]}`),
     "", "Ожидаемые артефакты:",
