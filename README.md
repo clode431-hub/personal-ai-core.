@@ -61,3 +61,7 @@ before devices can enroll or receive tasks.
 ## CCN coordinator pilot
 
 A standalone opt-in coordinator prototype and Postgres schema are available. See [CCN coordinator deployment](docs/CCN_COORDINATOR.md). It is not deployed publicly; it requires operator-managed secrets, PostgreSQL and HTTPS termination. Participant registration requires explicit acceptance of the current terms.
+
+## CCN torrent-client integration
+
+A local qBittorrent bridge now detects every newly added torrent job, regardless of content type, without modifying the torrent or downloaded files. Monitoring requires an explicit local confirmation; joining CCN remains a separate opt-in. See [CCN Torrent Bridge](docs/CCN_TORRENT_BRIDGE.md). Run with `npm run ccn:torrent-bridge` after configuring qBittorrent Web UI credentials.
