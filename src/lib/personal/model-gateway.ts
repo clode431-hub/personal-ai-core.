@@ -1,4 +1,5 @@
 import { readBoundedBody } from "./bounded-response.ts";
+import { withModelRequestLimits } from "./model-request-limits.ts";
 import { boundMemoryContext, selectRecentHistory } from "./context-budget.ts";
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
@@ -62,9 +63,10 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
   .validator((input: unknown) => requestSchema.parse(input))
   .middleware([authMiddleware])
   .handler(async ({ data }): Promise<ModelReply> => {
-    const endpoint = modelEndpoint();
-    const apiKey = env("LLAMA_API_KEY");
     const runtime = readModelRuntimeConfig(env);
+    return withModelRequestLimits(data, runtime.maxRequestBytes, runtime.maxConcurrentRequests, async () => {
+      const endpoint = modelEndpoint();
+      const apiKey = env("LLAMA_API_KEY");
     const route = routeTask(data.question);
     const profile = resolveModelProfile(route.role, env);
     const model = modelNameForRole(route.role, env);
@@ -129,7 +131,7 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
     }
     let raw: string;
     try {
-      raw = await readBoundedBody(response, 1_000_000);
+      raw = await readBoundedBody(response, runtime.maxRequestBytes);
     } catch (error) {
       const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
       throw new ModelGatewayError(
@@ -139,7 +141,7 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
           : "Соединение с локальной моделью оборвалось во время чтения ответа.",
       );
     }
-    if (raw.length > 1_000_000) {
+    if (new TextEncoder().encode(raw).byteLength > runtime.maxRequestBytes) {
       throw new ModelGatewayError("invalid_response", "Ответ локальной модели превышает допустимый размер.");
     }
     let payload: unknown;
@@ -155,6 +157,7 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
       throw new ModelGatewayError("invalid_response", `Локальная модель вернула непригодный ответ (${structural.reason}).`);
     }
     return reply;
+    });
   });
 
 
