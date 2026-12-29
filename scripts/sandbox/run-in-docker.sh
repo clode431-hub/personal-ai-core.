@@ -77,5 +77,5 @@ exec timeout --signal=TERM --kill-after=5s "${timeout_seconds}s" docker run --rm
   --tmpfs /home/runner:rw,nosuid,nodev,size=64m,uid=10001,gid=10001 \
   --user 10001:10001 \
   --workdir /workspace \
-  --mount "type=bind,src=$project_dir,dst=/workspace,rw" \
+  --mount "type=bind,src=$project_dir,dst=/workspace" \
   "$image" "$@"
