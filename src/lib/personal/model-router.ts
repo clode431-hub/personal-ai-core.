@@ -15,6 +15,8 @@ export type ModelProfile = {
   frequencyPenalty: number;
   presencePenalty: number;
   repeatPenalty: number;
+  minP: number;
+  seed: number;
   maxTokens: number;
 };
 
@@ -26,6 +28,8 @@ const PROFILES: Record<ModelRole, ModelProfile> = {
     frequencyPenalty: 0.12,
     presencePenalty: 0.08,
     repeatPenalty: 1.07,
+    minP: 0.05,
+    seed: -1,
     maxTokens: 8_192,
   },
   code: {
@@ -35,6 +39,8 @@ const PROFILES: Record<ModelRole, ModelProfile> = {
     frequencyPenalty: 0.05,
     presencePenalty: 0,
     repeatPenalty: 1.04,
+    minP: 0.05,
+    seed: -1,
     maxTokens: 16_384,
   },
   research: {
@@ -44,6 +50,8 @@ const PROFILES: Record<ModelRole, ModelProfile> = {
     frequencyPenalty: 0.1,
     presencePenalty: 0,
     repeatPenalty: 1.08,
+    minP: 0.05,
+    seed: -1,
     maxTokens: 8_192,
   },
   hardware: {
@@ -53,6 +61,8 @@ const PROFILES: Record<ModelRole, ModelProfile> = {
     frequencyPenalty: 0,
     presencePenalty: 0,
     repeatPenalty: 1.03,
+    minP: 0.05,
+    seed: -1,
     maxTokens: 16_384,
   },
 };
@@ -92,6 +102,8 @@ export function resolveModelProfile(
     frequencyPenalty: boundedNumber(read(`${prefix}FREQUENCY_PENALTY`), base.frequencyPenalty, -2, 2),
     presencePenalty: boundedNumber(read(`${prefix}PRESENCE_PENALTY`), base.presencePenalty, -2, 2),
     repeatPenalty: boundedNumber(read(`${prefix}REPEAT_PENALTY`), base.repeatPenalty, 0.1, 2),
+    minP: boundedNumber(read(`${prefix}MIN_P`), base.minP, 0, 1),
+    seed: Math.round(boundedNumber(read(`${prefix}SEED`), base.seed, -1, 2_147_483_647)),
     maxTokens: Math.round(boundedNumber(read(`${prefix}MAX_TOKENS`), base.maxTokens, 256, 131_072)),
   };
 }
