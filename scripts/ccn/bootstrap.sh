@@ -23,7 +23,11 @@ else
   exit 2
 fi
 
-ACTUAL="$(sha256sum "$OUTPUT" | awk '{print $1}')"
+if command -v sha256sum >/dev/null 2>&1; then
+  ACTUAL="$(sha256sum "$OUTPUT" | awk '{print $1}')"
+else
+  ACTUAL="$(shasum -a 256 "$OUTPUT" | awk '{print $1}')"
+fi
 if [[ "$ACTUAL" != "${EXPECTED_SHA256,,}" ]]; then
   rm -f "$OUTPUT"
   echo "SHA-256 mismatch; downloaded bundle removed." >&2
