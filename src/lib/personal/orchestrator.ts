@@ -122,7 +122,8 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
   const languageProject = buildLanguageProject(clean);
   if (
     languageProject &&
-    (languageProject.title === "bash-lab" || languageProject.title === "systemverilog-lab") &&
+    languageProject.title !== "js-lab" &&
+    languageProject.title !== "rust-lab" &&
     /создай|сделай|напиши|разработай|сгенерируй|реализуй/i.test(clean) &&
     !/процессор|\\bcpu\\b|ядро/i.test(clean)
   ) {
