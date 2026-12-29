@@ -59,5 +59,9 @@ test("detects languages from natural engineering requests", () => {
   assert.equal(detectToolchainLanguage("Напиши сервис на Erlang"), "erlang");
   assert.equal(detectToolchainLanguage("Проект на F#"), "fsharp");
   assert.equal(detectToolchainLanguage("Собери утилиту на Nim"), "nim");
+  assert.equal(detectToolchainLanguage("Напиши численный модуль на Crystal"), "crystal");
+  assert.equal(detectToolchainLanguage("Сделай вычислительную модель на OCaml"), "ocaml");
+  assert.equal(detectToolchainLanguage("Скрипт на F#"), "fsharp");
+  assert.equal(detectToolchainLanguage("Код на Groovy"), "groovy");
   assert.equal(detectToolchainLanguage("Привет, как дела?"), null);
 });
