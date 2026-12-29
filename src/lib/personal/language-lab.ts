@@ -112,7 +112,7 @@ button?.addEventListener("click", () => {
   if (result) result.textContent = "JavaScript подключён";
 });
 ` },
-    { path: "README.md", content: "# HTML5 lab\\n\\nOpen index.html in a modern browser. No build step is required.\\n" },
+    { path: "README.md", content: "# HTML5 lab\n\nOpen index.html in a modern browser. No build step is required.\n" },
   ], "Открой index.html в современном браузере; отдельная сборка не требуется.");
   if (language === "css") return project("css-lab", [
     { path: "index.html", content: `<!doctype html>
