@@ -15,6 +15,8 @@ export function detectLanguage(text: string): Language | null {
   if (/matlab|octave/.test(q)) return "matlab";
   if (/solidity|ethereum|smart contract/.test(q)) return "solidity";
   if (/\bassembly\b|ассемблер|\basm\b/.test(q)) return "assembly";
+  if (/systemverilog|system verilog|\\bverilog\\b/.test(q)) return "systemverilog";
+  if (/\\bbash\\b|shell script|скрипт оболочки/.test(q)) return "bash";
   if (/(^|[^a-z])r([^a-z]|$)|rstudio|язык r|на r для статистик/.test(q)) return "r";
   if (/\bkotlin\b|котлин/.test(q)) return "kotlin";
   if (/\bjava\b|джава/.test(q)) return "java";
@@ -74,7 +76,7 @@ set -Eeuo pipefail
 main() { printf "%s\\n" "bash ok"; }
 main "$@"
 ` },
-    { path: "README.md", content: "# Bash lab\\n\\nRun with Bash 5+: bash main.sh\\n" },
+    { path: "README.md", content: `# Bash lab\n\nRun with Bash 5+: bash main.sh\n` },
   ], "bash -n main.sh && bash main.sh");
   if (language === "systemverilog") return project("systemverilog-lab", [
     { path: "rtl/tiny8_counter.sv", content: `module tiny8_counter(input logic clk, input logic rst_n, output logic [7:0] count);
