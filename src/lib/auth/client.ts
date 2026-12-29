@@ -2,7 +2,7 @@ import { createAuthClient } from "better-auth/react";
 import { GROK_PROVIDERS } from "./providers";
 
 type ViteAuthEnv = ImportMetaEnv & { readonly VITE_AUTH_ENABLED?: string };
-export const authEnabled = (import.meta.env as ViteAuthEnv).VITE_AUTH_ENABLED !== "false";
+export const authEnabled = (import.meta.env as ViteAuthEnv).VITE_AUTH_ENABLED === "true";
 
 export type AuthSession = {
   user: {
