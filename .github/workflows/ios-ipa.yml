@@ -29,6 +29,7 @@ jobs:
         run: npm install --no-package-lock --no-audit --no-fund
       - name: Build static iPhone web app
         run: |
+          set -euo pipefail
           rm -rf dist ios/PersonalAI/web
           npx vite build --config vite.ipa.config.ts
           test -f dist/server/server.js
@@ -45,6 +46,7 @@ jobs:
         run: xcodegen generate --spec project.yml
       - name: Build unsigned iOS app
         run: |
+          set -euo pipefail
           xcodebuild \
             -project ios/PersonalAI/PersonalAI.xcodeproj \
             -scheme PersonalAI \
@@ -53,13 +55,23 @@ jobs:
             -derivedDataPath build/ios \
             CODE_SIGNING_ALLOWED=NO \
             build
-      - name: Package IPA
+          APP="build/ios/Build/Products/Release-iphoneos/PersonalAI.app"
+          test -s "$APP/Info.plist"
+          test -s "$APP/web/index.html"
+          test -d "$APP/web/assets"
+      - name: Package IPA and verify embedded web app
         run: |
+          set -euo pipefail
+          rm -rf package PERSONAL_AI.ipa
           mkdir -p package/Payload
           cp -R build/ios/Build/Products/Release-iphoneos/PersonalAI.app package/Payload/
+          test -s package/Payload/PersonalAI.app/web/index.html
+          test -d package/Payload/PersonalAI.app/web/assets
           cd package
           ditto -c -k --sequesterRsrc --keepParent Payload ../PERSONAL_AI.ipa
           test -s ../PERSONAL_AI.ipa
+          unzip -l ../PERSONAL_AI.ipa | grep -q 'Payload/PersonalAI.app/web/index.html'
+          unzip -l ../PERSONAL_AI.ipa | grep -q 'Payload/PersonalAI.app/web/assets/'
       - uses: actions/upload-artifact@v4
         with:
           name: PERSONAL_AI_unsigned_IPA
