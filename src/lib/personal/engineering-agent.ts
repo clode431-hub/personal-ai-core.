@@ -2,9 +2,10 @@ import { detectToolchainLanguage, getToolchainSpec } from "./toolchain-registry.
 import { detectEngineeringTools } from "./engineering-tool-registry.ts";
 import { detectProjectEnvironment, type ProjectEnvironment } from "./project-environment.ts";
 import { detectSpecializedLanguages } from "./specialized-language-registry.ts";
+import { formatTargetProfile, resolveTargetProfile, type TargetProfile } from "./target-profile.ts";
 export type EngineeringDomain = "software" | "operating_system" | "hardware" | "research" | "general";
 export type EngineeringPhase = "requirements" | "research" | "design" | "implementation" | "verification" | "packaging";
-export type EngineeringPlan = { domain: EngineeringDomain; goal: string; phases: EngineeringPhase[]; deliverables: string[]; verification: string[]; caveats: string[]; truncated: boolean; toolchain: { language: string; displayName: string; minimumVersion: string } | null; engineeringTools: { id: string; name: string; purpose: string }[]; projectEnvironment: ProjectEnvironment; specializedLanguages: { id: string; name: string; category: string; validationTool: string | null; purpose: string }[] };
+export type EngineeringPlan = { domain: EngineeringDomain; goal: string; phases: EngineeringPhase[]; deliverables: string[]; verification: string[]; caveats: string[]; truncated: boolean; toolchain: { language: string; displayName: string; minimumVersion: string } | null; engineeringTools: { id: string; name: string; purpose: string }[]; projectEnvironment: ProjectEnvironment; specializedLanguages: { id: string; name: string; category: string; validationTool: string | null; purpose: string }[]; targetProfile: TargetProfile };
 const COMMON_PHASES: EngineeringPhase[] = ["requirements", "design", "implementation", "verification", "packaging"];
 const PHASE_LABEL: Record<EngineeringPhase, string> = { requirements: "требования", research: "исследование", design: "проектирование", implementation: "реализация", verification: "проверка", packaging: "упаковка" };
 export function classifyEngineeringDomain(input: string): EngineeringDomain {
@@ -48,6 +49,7 @@ export function createEngineeringPlan(input: string, projectFiles: readonly stri
     engineeringTools: detectEngineeringTools(goal).map(({ id, name, purpose }) => ({ id, name, purpose })),
     projectEnvironment: detectProjectEnvironment(projectFiles),
     specializedLanguages: detectSpecializedLanguages(`${goal} ${projectFiles.join(" ")}`).map(({ id, name, category, validationTool, purpose }) => ({ id, name, category, validationTool, purpose })),
+    targetProfile: resolveTargetProfile(`${goal} ${projectFiles.join(" ")}`),
     toolchain: detectedToolchain ? {
       language: detectedToolchain.language,
       displayName: detectedToolchain.displayName,
@@ -61,6 +63,7 @@ export function formatEngineeringPlan(plan: EngineeringPlan): string {
     `Цель: ${plan.goal}${plan.truncated ? " (описание обрезано до 2000 символов)" : ""}`,
     ...(plan.toolchain ? [`Toolchain: ${plan.toolchain.displayName} (${plan.toolchain.minimumVersion}; id: ${plan.toolchain.language})`] : []),
     ...(plan.engineeringTools.length ? [`Инструменты проекта: ${plan.engineeringTools.map((tool) => `${tool.name} — ${tool.purpose}`).join("; ")}`] : []),
+     `Target profile: ${formatTargetProfile(plan.targetProfile)}`,
     ...(plan.specializedLanguages.length ? [`Специализированные технологии: ${plan.specializedLanguages.map((item) => `${item.name} (${item.category}; проверка: ${item.validationTool ?? "инструмент не задан"})`).join("; ")}`] : []),
     ...(plan.projectEnvironment.manifests.length ? [`Конфигурация проекта: ${plan.projectEnvironment.managers.join(", ")}; lockfiles: ${plan.projectEnvironment.lockfiles.join(", ") || "не найдены"}; воспроизводимость: ${plan.projectEnvironment.reproducible ? "подтверждена по найденным lockfile" : "не подтверждена"}`, ...plan.projectEnvironment.warnings.map((warning) => `- ${warning}`)] : []),
     "", "Этапы:",
