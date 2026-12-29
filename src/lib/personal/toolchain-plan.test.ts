@@ -5,9 +5,9 @@ import { resolveToolchainPlan } from "./toolchain-plan.ts";
 test("resolves metadata without claiming that commands were executed", () => {
   const plan = resolveToolchainPlan("python", "linux", "script");
   assert.equal(plan.status, "metadata_only");
-  assert.equal(plan.runtime, "Python");
+  assert.equal(plan.runtime, "CPython");
   assert.equal(plan.executable, false);
-  assert.equal(plan.commands.version?.executable, "python");
+  assert.equal(plan.commands.version?.executable, "python3");
 });
 
 test("reports unsupported platforms and project types explicitly", () => {
@@ -16,7 +16,7 @@ test("reports unsupported platforms and project types explicitly", () => {
 });
 
 test("requires project configuration for project-dependent toolchains", () => {
-  assert.equal(resolveToolchainPlan("html", "web", "static-site").status, "requires_project_configuration");
+  assert.equal(resolveToolchainPlan("html", "web", "static-web").status, "requires_project_configuration");
 });
 
 test("does not invent commands for unknown languages", () => {
