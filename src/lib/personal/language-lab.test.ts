@@ -16,6 +16,8 @@ test("detects requested languages", () => {
   assert.equal(detectLanguage("сделай модель в MATLAB"), "matlab");
   assert.equal(detectLanguage("напиши smart contract на Solidity"), "solidity");
   assert.equal(detectLanguage("напиши x86-64 assembly"), "assembly");
+  assert.equal(detectLanguage("создай Bash shell script"), "bash");
+  assert.equal(detectLanguage("напиши модуль SystemVerilog"), "systemverilog");
   assert.equal(detectLanguage("обычный вопрос"), null);
 });
 
@@ -62,4 +64,17 @@ test("generates R, MATLAB, Solidity and assembly starter projects", () => {
     assert.equal(project.title, title);
     assert.match(project.next, command);
   }
+});
+
+test("generates Bash and SystemVerilog starter projects", () => {
+  const bash = buildLanguageProject("создай Bash shell script");
+  const hdl = buildLanguageProject("напиши модуль SystemVerilog");
+  assert.ok(bash && hdl);
+  assert.equal(bash.title, "bash-lab");
+  assert.match(bash.files.find((file) => file.path === "main.sh")?.content ?? "", /set -Eeuo pipefail/);
+  assert.match(bash.next, /bash -n/);
+  assert.equal(hdl.title, "systemverilog-lab");
+  assert.ok(hdl.files.some((file) => file.path === "rtl/tiny8_counter.sv"));
+  assert.ok(hdl.files.some((file) => file.path === "sim/tiny8_counter_tb.sv"));
+  assert.match(hdl.next, /iverilog/);
 });
