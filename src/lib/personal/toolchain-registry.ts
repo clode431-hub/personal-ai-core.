@@ -3,7 +3,8 @@ export type ToolchainLanguage =
   | "objective-c" | "javascript" | "typescript" | "html" | "css" | "php"
   | "ruby" | "csharp" | "sql" | "dart" | "lua" | "perl" | "zig" | "scala"
   | "elixir" | "haskell" | "powershell" | "bash" | "systemverilog" | "vhdl"
-  | "r" | "matlab" | "solidity" | "assembly";
+  | "r" | "matlab" | "solidity" | "assembly" | "fortran" | "julia" | "ocaml"
+  | "clojure" | "erlang" | "fsharp" | "groovy" | "nim" | "crystal";
 
 export type ToolchainCommand = {
   executable: string;
@@ -61,6 +62,15 @@ const SPECS: readonly ToolchainSpec[] = [
   { language: "matlab", displayName: "MATLAB", runtime: "MATLAB or GNU Octave", minimumVersion: "R2023b", projectTypes: ["analysis", "simulation"], platforms: DESKTOP, versionCommand: { executable: "octave", args: ["--version"] }, syntaxCheck: null, build: null, test: null, notes: ["MATLAB and Octave compatibility is not guaranteed."] },
   { language: "solidity", displayName: "Solidity", runtime: "Solidity compiler", minimumVersion: "0.8.24", projectTypes: ["smart-contract", "foundry", "hardhat"], platforms: DESKTOP, versionCommand: { executable: "solc", args: ["--version"] }, syntaxCheck: { executable: "solc", args: ["--stop-after", "parsing"] }, build: { executable: "forge", args: ["build"] }, test: { executable: "forge", args: ["test"] }, notes: ["Compiler success is not a security audit."] },
   { language: "assembly", displayName: "Assembly", runtime: "Target-specific assembler", minimumVersion: "Target-specific", projectTypes: ["bare-metal", "native"], platforms: DESKTOP, versionCommand: { executable: "as", args: ["--version"] }, syntaxCheck: { executable: "as", args: ["--version"] }, build: null, test: null, notes: ["ISA, ABI, assembler syntax and target OS must be specified."] },
+  { language: "fortran", displayName: "Fortran", runtime: "GNU Fortran or Intel Fortran", minimumVersion: "Fortran 2018", projectTypes: ["scientific", "numerical", "library"], platforms: DESKTOP, versionCommand: { executable: "gfortran", args: ["--version"] }, syntaxCheck: { executable: "gfortran", args: ["-fsyntax-only"] }, build: { executable: "gfortran", args: ["-O2", "-Wall"] }, test: null, notes: ["Compiler flags and module paths depend on the target environment."] },
+  { language: "julia", displayName: "Julia", runtime: "Julia", minimumVersion: "1.10", projectTypes: ["scientific", "data", "package"], platforms: DESKTOP, versionCommand: { executable: "julia", args: ["--version"] }, syntaxCheck: null, build: null, test: { executable: "julia", args: ["--project", "-e", "using Pkg; Pkg.test()"] }, notes: ["Pin dependencies in Project.toml and Manifest.toml."] },
+  { language: "ocaml", displayName: "OCaml", runtime: "OCaml and Dune", minimumVersion: "5.1", projectTypes: ["dune", "library", "cli"], platforms: DESKTOP, versionCommand: { executable: "ocamlc", args: ["-version"] }, syntaxCheck: { executable: "dune", args: ["build", "@check"] }, build: { executable: "dune", args: ["build"] }, test: { executable: "dune", args: ["runtest"] }, notes: ["Use opam switch files to pin compiler and package versions."] },
+  { language: "clojure", displayName: "Clojure", runtime: "JVM and Clojure CLI", minimumVersion: "1.11", projectTypes: ["cli", "service", "library"], platforms: DESKTOP, versionCommand: { executable: "clojure", args: ["--version"] }, syntaxCheck: null, build: null, test: { executable: "clojure", args: ["-T:build", "test"] }, notes: ["A deps.edn alias or build tool configuration is required."] },
+  { language: "erlang", displayName: "Erlang", runtime: "Erlang/OTP and rebar3", minimumVersion: "26", projectTypes: ["otp-app", "service", "distributed"], platforms: DESKTOP, versionCommand: { executable: "erl", args: ["-noshell", "-eval", "erlang:display(erlang:system_info(otp_release)), halt()."] }, syntaxCheck: { executable: "rebar3", args: ["compile"] }, build: { executable: "rebar3", args: ["release"] }, test: { executable: "rebar3", args: ["eunit"] }, notes: ["OTP release compatibility must be declared for deployable applications."] },
+  { language: "fsharp", displayName: "F#", runtime: ".NET SDK", minimumVersion: "8.0", projectTypes: ["console", "web", "library"], platforms: DESKTOP, versionCommand: { executable: "dotnet", args: ["--version"] }, syntaxCheck: { executable: "dotnet", args: ["build", "--no-restore"] }, build: { executable: "dotnet", args: ["build", "--configuration", "Release"] }, test: { executable: "dotnet", args: ["test"] }, notes: ["Pin the SDK with global.json and target framework in the project file."] },
+  { language: "groovy", displayName: "Groovy", runtime: "JVM and Groovy", minimumVersion: "4.0", projectTypes: ["gradle", "script", "service"], platforms: DESKTOP, versionCommand: { executable: "groovy", args: ["--version"] }, syntaxCheck: { executable: "groovyc", args: ["-d", "build/classes"] }, build: { executable: "gradle", args: ["build"] }, test: { executable: "gradle", args: ["test"] }, notes: ["JDK compatibility and Gradle wrapper version must be pinned."] },
+  { language: "nim", displayName: "Nim", runtime: "Nim compiler", minimumVersion: "2.0", projectTypes: ["binary", "library", "native"], platforms: DESKTOP, versionCommand: { executable: "nim", args: ["--version"] }, syntaxCheck: { executable: "nim", args: ["check"] }, build: { executable: "nim", args: ["c", "-d:release"] }, test: null, notes: ["Target C compiler and linker availability affect native builds."] },
+  { language: "crystal", displayName: "Crystal", runtime: "Crystal compiler", minimumVersion: "1.12", projectTypes: ["binary", "library", "web"], platforms: ["linux", "macos"], versionCommand: { executable: "crystal", args: ["--version"] }, syntaxCheck: { executable: "crystal", args: ["build", "--no-codegen"] }, build: { executable: "crystal", args: ["build", "--release"] }, test: { executable: "crystal", args: ["spec"] }, notes: ["Native dependencies and target platform affect deployment."] },
 ];
 
 const BY_LANGUAGE = new Map<ToolchainLanguage, ToolchainSpec>(SPECS.map((spec) => [spec.language, spec]));
@@ -70,7 +80,7 @@ const ALIASES: Readonly<Record<string, ToolchainLanguage>> = {
   "objective c": "objective-c", objc: "objective-c", js: "javascript", node: "javascript",
   ts: "typescript", py: "python", golang: "go", ps: "powershell", pwsh: "powershell",
   "system verilog": "systemverilog", verilog: "systemverilog", vhdl: "vhdl",
-  "html5": "html", "css3": "css", "solidity": "solidity", asm: "assembly",
+  "html5": "html", "css3": "css", "solidity": "solidity", asm: "assembly", "f#": "fsharp",
 };
 
 export function normalizeToolchainLanguage(value: string): ToolchainLanguage | null {
@@ -112,6 +122,15 @@ export function detectToolchainLanguage(text: string): ToolchainLanguage | null 
     [/\bperl\b/, "perl"],
     [/\bzig\b/, "zig"],
     [/\bassembly\b|\basm\b|ассемблер/, "assembly"],
+    [/\\bfortran\\b|\\bf90\\b|\\bf95\\b/, "fortran"],
+    [/\\bjulia\\b/, "julia"],
+    [/\\bocaml\\b|\\bocamlopt\\b/, "ocaml"],
+    [/\\bclojure\\b|\\bclj\\b/, "clojure"],
+    [/\\berlang\\b|\\berl\\b/, "erlang"],
+    [/\\bf#\\b|\\bfsharp\\b/, "fsharp"],
+    [/\\bgroovy\\b/, "groovy"],
+    [/\\bnim\\b/, "nim"],
+    [/\\bcrystal\\b/, "crystal"],
     [/(^|[^a-z])r([^a-z]|$)|rstudio/, "r"],
   ];
   return patterns.find(([pattern]) => pattern.test(q))?.[1] ?? null;
