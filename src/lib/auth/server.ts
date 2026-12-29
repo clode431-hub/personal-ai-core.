@@ -62,4 +62,4 @@ const unavailable = {
     ),
 };
 
-export const auth = (instance ?? unavailable) as ReturnType<typeof betterAuth>;
+export const auth = (instance ?? unavailable) as unknown as ReturnType<typeof betterAuth>;
