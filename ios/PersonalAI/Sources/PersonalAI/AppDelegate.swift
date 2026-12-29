@@ -94,7 +94,7 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
     }
 }
 
-final class LocalSite: @unchecked Sendable {
+final class LocalSite {
     let root: URL
     private var fd: Int32 = -1
 
@@ -129,13 +129,16 @@ final class LocalSite: @unchecked Sendable {
         }
         if named != 0 { throw SiteError.start }
         let port = UInt16(bigEndian: got.sin_port)
-        Thread.detachNewThread { [weak self] in
-            self?.serve()
+        // Capture immutable values only; never transfer LocalSite / self across threads.
+        let serverFD = fd
+        let documentRoot = root
+        Thread.detachNewThread {
+            Self.serve(fd: serverFD, root: documentRoot)
         }
         return port
     }
 
-    private func serve() {
+    private static func serve(fd: Int32, root: URL) {
         while true {
             let client = accept(fd, nil, nil)
             if client < 0 { continue }
@@ -146,13 +149,13 @@ final class LocalSite: @unchecked Sendable {
                 let line = raw.split(separator: "\r\n", maxSplits: 1, omittingEmptySubsequences: false).first ?? ""
                 let parts = line.split(separator: " ")
                 let path = parts.count >= 2 ? String(parts[1]) : "/"
-                reply(client, path: path)
+                Self.reply(client, path: path, root: root)
             }
             close(client)
         }
     }
 
-    private func reply(_ client: Int32, path: String) {
+    private static func reply(_ client: Int32, path: String, root: URL) {
         let relative = (path.split(separator: "?", maxSplits: 1).first.map(String.init) ?? "/")
         var clean = relative.removingPercentEncoding ?? relative
         if clean.contains("..") { clean = "/" }
@@ -185,7 +188,7 @@ final class LocalSite: @unchecked Sendable {
         }
     }
 
-    private func writeString(_ client: Int32, status: Int, body: String, type: String) {
+    private static func writeString(_ client: Int32, status: Int, body: String, type: String) {
         let payload = Data(body.utf8)
         let header = "HTTP/1.1 \(status) OK\r\nContent-Type: \(type)\r\nContent-Length: \(payload.count)\r\nConnection: close\r\n\r\n"
         _ = header.withCString { write(client, $0, strlen($0)) }
@@ -194,7 +197,7 @@ final class LocalSite: @unchecked Sendable {
         }
     }
 
-    private func mime(_ ext: String) -> String {
+    private static func mime(_ ext: String) -> String {
         switch ext.lowercased() {
         case "html": return "text/html; charset=utf-8"
         case "js", "mjs": return "text/javascript; charset=utf-8"
