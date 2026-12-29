@@ -120,7 +120,9 @@ async function main() {
       if (!allowedKinds.has(task.kind) || task.id !== lease.taskId || lease.participantId !== participantId) throw new Error("Coordinator lease/task mismatch.");
       if (typeof lease.leaseToken !== "string" || lease.leaseToken.length < 32 || lease.leaseToken.length > 256) throw new Error("Invalid lease token.");
       if (!Number.isInteger(lease.maxRuntimeSeconds) || lease.maxRuntimeSeconds < 1 || lease.maxRuntimeSeconds > 30) throw new Error("Lease runtime exceeds worker limit.");
-      if (Date.parse(lease.expiresAt) <= Date.now() || Date.parse(task.expiresAt) <= Date.now()) throw new Error("Lease or task expired before execution.");
+      const leaseExpiry = Date.parse(lease.expiresAt);
+      const taskExpiry = Date.parse(task.expiresAt);
+      if (!Number.isFinite(leaseExpiry) || !Number.isFinite(taskExpiry) || leaseExpiry <= Date.now() || taskExpiry <= Date.now()) throw new Error("Lease or task expired before execution.");
       const payload = await fetchPayload(task);
       const result = runFixedHandler(task.kind, payload);
       const resultText = JSON.stringify(result);
