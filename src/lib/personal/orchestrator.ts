@@ -150,27 +150,6 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
     );
   }
 
-  if (wantsResearch(clean)) {
-    const research = planResearch(clean);
-    return finish(
-      formatResearch(research),
-      "инструмент",
-      mode,
-      plan,
-      research.steps.map((step) => ({ kind: "tool", id: "research", text: step.query })),
-      null,
-    );
-  }
-
-  if (wantsBuild(clean)) {
-    return finish(buildStarter(clean), "инструмент", mode, plan, [{ kind: "tool", id: "builder", text: clean }], null);
-  }
-
-  const blocked = outOfScope(clean);
-  if (blocked) {
-    return finish(blocked, "инструмент", mode, plan, [], null);
-  }
-
   if (wantsSearch(clean)) {
     const query = searchQuery(clean);
     return finish(
@@ -181,6 +160,18 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       [{ kind: "tool", id: "web", text: query || clean }],
       clean,
       `Пользователь просит найти в интернете: ${query || clean}`,
+    );
+  }
+
+  if (wantsResearch(clean)) {
+    const research = planResearch(clean);
+    return finish(
+      formatResearch(research),
+      "инструмент",
+      mode,
+      plan,
+      research.steps.map((step) => ({ kind: "tool", id: "research", text: step.query })),
+      null,
     );
   }
 
