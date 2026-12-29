@@ -84,3 +84,15 @@ served only to the participant holding the active lease.
   CPU quota enforcement mechanism. Local opt-out remains authoritative.
 - Never send private prompts, credentials, personal files or confidential
   datasets to volunteer workers.
+
+
+## Device enrollment CLI
+
+After the coordinator is deployed behind HTTPS, a device owner can run:
+
+```sh
+export CCN_TERMS_VERSION="ccn-terms-v1"
+npm run ccn:enroll
+```
+
+The CLI displays the prototype limits and requires the owner to type `YES` before registration. It writes only the local consent record with restrictive file permissions and displays the worker token once; store that token in an OS secret manager and provide it to the worker as `CCN_WORKER_TOKEN`. It never silently installs or starts the worker.
