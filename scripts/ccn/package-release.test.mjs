@@ -22,6 +22,8 @@ test("participant terms require explicit opt-in and disclose prototype limits", 
 });
 test("release workflow creates a torrent and publishes a prerelease with checksum", () => {
   assert.match(workflow, /mktorrent/);
+  assert.match(workflow, /-w "https:\/\/github\.com\/clode431-hub\/personal-ai-core\./);
   assert.match(workflow, /sha256sum/);
   assert.match(workflow, /--prerelease/);
+  assert.match(pack, /safe semantic version/);
 });
