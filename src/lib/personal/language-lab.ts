@@ -3,7 +3,7 @@ import type { Project } from "./coding-agent.ts";
 export type Language =
   | "python" | "c" | "cpp" | "java" | "kotlin" | "rust" | "go" | "php" | "ruby"
   | "csharp" | "swift" | "objective-c" | "typescript" | "javascript" | "sql"
-  | "dart" | "lua" | "perl" | "zig" | "scala" | "elixir" | "haskell" | "powershell" | "r" | "matlab" | "solidity" | "assembly";
+  | "dart" | "lua" | "perl" | "zig" | "scala" | "elixir" | "haskell" | "powershell" | "bash" | "systemverilog" | "r" | "matlab" | "solidity" | "assembly";
 
 export function detectLanguage(text: string): Language | null {
   const q = text.toLowerCase();
@@ -68,6 +68,14 @@ export function buildLanguageProject(text: string): Project | null {
   if (language === "elixir") return project("elixir-lab", [{ path: "main.exs", content: 'IO.puts("elixir ok")\n' }], "elixir main.exs");
   if (language === "haskell") return project("haskell-lab", [{ path: "Main.hs", content: 'main :: IO ()\nmain = putStrLn "haskell ok"\n' }], "runghc Main.hs");
   if (language === "powershell") return project("powershell-lab", [{ path: "main.ps1", content: 'Write-Output "powershell ok"\n' }], "pwsh -NoProfile -File main.ps1");
+  if (language === "bash") return project("bash-lab", [
+    { path: "main.sh", content: '#!/usr/bin/env bash\nset -Eeuo pipefail\nmain() { printf "%s\\n" "bash ok"; }\nmain "$@"\n' },
+    { path: "README.md", content: "# Bash lab\\n\\nRun with Bash 5+: bash main.sh\\n" },
+  ], "bash -n main.sh && bash main.sh");
+  if (language === "systemverilog") return project("systemverilog-lab", [
+    { path: "rtl/tiny8_counter.sv", content: 'module tiny8_counter(input logic clk, input logic rst_n, output logic [7:0] count);\\nalways_ff @(posedge clk or negedge rst_n) begin\\n  if (!rst_n) count <= 8\'h00;\\n  else count <= count + 8\'h01;\\nend\\nendmodule\\n' },
+    { path: "sim/tiny8_counter_tb.sv", content: 'module tiny8_counter_tb;\\nlogic clk = 0; logic rst_n = 0; logic [7:0] count;\\nalways #5 clk = ~clk;\\ntiny8_counter dut(.clk(clk), .rst_n(rst_n), .count(count));\\ninitial begin\\n  #12; rst_n = 1; #20; if (count !== 8\'h03) $fatal(1, "counter mismatch: %0d", count);\\n  $display("systemverilog ok"); $finish;\\nend\\nendmodule\\n' },
+  ], "iverilog -g2012 -s tiny8_counter_tb -o sim/tiny8.out rtl/tiny8_counter.sv sim/tiny8_counter_tb.sv && vvp sim/tiny8.out");
   if (language === "r") return project("r-lab", [{ path: "main.R", content: 'ready <- function() "r ok"\nstopifnot(ready() == "r ok")\n' }], "Rscript main.R");
   if (language === "matlab") return project("matlab-lab", [{ path: "main.m", content: 'function main()\n    disp("matlab ok");\nend\nmain();\n' }], "matlab -batch main");
   if (language === "solidity") return project("solidity-lab", [
