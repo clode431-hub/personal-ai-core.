@@ -15,7 +15,28 @@ test("detects requested languages", () => {
   assert.equal(detectLanguage("обычный вопрос"), null);
 });
 
-test("generates distinct C and C++ projects with explicit standards", () => {\n  const c = buildLanguageProject("создай программу на C");\n  const cpp = buildLanguageProject("создай программу на C++");\n  assert.ok(c && cpp);\n  assert.equal(c.title, "c-lab");\n  assert.equal(cpp.title, "cpp-lab");\n  assert.match(c.next, /c17/);\n  assert.match(cpp.next, /c\\+\\+20/);\n});\n\ntest("generates templates for newly registered language families", () => {\n  for (const [request, expected] of [\n    ["создай на Dart", "dart-lab"], ["создай на Lua", "lua-lab"],\n    ["создай на Perl", "perl-lab"], ["создай на Zig", "zig-lab"],\n    ["создай на Scala", "scala-lab"], ["создай на Elixir", "elixir-lab"],\n    ["создай на Haskell", "haskell-lab"], ["создай на PowerShell", "powershell-lab"],\n  ]) {\n    assert.equal(buildLanguageProject(request)?.title, expected);\n  }\n});\n\ntest("generates Python project but refuses execution without an isolated runner", async () => {
+test("generates distinct C and C++ projects with explicit standards", () => {
+  const c = buildLanguageProject("создай программу на C");
+  const cpp = buildLanguageProject("создай программу на C++");
+  assert.ok(c && cpp);
+  assert.equal(c.title, "c-lab");
+  assert.equal(cpp.title, "cpp-lab");
+  assert.match(c.next, /c17/);
+  assert.match(cpp.next, /c\+\+20/);
+});
+
+test("generates templates for newly registered language families", () => {
+  for (const [request, expected] of [
+    ["создай на Dart", "dart-lab"], ["создай на Lua", "lua-lab"],
+    ["создай на Perl", "perl-lab"], ["создай на Zig", "zig-lab"],
+    ["создай на Scala", "scala-lab"], ["создай на Elixir", "elixir-lab"],
+    ["создай на Haskell", "haskell-lab"], ["создай на PowerShell", "powershell-lab"],
+  ]) {
+    assert.equal(buildLanguageProject(request)?.title, expected);
+  }
+});
+
+test("generates Python project but refuses execution without an isolated runner", async () => {
   const project = buildLanguageProject("создай проект на Python");
   assert.ok(project);
   const result = await runProject(project);
