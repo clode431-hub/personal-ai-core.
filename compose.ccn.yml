@@ -1,0 +1,60 @@
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ccn
+      POSTGRES_USER: ccn
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD in .env}
+    volumes:
+      - ccn-postgres:/var/lib/postgresql/data
+      - ./migrations/0002_ccn.sql:/docker-entrypoint-initdb.d/0002_ccn.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ccn -d ccn"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+    networks: [backend]
+
+  coordinator:
+    build:
+      context: .
+      dockerfile: docker/ccn/Dockerfile
+    restart: unless-stopped
+    environment:
+      NODE_ENV: production
+      CCN_PORT: "8787"
+      DATABASE_URL: postgres://ccn:${POSTGRES_PASSWORD}@db:5432/ccn
+      CCN_ENROLLMENT_SECRET: ${CCN_ENROLLMENT_SECRET:?Set CCN_ENROLLMENT_SECRET in .env}
+      CCN_ADMIN_SECRET: ${CCN_ADMIN_SECRET:?Set CCN_ADMIN_SECRET in .env}
+      CCN_TERMS_VERSION: ccn-terms-v1
+      PGSSLMODE: disable
+    depends_on:
+      db:
+        condition: service_healthy
+    expose: ["8787"]
+    networks: [backend]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      CCN_DOMAIN: ${CCN_DOMAIN:?Set CCN_DOMAIN to a domain pointing at this server}
+    ports:
+      - "80:80"
+      - "443:443"
+      - "443:443/udp"
+    volumes:
+      - ./docker/ccn/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ccn-caddy-data:/data
+      - ccn-caddy-config:/config
+    depends_on: [coordinator]
+    networks: [backend]
+
+volumes:
+  ccn-postgres:
+  ccn-caddy-data:
+  ccn-caddy-config:
+
+networks:
+  backend:
