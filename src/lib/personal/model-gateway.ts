@@ -102,6 +102,8 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
           frequency_penalty: profile.frequencyPenalty,
           presence_penalty: profile.presencePenalty,
           repeat_penalty: profile.repeatPenalty,
+          min_p: profile.minP,
+          ...(profile.seed >= 0 ? { seed: profile.seed } : {}),
           max_tokens: Math.min(runtime.maxTokens, profile.maxTokens),
           stream: false,
         }),
