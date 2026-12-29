@@ -60,7 +60,7 @@ function mathExpression(question: string): string | null {
   return expression;
 }
 
-function estimateScore(warnings: string[], checks: { passed: boolean | null }[]): number {
+function estimateScore(warnings: string[], checks: readonly { passed: boolean | null }[]): number {
   if (warnings.length > 2) return 0.4;
   const failed = checks.filter(c => c.passed === false).length;
   if (failed > 1) return 0.55;
