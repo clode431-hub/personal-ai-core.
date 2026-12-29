@@ -1,5 +1,5 @@
 name: iOS unsigned IPA
-# Re-trigger iOS packaging workflow on the main branch.
+# Build the current main revision into a fresh unsigned iPhone IPA.
 
 on:
   push:
