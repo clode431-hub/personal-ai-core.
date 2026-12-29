@@ -5,6 +5,7 @@ import { defineConfig } from "vite";
 
 // Static snapshot for the iPhone shell. The live preview keeps using vite.config.ts.
 export default defineConfig({
+  base: "./",
   resolve: { tsconfigPaths: true },
   plugins: [
     tailwindcss(),
