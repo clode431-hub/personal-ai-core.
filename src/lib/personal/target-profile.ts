@@ -23,17 +23,17 @@ export type TargetProfileInput = {
 export function resolveTargetProfile(input: string, overrides: TargetProfileInput = {}): TargetProfile {
   const value = input.toLowerCase();
   const detectedArchitecture: CpuArchitecture =
-    /\\b(arm64|aarch64)\\b/.test(value) ? "arm64" :
-    /\\b(x86[_ -]?64|amd64)\\b/.test(value) ? "x86_64" :
-    /\\b(risc-v|riscv64)\\b/.test(value) ? "riscv64" :
-    /\\bwasm32\\b|webassembly/.test(value) ? "wasm32" : "unknown";
+    /\b(arm64|aarch64)\b/.test(value) ? "arm64" :
+    /\b(x86[_ -]?64|amd64)\b/.test(value) ? "x86_64" :
+    /\b(risc-v|riscv64)\b/.test(value) ? "riscv64" :
+    /\bwasm32\b|webassembly/.test(value) ? "wasm32" : "unknown";
   const detectedOS: TargetOperatingSystem =
     /ios|iphone|ipad/.test(value) ? "ios" :
     /android/.test(value) ? "android" :
     /windows|win32/.test(value) ? "windows" :
     /macos|mac os|darwin/.test(value) ? "macos" :
     /linux|ubuntu|debian/.test(value) ? "linux" :
-    /browser|web\\s*(app|assembly|platform)/.test(value) ? "web" :
+    /browser|web\s*(app|assembly|platform)/.test(value) ? "web" :
     /bare.?metal|без операционной системы/.test(value) ? "bare-metal" : "unknown";
   const detectedGpu: GpuBackend =
     /metal( api| shader| backend)?/.test(value) ? "metal" :
@@ -74,5 +74,5 @@ export function formatTargetProfile(profile: TargetProfile): string {
     `GPU: ${profile.gpuBackend}; memory budget: ${profile.memoryMb === null ? "not specified" : `${profile.memoryMb} MB`}`,
     `Optimization: ${profile.optimization}; confidence: ${profile.confidence}`,
     ...(profile.unresolved.length ? [`Unresolved target parameters: ${profile.unresolved.join(", ")}`] : []),
-  ].join("\\n");
+  ].join("\n");
 }
