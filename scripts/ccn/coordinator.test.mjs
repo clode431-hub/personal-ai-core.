@@ -29,3 +29,10 @@ test("participant revocation disables consent and invalidates outstanding leases
   assert.match(source, /consent_enabled=false/);
   assert.match(source, /DELETE FROM ccn_leases WHERE participant_id/);
 });
+
+test("coordinator applies a bounded per-IP request rate limit", () => {
+  assert.match(source, /const rateWindowMs = 60_000/);
+  assert.match(source, /const rateLimit = 120/);
+  assert.match(source, /return bucket\.count > rateLimit/);
+  assert.match(source, /send\(res, 429/);
+});
