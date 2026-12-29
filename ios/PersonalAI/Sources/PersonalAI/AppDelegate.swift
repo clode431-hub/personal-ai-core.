@@ -61,10 +61,4 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate 
         label.text = text
         view.addSubview(label)
     }
-
-    // Optional: handle file inputs if needed later
-    func webView(_ webView: WKWebView, runOpenPanelWith parameters: WKOpenPanelParameters, initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping ([URL]?) -> Void) {
-        // For now, cancel; can be extended with UIDocumentPicker if required
-        completionHandler(nil)
-    }
 }
