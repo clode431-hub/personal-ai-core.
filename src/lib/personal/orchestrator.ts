@@ -17,6 +17,7 @@ import { withSources } from "./compose.ts";
 import { classifyTask } from "./reasoning.ts";
 import { createTaskPlan, type TaskPlan } from "./task-plan.ts";
 import { safetyBlockRequest } from "./safety-block.ts";
+import { addExample, createEmptyStore, type LearningStore } from "./self-learning.ts";
 
 export type Source = {
   kind: "memory" | "tool" | "library";
@@ -35,6 +36,7 @@ export type OrchestratedTurn = {
   sources: Source[];
   neuralUser: string | null;
   neuralContext?: string;
+  learningStore?: LearningStore;
 };
 
 function wantsTime(question: string): boolean {
@@ -58,6 +60,14 @@ function mathExpression(question: string): string | null {
   return expression;
 }
 
+function estimateScore(warnings: string[], checks: { passed: boolean | null }[]): number {
+  if (warnings.length > 2) return 0.4;
+  const failed = checks.filter(c => c.passed === false).length;
+  if (failed > 1) return 0.55;
+  if (warnings.length === 0 && failed === 0) return 0.9;
+  return 0.75;
+}
+
 function finish(
   text: string,
   via: OrchestratedTurn["via"],
@@ -66,6 +76,7 @@ function finish(
   sources: Source[],
   neuralUser: string | null,
   neuralContext?: string,
+  learningStore: LearningStore = createEmptyStore(),
 ): OrchestratedTurn {
   const checked = reflect(withSources(text, sources), plan, {
     sources,
@@ -73,6 +84,13 @@ function finish(
     question: neuralUser ?? text,
     fromGateway: neuralUser !== null,
   });
+
+  const score = estimateScore(checked.warnings, checked.completedChecks);
+  const tags = [String(mode), via];
+  const updatedStore = neuralUser
+    ? addExample(learningStore, neuralUser, checked.text, score, tags, "reflection")
+    : learningStore;
+
   return {
     text: checked.text,
     via,
@@ -84,28 +102,29 @@ function finish(
     sources,
     neuralUser,
     ...(neuralContext ? { neuralContext } : {}),
+    learningStore: updatedStore,
   };
 }
 
-export function orchestrate(question: string, memory: Memory[], now?: Date): OrchestratedTurn {
+export function orchestrate(question: string, memory: Memory[], now?: Date, learningStore: LearningStore = createEmptyStore()): OrchestratedTurn {
   const clean = question.trim();
   const mode = classifyTask(clean);
   const plan = createTaskPlan(mode);
   const ctx = { memory, now };
 
   if (!clean) {
-    return finish("Я слушаю.", "инструмент", mode, plan, [], null);
+    return finish("Я слушаю.", "инструмент", mode, plan, [], null, undefined, learningStore);
   }
 
   const safetyBlock = safetyBlockRequest(clean);
   if (safetyBlock) {
-    return finish(safetyBlock.message, "инструмент", mode, plan, [], null);
+    return finish(safetyBlock.message, "инструмент", mode, plan, [], null, undefined, learningStore);
   }
 
   const advancedCompilerRequest = /\b(?:rust|c\+\+|zig|swift)\b|квант|оптимизир|полноценн|production/i.test(clean);
   if (wantsCompiler(clean) && !advancedCompilerRequest) {
     const project = buildCompilerProject();
-    return finish(formatProject(project), "инструмент", mode, plan, project.files.map((file) => ({ kind: "tool", id: "compiler", text: file.path })), null);
+    return finish(formatProject(project), "инструмент", mode, plan, project.files.map((file) => ({ kind: "tool", id: "compiler", text: file.path })), null, undefined, learningStore);
   }
 
   if (wantsOs(clean)) {
@@ -117,6 +136,8 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       plan,
       project.files.map((file) => ({ kind: "tool", id: "os-kernel", text: file.path })),
       null,
+      undefined,
+      learningStore,
     );
   }
 
@@ -135,6 +156,8 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       plan,
       languageProject.files.map((file) => ({ kind: "tool", id: "language-lab", text: file.path })),
       null,
+      undefined,
+      learningStore,
     );
   }
 
@@ -147,6 +170,8 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       plan,
       project.files.map((file) => ({ kind: "tool", id: "coding-agent", text: file.path })),
       null,
+      undefined,
+      learningStore,
     );
   }
 
@@ -160,6 +185,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       [{ kind: "tool", id: "web", text: query || clean }],
       clean,
       `Пользователь просит найти в интернете: ${query || clean}`,
+      learningStore,
     );
   }
 
@@ -172,6 +198,8 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       plan,
       research.steps.map((step) => ({ kind: "tool", id: "research", text: step.query })),
       null,
+      undefined,
+      learningStore,
     );
   }
 
@@ -184,12 +212,14 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       plan,
       chain.map((hit) => ({ kind: "tool", id: hit.tool, text: hit.text })),
       null,
+      undefined,
+      learningStore,
     );
   }
 
   if (wantsTime(clean)) {
     const result = runToolWithPolicy("time", {}, ctx);
-    return finish(result.ok ? result.text : "Не удалось определить текущее время.", "инструмент", mode, plan, [{ kind: "tool", id: "time", text: result.ok ? result.text : "time tool unavailable" }], null);
+    return finish(result.ok ? result.text : "Не удалось определить текущее время.", "инструмент", mode, plan, [{ kind: "tool", id: "time", text: result.ok ? result.text : "time tool unavailable" }], null, undefined, learningStore);
   }
 
   const dateRequest = parseDateRequest(clean);
@@ -202,19 +232,21 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       plan,
       [{ kind: "tool", id: "dates", text: clean }],
       null,
+      undefined,
+      learningStore,
     );
   }
 
   const percent = parsePercent(clean);
   if (percent) {
     const result = runToolWithPolicy("calc", percent, ctx);
-    return finish(result.text, "инструмент", mode, plan, [{ kind: "tool", id: "calc", text: clean }], null);
+    return finish(result.text, "инструмент", mode, plan, [{ kind: "tool", id: "calc", text: clean }], null, undefined, learningStore);
   }
 
   const values = parseAverage(clean);
   if (values) {
     const result = runToolWithPolicy("calc", { kind: "average", values }, ctx);
-    return finish(result.text, "инструмент", mode, plan, [{ kind: "tool", id: "calc", text: clean }], null);
+    return finish(result.text, "инструмент", mode, plan, [{ kind: "tool", id: "calc", text: clean }], null, undefined, learningStore);
   }
 
   const conversion = parseConversion(clean);
@@ -227,6 +259,8 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       plan,
       [{ kind: "tool", id: "units", text: `${conversion.value} ${conversion.from} → ${conversion.to}` }],
       null,
+      undefined,
+      learningStore,
     );
   }
 
@@ -240,6 +274,8 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
       plan,
       [{ kind: "tool", id: "math", text: expression }],
       null,
+      undefined,
+      learningStore,
     );
   }
 
@@ -252,7 +288,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
   }));
 
   if (planResult.kind === "neural") {
-    return finish(planResult.fallback, "ядро", mode, plan, sources, clean, planResult.context);
+    return finish(planResult.fallback, "ядро", mode, plan, sources, clean, planResult.context, learningStore);
   }
 
   return finish(
@@ -262,5 +298,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
     plan,
     sources,
     null,
+    undefined,
+    learningStore,
   );
 }
