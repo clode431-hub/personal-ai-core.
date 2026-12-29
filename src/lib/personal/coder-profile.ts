@@ -11,7 +11,8 @@ export const coderLanguages: CoderLanguage[] = [
   { id: "javascript", title: "JavaScript", extensions: [".js"], run: "node --test src/main.test.js", notes: "Запускается в ограниченном Node runner.", executableHere: true },
   { id: "typescript", title: "TypeScript", extensions: [".ts"], run: "node --experimental-strip-types --test src/main.test.ts", notes: "Требуется отдельный изолированный TypeScript runner.", executableHere: false },
   { id: "python", title: "Python", extensions: [".py"], run: "python3 -m unittest test_main.py", notes: "Требуется отдельный изолированный Python runner.", executableHere: false },
-  { id: "c", title: "C / C++", extensions: [".c", ".cpp"], run: "gcc/clang + отдельный sandbox", notes: "Требуется отдельный изолированный native runner.", executableHere: false },
+  { id: "c", title: "C", extensions: [".c"], run: "cc -std=c17 в sandbox", notes: "Требуется отдельный изолированный native runner.", executableHere: false },
+  { id: "cpp", title: "C++", extensions: [".cpp", ".hpp"], run: "c++ -std=c++20 в sandbox", notes: "Требуется отдельный изолированный native runner.", executableHere: false },
   { id: "java", title: "Java", extensions: [".java"], run: "javac + java в sandbox", notes: "Требуется отдельный изолированный JDK runner.", executableHere: false },
   { id: "kotlin", title: "Kotlin", extensions: [".kt"], run: "kotlinc в sandbox", notes: "Требуется отдельный изолированный Kotlin runner.", executableHere: false },
   { id: "rust", title: "Rust", extensions: [".rs"], run: "rustc в sandbox", notes: "Требуется отдельный изолированный Rust runner.", executableHere: false },
@@ -21,6 +22,15 @@ export const coderLanguages: CoderLanguage[] = [
   { id: "csharp", title: "C#", extensions: [".cs"], run: "dotnet в sandbox", notes: "Требуется отдельный изолированный .NET runner.", executableHere: false },
   { id: "swift", title: "Swift", extensions: [".swift"], run: "swiftc в sandbox", notes: "Требуется отдельный изолированный Swift runner.", executableHere: false },
   { id: "sql", title: "SQL", extensions: [".sql"], run: "нужна изолированная тестовая БД", notes: "Требуется отдельная временная БД и SQL sandbox.", executableHere: false },
+  { id: "dart", title: "Dart / Flutter", extensions: [".dart"], run: "dart test в sandbox", notes: "Требуется изолированный Dart/Flutter SDK.", executableHere: false },
+  { id: "lua", title: "Lua", extensions: [".lua"], run: "lua в sandbox", notes: "Требуется изолированный Lua runtime.", executableHere: false },
+  { id: "perl", title: "Perl", extensions: [".pl"], run: "prove в sandbox", notes: "Требуется изолированный Perl runtime.", executableHere: false },
+  { id: "zig", title: "Zig", extensions: [".zig"], run: "zig build test в sandbox", notes: "Требуется закреплённая версия Zig toolchain.", executableHere: false },
+  { id: "scala", title: "Scala", extensions: [".scala"], run: "scala-cli test в sandbox", notes: "Требуется изолированный Scala/JVM toolchain.", executableHere: false },
+  { id: "elixir", title: "Elixir", extensions: [".ex", ".exs"], run: "mix test в sandbox", notes: "Требуется изолированный Elixir/OTP runtime.", executableHere: false },
+  { id: "haskell", title: "Haskell", extensions: [".hs"], run: "cabal test в sandbox", notes: "Требуется изолированный GHC toolchain.", executableHere: false },
+  { id: "objective-c", title: "Objective-C", extensions: [".m", ".h"], run: "clang/XCTest в sandbox", notes: "Требуется совместимый Apple SDK для Foundation/UIKit.", executableHere: false },
+  { id: "powershell", title: "PowerShell", extensions: [".ps1"], run: "pwsh + Pester в sandbox", notes: "Требуется изолированный PowerShell 7 runtime.", executableHere: false },
 ];
 
 export const coderProfile = {
