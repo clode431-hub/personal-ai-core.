@@ -6,12 +6,13 @@ test("normalizes common language aliases without guessing unknown languages", ()
   assert.equal(normalizeToolchainLanguage(" C++ "), "cpp");
   assert.equal(normalizeToolchainLanguage("HTML5"), "html");
   assert.equal(normalizeToolchainLanguage("System Verilog"), "systemverilog");
+  assert.equal(normalizeToolchainLanguage("F#"), "fsharp");
   assert.equal(normalizeToolchainLanguage("unknown-language"), null);
 });
 
 test("registry covers the supported language families with argv-based commands", () => {
   const specs = listToolchainSpecs();
-  assert.ok(specs.length >= 30);
+  assert.ok(specs.length >= 40);
   for (const spec of specs) {
     assert.ok(spec.displayName.length > 0);
     assert.ok(spec.minimumVersion.length > 0);
@@ -52,5 +53,11 @@ test("detects languages from natural engineering requests", () => {
   assert.equal(detectToolchainLanguage("Напиши скрипт на Bash"), "bash");
   assert.equal(detectToolchainLanguage("Создай страницу HTML5 и CSS3"), "html");
   assert.equal(detectToolchainLanguage("Разработай сервис на Go"), "go");
+  assert.equal(detectToolchainLanguage("Численное моделирование на Fortran"), "fortran");
+  assert.equal(detectToolchainLanguage("Анализ данных на Julia"), "julia");
+  assert.equal(detectToolchainLanguage("Создай backend на Clojure"), "clojure");
+  assert.equal(detectToolchainLanguage("Напиши сервис на Erlang"), "erlang");
+  assert.equal(detectToolchainLanguage("Проект на F#"), "fsharp");
+  assert.equal(detectToolchainLanguage("Собери утилиту на Nim"), "nim");
   assert.equal(detectToolchainLanguage("Привет, как дела?"), null);
 });
