@@ -44,3 +44,8 @@ GGUF не совместим с текущим кастомным формато
 ## Обучение
 
 Обучение базовой модели не выполняется из приложения. Для него нужны проверенная базовая модель, совместимый trainer, утверждённый датасет и измерения качества. Персональный адаптер — не обучение foundation model.
+
+
+## CCN coordinator pilot
+
+A standalone opt-in coordinator prototype and Postgres schema are available. See [CCN coordinator deployment](docs/CCN_COORDINATOR.md). It is not deployed publicly; it requires operator-managed secrets, PostgreSQL and HTTPS termination. Participant registration requires explicit acceptance of the current terms.
