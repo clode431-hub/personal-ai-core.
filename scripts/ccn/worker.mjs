@@ -67,7 +67,7 @@ async function fetchPayload(task) {
   if (typeof task.payloadSha256 !== "string" || sha256(bytes) !== task.payloadSha256.toLowerCase()) throw new Error("Payload SHA-256 mismatch.");
   return JSON.parse(bytes.toString("utf8"));
 }
-function runFixedHandler(kind, payload) {
+function runFixedHandler(kind, payload, deadlineMs) {
   if (!payload || typeof payload !== "object" || Array.isArray(payload)) throw new Error("Payload must be a JSON object.");
   if (kind === "dataset-shard" || kind === "synthetic-example") {
     const records = payload.records;
@@ -91,7 +91,7 @@ function runFixedHandler(kind, payload) {
     const iterations = Number(payload.iterations);
     if (!Number.isInteger(iterations) || iterations < 1 || iterations > 100_000) throw new Error("Benchmark iterations must be between 1 and 100,000.");
     let value = "personal-ai-core";
-    for (let i = 0; i < iterations; i += 1) value = sha256(value);
+    for (let i = 0; i < iterations; i += 1) {\n      if ((i & 127) === 0 && Date.now() >= deadlineMs) throw new Error("Task runtime budget exceeded.");\n      value = sha256(value);\n    }
     return { kind, iterations, digest: value };
   }
   throw new Error("Unsupported task kind.");
@@ -124,7 +124,7 @@ async function main() {
       const taskExpiry = Date.parse(task.expiresAt);
       if (!Number.isFinite(leaseExpiry) || !Number.isFinite(taskExpiry) || leaseExpiry <= Date.now() || taskExpiry <= Date.now()) throw new Error("Lease or task expired before execution.");
       const payload = await fetchPayload(task);
-      const result = runFixedHandler(task.kind, payload);
+      const result = runFixedHandler(task.kind, payload, Date.now() + lease.maxRuntimeSeconds * 1000);
       const resultText = JSON.stringify(result);
       if (Buffer.byteLength(resultText) > maxResultBytes) throw new Error("Result exceeds size limit.");
       await request(`/ccn/v1/tasks/${encodeURIComponent(task.id)}/result`, {
