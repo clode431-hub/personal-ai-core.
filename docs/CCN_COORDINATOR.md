@@ -109,3 +109,12 @@ npm run ccn:stop
 The command disables the local consent file first. To also revoke the participant at the coordinator, provide `CCN_COORDINATOR_URL` and `CCN_WORKER_TOKEN` in the environment before running it. The command reports remote revocation only after the coordinator confirms `consentEnabled: false`. If the network is unavailable, local participation remains disabled and the remote status must be retried later.
 
 The command does not kill a separately running worker process; stop that process with Ctrl+C or the relevant process manager. The worker checks local consent on each polling cycle and exits when it sees the disabled flag.
+
+## Request rate limiting
+
+The prototype coordinator applies an in-process fixed-window limit of 120 requests
+per minute per remote IP address and returns HTTP 429 with a Retry-After header
+when exceeded. This is a basic abuse guard, not a distributed limiter: counters
+reset on restart and are not shared across replicas. Keep the service behind an
+HTTPS reverse proxy or gateway with its own rate limits, connection limits, request
+timeouts, and access controls before exposing it to the public internet.
