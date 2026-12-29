@@ -11,6 +11,7 @@ targets:
       - path: Sources/PersonalAI
     resources:
       - path: web
+        type: folder
     info:
       path: Info.plist
     settings:
