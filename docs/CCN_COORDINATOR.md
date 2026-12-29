@@ -77,8 +77,9 @@ served only to the participant holding the active lease.
 - Revocation disables future work and invalidates outstanding leases.
 - Use TLS at the reverse proxy; the coordinator itself currently speaks HTTP.
 - This prototype has no web-based enrollment/consent UI, no automated secret
-  rotation, no per-IP rate limiter, no external result verifier or reputation
-  system, and no high-availability queue. Protect enrollment/admin secrets and
+  rotation, no external result verifier or reputation system, and no high-availability
+  queue. It has a basic in-process per-IP fixed-window limit of 120 requests/minute;
+  it resets on restart and is not shared across replicas. Use reverse-proxy limits too. Protect enrollment/admin secrets and
   restrict administrative access at the proxy/firewall.
 - The worker's current telemetry is approximate; do not treat it as a precise
   CPU quota enforcement mechanism. Local opt-out remains authoritative.
