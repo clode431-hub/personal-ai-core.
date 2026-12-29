@@ -70,3 +70,11 @@ test("engineering plans detect shader and API schema technologies", () => {
   assert.deepEqual(plan.specializedLanguages.map((item) => item.id), ["wgsl", "protobuf"]);
   assert.match(formatEngineeringPlan(plan), /Специализированные технологии:/);
 });
+
+test("engineering plans resolve explicit target architecture and GPU backend", () => {
+  const plan = createEngineeringPlan("Разработай release приложение для ARM64 iOS с Metal");
+  assert.equal(plan.targetProfile.architecture, "arm64");
+  assert.equal(plan.targetProfile.operatingSystem, "ios");
+  assert.equal(plan.targetProfile.gpuBackend, "metal");
+  assert.match(formatEngineeringPlan(plan), /Target profile:/);
+});
