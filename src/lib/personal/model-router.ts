@@ -118,6 +118,12 @@ export function modelNameForRole(
 
 export function languageGuidance(text: string): string {
   const q = text.toLowerCase();
+  if (/systemverilog|system verilog|\\bverilog\\b/.test(q)) {
+    return "HDL: разделяй synthesizable RTL and testbench; задавай clock/reset, widths и signedness явно, избегай latch inference, проверяй FSM, handshake и timing assumptions. Используй assertions и воспроизводимую симуляцию; не называй симуляцию синтезом.";
+  }
+  if (/\\bbash\\b|shell script|скрипт оболочки/.test(q)) {
+    return "Язык: Bash 5+; используй set -Eeuo pipefail там, где это корректно, проверяй входы, quoting и exit codes, работай с массивами вместо строковой сборки команд, корректно обрабатывай сигналы и временные файлы. Не запускай разрушительные операции без подтверждения.";
+  }
   if (/python|питон|пайтон/.test(q)) {
     return "Язык: Python 3.11+ (если проект не задаёт другую версию). Используй type hints, pathlib, dataclasses по делу, context managers, явные исключения, pytest или unittest; разделяй I/O и бизнес-логику, учитывай GIL, процессы/потоки и asyncio. Не блокируй event loop, не используй eval и не скрывай ошибки.";
   }
