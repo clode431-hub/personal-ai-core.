@@ -1,6 +1,8 @@
 export type ModelRuntimeConfig = {
   maxTokens: number;
   timeoutMs: number;
+  maxConcurrentRequests: number;
+  maxRequestBytes: number;
 };
 
 function positiveInteger(value: string | undefined, fallback: number, min: number, max: number): number {
@@ -20,5 +22,7 @@ export function readModelRuntimeConfig(
   return {
     maxTokens: positiveInteger(read("LLAMA_MAX_TOKENS"), 16_384, 256, 131_072),
     timeoutMs: positiveInteger(read("LLAMA_TIMEOUT_MS"), 240_000, 5_000, 300_000),
+    maxConcurrentRequests: positiveInteger(read("LLAMA_MAX_CONCURRENT_REQUESTS"), 4, 1, 128),
+    maxRequestBytes: positiveInteger(read("LLAMA_MAX_REQUEST_BYTES"), 1_048_576, 1_024, 16_777_216),
   };
 }
