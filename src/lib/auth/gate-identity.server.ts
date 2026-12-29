@@ -27,7 +27,7 @@ export type GateJwks = { keys: JWK[] };
 export type JwksFetch = (url: string) => Promise<GateJwks | null>;
 
 export function gateIdentityEnabled(): boolean {
-  return env("VITE_AUTH_ENABLED") !== "false";
+  return env("VITE_AUTH_ENABLED") === "true" || Boolean(env("GROK_PROJECT_ID"));
 }
 
 export function gateTokenAudience(): string {
