@@ -6,6 +6,7 @@ import { outOfScope, searchQuery, wantsSearch } from "../ultra/web.ts";
 import { buildStarter, wantsBuild } from "../ultra/builder.ts";
 import { buildProject, formatProject, wantsProject } from "./coding-agent.ts";
 import { buildLanguageProject } from "./language-lab.ts";
+import { buildAdvancedLanguageProject } from "./advanced-language-lab.ts";
 import { buildCompilerProject, wantsCompiler } from "./compiler.ts";
 import { buildOsProject, wantsOs } from "./os-kernel.ts";
 import { formatResearch, planResearch, wantsResearch } from "./research-agent.ts";
@@ -119,7 +120,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date): Orc
     );
   }
 
-  const languageProject = buildLanguageProject(clean);
+  const languageProject = buildLanguageProject(clean) ?? buildAdvancedLanguageProject(clean);
   if (
     languageProject &&
     languageProject.title !== "js-lab" &&
