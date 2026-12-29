@@ -67,7 +67,7 @@ const server=http.createServer(async(req,res)=>{
       if (Buffer.byteLength(payloadText)>256*1024) return send(res,413,{error:"Payload too large"});
       const id="task_"+randomUUID().replaceAll("-","");
       const digest=hash(payloadText);
-      await pool.query("INSERT INTO ccn_tasks(id,kind,payload_text,payload_sha256,max_runtime_seconds,expires_at) VALUES($1,$2,$3,$4,$5,now()+($6||' seconds')::interval)",
+      await pool.query("INSERT INTO ccn_tasks(id,kind,payload_text,payload_sha256,max_runtime_seconds,expires_at) VALUES($1,$2,$3,$4,$5,now()+($6 * interval '1 second'))",
         [id,body.kind,payloadText,digest,maxRuntimeSeconds,ttlSeconds]);
       return send(res,201,{taskId:id,payloadSha256:digest});
     }
@@ -80,6 +80,12 @@ const server=http.createServer(async(req,res)=>{
     }
     const p=await participant(req);
     if (!p) return send(res,401,{error:"Unauthorized"});
+    if (req.method==="POST" && url.pathname==="/ccn/v1/participants/me/revoke") {
+      await pool.query("UPDATE ccn_participants SET consent_enabled=false,revoked_at=now() WHERE id=$1",[p.id]);
+      await pool.query("UPDATE ccn_tasks SET status='queued' WHERE id IN (SELECT task_id FROM ccn_leases WHERE participant_id=$1 AND consumed_at IS NULL) AND status='leased'",[p.id]);
+      await pool.query("DELETE FROM ccn_leases WHERE participant_id=$1 AND consumed_at IS NULL",[p.id]);
+      return send(res,200,{ok:true,consentEnabled:false});
+    }
     if (req.method==="POST" && url.pathname==="/ccn/v1/workers/heartbeat") {
       const body=await readJson(req);
       if (body.participantId!==p.id || !p.consent_enabled || !validSnapshot(body.snapshot)) return send(res,403,{error:"Consent or snapshot invalid"});
@@ -95,6 +101,8 @@ const server=http.createServer(async(req,res)=>{
       const client=await pool.connect();
       try {
         await client.query("BEGIN");
+        await client.query("DELETE FROM ccn_leases WHERE expires_at<=now() OR consumed_at IS NOT NULL");
+        await client.query("UPDATE ccn_tasks SET status='queued' WHERE status='leased' AND id NOT IN (SELECT task_id FROM ccn_leases) AND expires_at>now()");
         const {rows}=await client.query("SELECT id,kind,payload_sha256,max_runtime_seconds,expires_at FROM ccn_tasks WHERE status='queued' AND expires_at>now() AND kind=ANY($1::text[]) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",[caps]);
         if (!rows[0]) { await client.query("COMMIT"); return send(res,200,{task:null,lease:null}); }
         const task=rows[0]; const leaseToken=randomBytes(32).toString("base64url");
