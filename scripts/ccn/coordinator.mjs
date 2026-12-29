@@ -103,7 +103,7 @@ const server=http.createServer(async(req,res)=>{
         await client.query("BEGIN");
         await client.query("DELETE FROM ccn_leases WHERE expires_at<=now() OR consumed_at IS NOT NULL");
         await client.query("UPDATE ccn_tasks SET status='queued' WHERE status='leased' AND id NOT IN (SELECT task_id FROM ccn_leases) AND expires_at>now()");
-        const {rows}=await client.query("SELECT id,kind,payload_sha256,max_runtime_seconds,expires_at FROM ccn_tasks WHERE status='queued' AND expires_at>now() AND kind=ANY($1::text[]) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",[caps]);
+        const {rows}=await client.query("SELECT id,kind,payload_sha256,max_runtime_seconds,expires_at FROM ccn_tasks WHERE status='queued' AND expires_at>now() AND kind=ANY($1::text[]) AND EXISTS (SELECT 1 FROM ccn_participants cp WHERE cp.id=$2 AND cp.consent_enabled=true AND cp.revoked_at IS NULL) ORDER BY created_at FOR UPDATE SKIP LOCKED LIMIT 1",[caps,p.id]);
         if (!rows[0]) { await client.query("COMMIT"); return send(res,200,{task:null,lease:null}); }
         const task=rows[0]; const leaseToken=randomBytes(32).toString("base64url");
         const leaseExpires=new Date(Math.min(Date.now()+30000,Date.parse(task.expires_at))).toISOString();
@@ -122,7 +122,7 @@ const server=http.createServer(async(req,res)=>{
       const client=await pool.connect();
       try {
         await client.query("BEGIN");
-        const {rows}=await client.query("SELECT l.task_id FROM ccn_leases l JOIN ccn_tasks t ON t.id=l.task_id WHERE l.task_id=$1 AND l.participant_id=$2 AND l.lease_token_hash=$3 AND l.expires_at>now() AND l.consumed_at IS NULL AND t.status='leased' AND t.expires_at>now() FOR UPDATE",[taskId,p.id,hash(body.leaseToken)]);
+        const {rows}=await client.query("SELECT l.task_id FROM ccn_leases l JOIN ccn_tasks t ON t.id=l.task_id WHERE l.task_id=$1 AND l.participant_id=$2 AND l.lease_token_hash=$3 AND l.expires_at>now() AND l.consumed_at IS NULL AND t.status='leased' AND t.expires_at>now() AND EXISTS (SELECT 1 FROM ccn_participants cp WHERE cp.id=$2 AND cp.consent_enabled=true AND cp.revoked_at IS NULL) FOR UPDATE",[taskId,p.id,hash(body.leaseToken)]);
         if (!rows[0] || !p.consent_enabled) { await client.query("ROLLBACK"); return send(res,403,{error:"Lease invalid, expired, or consent revoked"}); }
         await client.query("INSERT INTO ccn_results(task_id,participant_id,result,result_sha256) VALUES($1,$2,$3::jsonb,$4)",[taskId,p.id,resultText,body.resultSha256]);
         await client.query("UPDATE ccn_leases SET consumed_at=now() WHERE task_id=$1",[taskId]);
