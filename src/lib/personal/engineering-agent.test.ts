@@ -43,3 +43,11 @@ test("long goals are visibly marked as truncated", () => {
   assert.equal(plan.truncated, true);
   assert.match(formatEngineeringPlan(plan), /обрезано до 2000 символов/);
 });
+
+test("engineering plans include a detected toolchain and minimum version", () => {
+  const plan = createEngineeringPlan("Разработай сервис на Rust");
+  assert.equal(plan.toolchain?.language, "rust");
+  assert.equal(plan.toolchain?.displayName, "Rust");
+  assert.equal(plan.toolchain?.minimumVersion, "stable");
+  assert.match(formatEngineeringPlan(plan), /Toolchain: Rust/);
+});
