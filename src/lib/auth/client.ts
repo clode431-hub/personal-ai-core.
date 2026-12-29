@@ -1,6 +1,8 @@
-/** Auth client stub for public deploys where authentication is disabled. */
+import { createAuthClient } from "better-auth/react";
+import { GROK_PROVIDERS } from "./providers";
 
-export const authEnabled = false;
+type ViteAuthEnv = ImportMetaEnv & { readonly VITE_AUTH_ENABLED?: string };
+export const authEnabled = (import.meta.env as ViteAuthEnv).VITE_AUTH_ENABLED !== "false";
 
 export type AuthSession = {
   user: {
@@ -11,29 +13,26 @@ export type AuthSession = {
   };
 };
 
-export const authClient = {
-  useSession: (): { data: AuthSession | null; isPending: boolean } => ({
-    data: null,
-    isPending: false,
-  }),
-};
-
-export type OAuthProvider = {
-  id: string;
-  name: string;
-  providerId: string;
-  label: string;
-};
-
-export const GROK_PROVIDERS: OAuthProvider[] = [];
+export const authClient = createAuthClient();
+export { GROK_PROVIDERS };
 
 export function getBearerToken(): string | null {
+  // Production uses an HttpOnly same-origin session cookie; never expose it to JS.
   return null;
 }
 
 export async function signIn(
-  _providerId?: string,
-  _options?: { callbackURL?: string },
-): Promise<void> {}
+  providerId?: string,
+  options?: { callbackURL?: string },
+): Promise<void> {
+  if (!providerId) return;
+  await authClient.signIn.social({
+    provider: providerId,
+    callbackURL: options?.callbackURL ?? "/",
+  });
+}
 
-export async function signOut(): Promise<void> {}
+export async function signOut(): Promise<void> {
+  await authClient.signOut();
+  window.location.assign("/");
+}
