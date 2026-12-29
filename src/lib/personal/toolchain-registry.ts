@@ -85,7 +85,7 @@ export function detectToolchainLanguage(text: string): ToolchainLanguage | null 
     [/\bobjective[- ]?c\b|objective-c/, "objective-c"],
     [/systemverilog|system verilog|\bverilog\b/, "systemverilog"],
     [/\bvhdl\b/, "vhdl"],
-    [/c\\+\\+|\bcpp\b|си\\+\\+/, "cpp"],
+    [/c\+\+|\bcpp\b|си\+\+/, "cpp"],
     [/c#|\bcsharp\b|\.net/, "csharp"],
     [/\btypescript\b|\bts\b|тайпскрипт/, "typescript"],
     [/\bjavascript\b|\bjs\b|node\.js/, "javascript"],
