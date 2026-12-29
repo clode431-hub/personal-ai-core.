@@ -90,6 +90,8 @@ test("adds Linux, Java and Python engineering standards", () => {
   assert.match(languageGuidance("Напиши скрипт PowerShell"), /Pester/);
   assert.match(languageGuidance("Создай Terraform инфраструктуру"), /remote state locking/);
   assert.match(languageGuidance("Подготовь Kubernetes manifests"), /readiness probes/);
+  assert.match(languageGuidance("Создай HTML5 страницу"), /семантический HTML5/);
+  assert.match(languageGuidance("Сделай CSS3 стили"), /mobile-first responsive layout/);
   assert.equal(routeTask("Напиши C programming module").role, "code");
   assert.equal(routeTask("Создай приложение на Objective-C").role, "code");
   assert.equal(routeTask("Напиши скрипт PowerShell").role, "code");
