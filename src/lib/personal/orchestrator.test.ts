@@ -45,3 +45,21 @@ test("reflection does not mistake deterministic tool output for an external fact
   assert.match(turn.text, /56088/);
   assert.equal(turn.warnings.some((warning) => /Числа не найдены/.test(warning)), false);
 });
+
+test("math accepts multiplication and division glyphs in named expressions", () => {
+  const multiplication = orchestrate("посчитай 7 × 8", []);
+  assert.match(multiplication.text, /56/);
+  assert.equal(multiplication.sources[0]?.id, "math");
+
+  const division = orchestrate("посчитай 81 ÷ 9", []);
+  assert.match(division.text, /9/);
+  assert.equal(division.sources[0]?.id, "math");
+});
+
+test("plain arithmetic accepts multiplication and division glyphs", () => {
+  const multiplication = orchestrate("7 × 8", []);
+  assert.match(multiplication.text, /56/);
+
+  const division = orchestrate("81 ÷ 9", []);
+  assert.match(division.text, /9/);
+});
