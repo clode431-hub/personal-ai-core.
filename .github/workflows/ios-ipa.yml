@@ -10,7 +10,6 @@ on:
       - "ios/PersonalAI/**"
       - "vite.ipa.config.ts"
       - "package.json"
-      - "package-lock.json"
       - ".github/workflows/ios-ipa.yml"
   workflow_dispatch:
 
@@ -26,9 +25,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
       - name: Install web dependencies
-        run: npm ci
+        run: npm install --no-package-lock --no-audit --no-fund
       - name: Build static iPhone web app
         run: |
           rm -rf ios/PersonalAI/web
@@ -55,6 +53,7 @@ jobs:
           cp -R build/ios/Build/Products/Release-iphoneos/PersonalAI.app package/Payload/
           cd package
           ditto -c -k --sequesterRsrc --keepParent Payload ../PERSONAL_AI.ipa
+          test -s ../PERSONAL_AI.ipa
       - uses: actions/upload-artifact@v4
         with:
           name: PERSONAL_AI_unsigned_IPA
