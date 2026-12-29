@@ -4,7 +4,8 @@ export type ToolchainLanguage =
   | "ruby" | "csharp" | "sql" | "dart" | "lua" | "perl" | "zig" | "scala"
   | "elixir" | "haskell" | "powershell" | "bash" | "systemverilog" | "vhdl"
   | "r" | "matlab" | "solidity" | "assembly" | "fortran" | "julia" | "ocaml"
-  | "clojure" | "erlang" | "fsharp" | "groovy" | "nim" | "crystal";
+  | "clojure" | "erlang" | "fsharp" | "groovy" | "nim" | "crystal" | "ada" | "cobol"
+  | "prolog" | "racket" | "scheme";
 
 export type ToolchainCommand = {
   executable: string;
@@ -71,6 +72,11 @@ const SPECS: readonly ToolchainSpec[] = [
   { language: "groovy", displayName: "Groovy", runtime: "JVM and Groovy", minimumVersion: "4.0", projectTypes: ["gradle", "script", "service"], platforms: DESKTOP, versionCommand: { executable: "groovy", args: ["--version"] }, syntaxCheck: { executable: "groovyc", args: ["-d", "build/classes"] }, build: { executable: "gradle", args: ["build"] }, test: { executable: "gradle", args: ["test"] }, notes: ["JDK compatibility and Gradle wrapper version must be pinned."] },
   { language: "nim", displayName: "Nim", runtime: "Nim compiler", minimumVersion: "2.0", projectTypes: ["binary", "library", "native"], platforms: DESKTOP, versionCommand: { executable: "nim", args: ["--version"] }, syntaxCheck: { executable: "nim", args: ["check"] }, build: { executable: "nim", args: ["c", "-d:release"] }, test: null, notes: ["Target C compiler and linker availability affect native builds."] },
   { language: "crystal", displayName: "Crystal", runtime: "Crystal compiler", minimumVersion: "1.12", projectTypes: ["binary", "library", "web"], platforms: ["linux", "macos"], versionCommand: { executable: "crystal", args: ["--version"] }, syntaxCheck: { executable: "crystal", args: ["build", "--no-codegen"] }, build: { executable: "crystal", args: ["build", "--release"] }, test: { executable: "crystal", args: ["spec"] }, notes: ["Native dependencies and target platform affect deployment."] },
+  { language: "ada", displayName: "Ada", runtime: "GNAT toolchain", minimumVersion: "Ada 2012", projectTypes: ["gnat", "cli", "library"], platforms: DESKTOP, versionCommand: { executable: "gnatmake", args: ["--version"] }, syntaxCheck: { executable: "gcc", args: ["-c", "-gnatc"] }, build: { executable: "gprbuild", args: ["-p"] }, test: null, notes: ["Project files and target runtime should be declared for reproducible builds."] },
+  { language: "cobol", displayName: "COBOL", runtime: "GnuCOBOL", minimumVersion: "3.2", projectTypes: ["cli", "batch", "legacy"], platforms: DESKTOP, versionCommand: { executable: "cobc", args: ["--version"] }, syntaxCheck: { executable: "cobc", args: ["-fsyntax-only"] }, build: { executable: "cobc", args: ["-x"] }, test: null, notes: ["Compiler dialect and copybook search paths must be configured."] },
+  { language: "prolog", displayName: "Prolog", runtime: "SWI-Prolog", minimumVersion: "9.2", projectTypes: ["logic", "cli", "knowledge-base"], platforms: DESKTOP, versionCommand: { executable: "swipl", args: ["--version"] }, syntaxCheck: null, build: null, test: { executable: "swipl", args: ["-q", "-g", "run_tests", "-t", "halt"] }, notes: ["Test execution requires project-defined PlUnit tests and explicit file loading."] },
+  { language: "racket", displayName: "Racket", runtime: "Racket", minimumVersion: "8.12", projectTypes: ["script", "package", "web"], platforms: DESKTOP, versionCommand: { executable: "racket", args: ["--version"] }, syntaxCheck: { executable: "raco", args: ["make"] }, build: null, test: { executable: "raco", args: ["test", "."] }, notes: ["Declare package dependencies with the Racket package manager."] },
+  { language: "scheme", displayName: "Scheme", runtime: "GNU Guile", minimumVersion: "3.0", projectTypes: ["script", "library", "lisp"], platforms: DESKTOP, versionCommand: { executable: "guile", args: ["--version"] }, syntaxCheck: null, build: null, test: null, notes: ["Scheme dialect and implementation must be selected explicitly."] },
 ];
 
 const BY_LANGUAGE = new Map<ToolchainLanguage, ToolchainSpec>(SPECS.map((spec) => [spec.language, spec]));
