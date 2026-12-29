@@ -18,6 +18,8 @@ test("detects requested languages", () => {
   assert.equal(detectLanguage("напиши x86-64 assembly"), "assembly");
   assert.equal(detectLanguage("создай Bash shell script"), "bash");
   assert.equal(detectLanguage("напиши модуль SystemVerilog"), "systemverilog");
+  assert.equal(detectLanguage("создай HTML5 страницу"), "html");
+  assert.equal(detectLanguage("сделай стили CSS3"), "css");
   assert.equal(detectLanguage("обычный вопрос"), null);
 });
 
@@ -77,4 +79,16 @@ test("generates Bash and SystemVerilog starter projects", () => {
   assert.ok(hdl.files.some((file) => file.path === "rtl/tiny8_counter.sv"));
   assert.ok(hdl.files.some((file) => file.path === "sim/tiny8_counter_tb.sv"));
   assert.match(hdl.next, /iverilog/);
+});
+
+test("generates accessible HTML5 and responsive CSS starter projects", () => {
+  const html = buildLanguageProject("создай HTML5 страницу");
+  const css = buildLanguageProject("сделай стили CSS3");
+  assert.ok(html && css);
+  assert.equal(html.title, "html-lab");
+  assert.ok(html.files.some((file) => file.path === "index.html" && /viewport/.test(file.content)));
+  assert.ok(html.files.some((file) => file.path === "app.js"));
+  assert.equal(css.title, "css-lab");
+  assert.ok(css.files.some((file) => file.path === "styles.css" && /box-sizing/.test(file.content)));
+  assert.match(css.next, /адаптивность/);
 });
