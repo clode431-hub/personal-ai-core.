@@ -127,7 +127,7 @@ export function detectToolchainLanguage(text: string): ToolchainLanguage | null 
     [/\bocaml\b|\bocamlopt\b/, "ocaml"],
     [/\bclojure\b|\bclj\b/, "clojure"],
     [/\berlang\b|\berl\b/, "erlang"],
-    [/\bf#\b|\bfsharp\b/, "fsharp"],
+    [/(?:f#(?![a-z])|\bfsharp\b|\bf sharp\b)/, "fsharp"],
     [/\bgroovy\b/, "groovy"],
     [/\bnim\b/, "nim"],
     [/\bcrystal\b/, "crystal"],
