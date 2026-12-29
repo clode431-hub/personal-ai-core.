@@ -94,7 +94,7 @@ final class WebController: UIViewController, WKNavigationDelegate, WKUIDelegate,
     }
 }
 
-final class LocalSite {
+final class LocalSite: @unchecked Sendable {
     let root: URL
     private var fd: Int32 = -1
 
