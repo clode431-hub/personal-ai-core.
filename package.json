@@ -23,7 +23,8 @@
     "ccn:worker": "node scripts/ccn/worker.mjs",
     "ccn:coordinator": "node scripts/ccn/coordinator.mjs",
     "ccn:enroll": "node scripts/ccn/enroll.mjs",
-    "ccn:stop": "node scripts/ccn/stop.mjs"
+    "ccn:stop": "node scripts/ccn/stop.mjs",
+    "ccn:package": "bash scripts/ccn/package-release.sh"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
