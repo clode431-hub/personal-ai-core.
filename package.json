@@ -21,7 +21,8 @@
     "lint": "eslint .",
     "format": "prettier --write .",
     "ccn:worker": "node scripts/ccn/worker.mjs",
-    "ccn:coordinator": "node scripts/ccn/coordinator.mjs"
+    "ccn:coordinator": "node scripts/ccn/coordinator.mjs",
+    "ccn:enroll": "node scripts/ccn/enroll.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
