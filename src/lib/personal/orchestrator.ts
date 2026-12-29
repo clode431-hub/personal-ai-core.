@@ -43,7 +43,7 @@ function wantsTime(question: string): boolean {
 
 function mathExpression(question: string): string | null {
   const named = question.match(/(?:посчитай|вычисли|сколько будет|calculate)\s+(.+)/i);
-  const candidate = named?.[1] ?? (/^[\d\s.+*/()%−-]+$/.test(question.trim()) ? question.trim() : "");
+  const candidate = named?.[1] ?? (/^[\d\s.+*/()%−×÷-]+$/.test(question.trim()) ? question.trim() : "");
   if (!candidate) return null;
   const expression = candidate
     .replace(/×/g, "*")
