@@ -64,3 +64,9 @@ test("engineering plans inspect project manifests and lockfiles", () => {
   assert.equal(plan.projectEnvironment.reproducible, true);
   assert.match(formatEngineeringPlan(plan), /воспроизводимость: подтверждена/);
 });
+
+test("engineering plans detect shader and API schema technologies", () => {
+  const plan = createEngineeringPlan("Разработай WebGPU shader .wgsl и контракт API .proto");
+  assert.deepEqual(plan.specializedLanguages.map((item) => item.id), ["wgsl", "protobuf"]);
+  assert.match(formatEngineeringPlan(plan), /Специализированные технологии:/);
+});
