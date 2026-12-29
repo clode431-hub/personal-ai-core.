@@ -37,5 +37,4 @@ following prototype conditions:
    memory, electricity, bandwidth, and incur costs from the device/network
    provider.
 
-The enrollment CLI asks for a typed YES before registering. Downloading this
-package alone does not enroll a device or grant permission to use its resources.
+The enrollment CLI asks for a typed YES before registering. Downloading this package alone does not enroll a device or grant permission to use its resources.
