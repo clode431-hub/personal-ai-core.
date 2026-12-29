@@ -12,7 +12,7 @@ test("normalizes common language aliases without guessing unknown languages", ()
 
 test("registry covers the supported language families with argv-based commands", () => {
   const specs = listToolchainSpecs();
-  assert.ok(specs.length >= 40);
+  assert.ok(specs.length >= 46);
   for (const spec of specs) {
     assert.ok(spec.displayName.length > 0);
     assert.ok(spec.minimumVersion.length > 0);
@@ -59,6 +59,11 @@ test("detects languages from natural engineering requests", () => {
   assert.equal(detectToolchainLanguage("Напиши сервис на Erlang"), "erlang");
   assert.equal(detectToolchainLanguage("Проект на F#"), "fsharp");
   assert.equal(detectToolchainLanguage("Собери утилиту на Nim"), "nim");
+  assert.equal(detectToolchainLanguage("Напиши модуль на Ada"), "ada");
+  assert.equal(detectToolchainLanguage("Система учёта на COBOL"), "cobol");
+  assert.equal(detectToolchainLanguage("Логическая программа на Prolog"), "prolog");
+  assert.equal(detectToolchainLanguage("Веб-приложение на Racket"), "racket");
+  assert.equal(detectToolchainLanguage("Скрипт на Scheme"), "scheme");
   assert.equal(detectToolchainLanguage("Напиши численный модуль на Crystal"), "crystal");
   assert.equal(detectToolchainLanguage("Сделай вычислительную модель на OCaml"), "ocaml");
   assert.equal(detectToolchainLanguage("Скрипт на F#"), "fsharp");
