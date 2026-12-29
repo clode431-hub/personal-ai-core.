@@ -112,11 +112,16 @@ The Studio chat now has an authenticated server-side integration path through `s
 LLAMA_SERVER_URL=http://127.0.0.1:8081
 LLAMA_MODEL=qwen3-1.7b
 LLAMA_API_KEY=<same secret passed to llama-server, if enabled>
-LLAMA_MAX_TOKENS=8192
-LLAMA_TIMEOUT_MS=120000
+LLAMA_MAX_TOKENS=16384
+LLAMA_TIMEOUT_MS=240000
+LLAMA_CODE_TEMPERATURE=0.15
+LLAMA_CODE_TOP_P=0.92
+LLAMA_CODE_MIN_P=0.05
+LLAMA_CODE_REPEAT_PENALTY=1.04
+LLAMA_CODE_SEED=-1
 ```
 
-Keep these variables server-only (never prefix them with `VITE_`). If the application server and llama.cpp run on different machines, use a private network address reachable only by the application server and protect the connection; do not expose the inference port publicly. The gateway currently uses non-streaming chat completions. It accepts up to 64 history messages (32K characters each) and 64K characters of memory context. Generation limits are configurable through `LLAMA_MAX_TOKENS` (default 8192; accepted range 256–131072) and `LLAMA_TIMEOUT_MS` (default 120000; accepted range 5000–300000). These are request safeguards, not the model's native context window: configure llama.cpp `--ctx-size` and available memory separately. The compact on-device engine remains the fallback when the sidecar is unavailable. Streaming, cancellation propagation and durable per-user rate limiting remain follow-up engineering work.
+Keep these variables server-only (never prefix them with `VITE_`). If the application server and llama.cpp run on different machines, use a private network address reachable only by the application server and protect the connection; do not expose the inference port publicly. The gateway currently uses non-streaming chat completions. It accepts up to 64 history messages (32K characters each) and 64K characters of memory context. Generation limits are configurable through `LLAMA_MAX_TOKENS` (default 16384; accepted range 256–131072) and `LLAMA_TIMEOUT_MS` (default 240000; accepted range 5000–300000). Each specialist role (`CHAT`, `CODE`, `RESEARCH`, `HARDWARE`) also accepts server-only overrides for `TEMPERATURE` (0–2), `TOP_P` (0–1), `MIN_P` (0–1), `FREQUENCY_PENALTY` (-2–2), `PRESENCE_PENALTY` (-2–2), `REPEAT_PENALTY` (0.1–2), `MAX_TOKENS` (256–131072) and `SEED` (-1 for random, or 0–2147483647 for reproducible generation). For example, `LLAMA_CODE_MIN_P=0.05` and `LLAMA_CODE_SEED=42`. The gateway passes `min_p` to llama.cpp and only sends `seed` when it is non-negative. These are request safeguards, not the model's native context window: configure llama.cpp `--ctx-size` and available memory separately. The compact on-device engine remains the fallback when the sidecar is unavailable. Streaming, cancellation propagation and durable per-user rate limiting remain follow-up engineering work.
 
 ## Fine-tuning path
 
