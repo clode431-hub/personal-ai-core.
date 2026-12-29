@@ -124,6 +124,12 @@ export function languageGuidance(text: string): string {
   if (/\\bbash\\b|shell script|скрипт оболочки/.test(q)) {
     return "Язык: Bash 5+; используй set -Eeuo pipefail там, где это корректно, проверяй входы, quoting и exit codes, работай с массивами вместо строковой сборки команд, корректно обрабатывай сигналы и временные файлы. Не запускай разрушительные операции без подтверждения.";
   }
+  if (/\\bhtml5?\\b|html/.test(q)) {
+    return "Web: используй семантический HTML5, корректную структуру документа, доступные labels и landmarks, meta viewport, безопасные ссылки и progressive enhancement. Не подменяй доступность только визуальным оформлением.";
+  }
+  if (/\\bcss3?\\b|css/.test(q)) {
+    return "CSS: mobile-first responsive layout, box-sizing, CSS custom properties, разумные breakpoints, keyboard-visible focus states, reduced-motion support и проверка контраста. Избегай хрупких фиксированных размеров и лишней специфичности.";
+  }
   if (/python|питон|пайтон/.test(q)) {
     return "Язык: Python 3.11+ (если проект не задаёт другую версию). Используй type hints, pathlib, dataclasses по делу, context managers, явные исключения, pytest или unittest; разделяй I/O и бизнес-логику, учитывай GIL, процессы/потоки и asyncio. Не блокируй event loop, не используй eval и не скрывай ошибки.";
   }
