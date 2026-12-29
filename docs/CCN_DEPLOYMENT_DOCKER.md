@@ -11,7 +11,7 @@ This stack runs PostgreSQL, the CCN coordinator and Caddy TLS reverse proxy.
 ## Configure and launch
 
 1. Copy `.env.ccn.example` to `.env` and set `CCN_DOMAIN` to your real DNS name.
-2. Generate three independent secrets using `openssl rand -hex 32`; put them in `POSTGRES_PASSWORD`, `CCN_ENROLLMENT_SECRET`, and `CCN_ADMIN_SECRET`. Never commit `.env`.
+2. Generate three independent secrets using `openssl rand -hex 32`; put them in `POSTGRES_PASSWORD`, `CCN_ENROLLMENT_SECRET`, and `CCN_ADMIN_SECRET`. Never commit `.env`; never commit generated secrets or credentials to the repository.
 3. Start from the repository root:
 
 ```sh
