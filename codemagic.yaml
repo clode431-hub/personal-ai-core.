@@ -21,9 +21,12 @@ workflows:
           rm -rf dist ios/PersonalAI/web
           npx vite build --config vite.ipa.config.ts
           test -f dist/server/server.js
+          test -f dist/client/_shell.html
           mkdir -p ios/PersonalAI/web
-          cp -R dist/. ios/PersonalAI/web/
-          test -f ios/PersonalAI/web/client/index.html
+          cp -R dist/client/. ios/PersonalAI/web/
+          cp dist/client/_shell.html ios/PersonalAI/web/index.html
+          test -s ios/PersonalAI/web/index.html
+          test -d ios/PersonalAI/web/assets
       - name: Install XcodeGen
         script: |
           if ! command -v xcodegen >/dev/null 2>&1; then
