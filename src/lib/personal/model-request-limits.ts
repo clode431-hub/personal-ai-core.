@@ -1,7 +1,10 @@
 export class ModelRequestLimitError extends Error {
-  constructor(public readonly reason: "request_too_large" | "busy", message: string) {
+  readonly reason: "request_too_large" | "busy";
+
+  constructor(reason: "request_too_large" | "busy", message: string) {
     super(message);
     this.name = "ModelRequestLimitError";
+    this.reason = reason;
   }
 }
 
