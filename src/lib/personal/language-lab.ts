@@ -8,8 +8,8 @@ export type Language =
 export function detectLanguage(text: string): Language | null {
   const q = text.toLowerCase();
   if (/objective[- ]?c|обджектив[- ]?си/.test(q)) return "objective-c";
-  if (/\\bhtml5?\\b|веб[- ]?страниц|html[- ]?страниц/.test(q)) return "html";
-  if (/\\bcss3?\\b|каскадн.*таблиц|стил.*css/.test(q)) return "css";
+  if (/\bhtml5?\b|веб[- ]?страниц|html[- ]?страниц/.test(q)) return "html";
+  if (/\bcss3?\b|каскадн.*таблиц|стил.*css/.test(q)) return "css";
   if (/c\+\+|\bcpp\b|си плюс/.test(q)) return "cpp";
   if (/typescript|\bts\b|тайпскрипт/.test(q)) return "typescript";
   if (/javascript|\bjs\b|джаваскрипт/.test(q)) return "javascript";
