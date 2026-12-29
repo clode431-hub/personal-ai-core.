@@ -51,7 +51,7 @@ export type ModelRequest = z.infer<typeof requestSchema>;
 import { parseModelReply, type ModelReply } from "./model-contract.ts";
 import { neuralOkStructural } from "../ultra/mind.ts";
 import { readModelRuntimeConfig } from "./model-runtime-config.ts";
-import { languageGuidance, modelNameForRole, modelProfile, routeTask, systemPrompt } from "./model-router.ts";
+import { languageGuidance, modelNameForRole, resolveModelProfile, routeTask, systemPrompt } from "./model-router.ts";
 
 /**
  * Authenticated same-origin gateway to a separately hosted llama.cpp server.
@@ -66,7 +66,7 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
     const apiKey = env("LLAMA_API_KEY");
     const runtime = readModelRuntimeConfig(env);
     const route = routeTask(data.question);
-    const profile = modelProfile(route.role);
+    const profile = resolveModelProfile(route.role, env);
     const model = modelNameForRole(route.role, env);
     const boundedHistory = selectRecentHistory(data.history, 12_000);
     const boundedMemory = boundMemoryContext(data.memoryContext, 4_000);
