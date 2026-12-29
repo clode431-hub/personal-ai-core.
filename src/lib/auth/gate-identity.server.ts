@@ -27,7 +27,12 @@ export type GateJwks = { keys: JWK[] };
 export type JwksFetch = (url: string) => Promise<GateJwks | null>;
 
 export function gateIdentityEnabled(): boolean {
-  return env("VITE_AUTH_ENABLED") === "true" || Boolean(env("GROK_PROJECT_ID"));
+  // The platform Gate identity is available in Grok-hosted previews/apps, not
+  // on a standalone Vercel deployment. VITE_AUTH_ENABLED controls Better Auth
+  // and must not make an unrelated platform gate mandatory for model requests.
+  const platformProject = Boolean(env("GROK_PROJECT_ID"));
+  const standaloneDeployment = env("VERCEL") === "1";
+  return platformProject || (!standaloneDeployment && env("VITE_AUTH_ENABLED") !== "false");
 }
 
 export function gateTokenAudience(): string {
