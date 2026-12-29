@@ -41,6 +41,18 @@ GGUF не совместим с текущим кастомным формато
 совместимый coordinator API и локальный файл согласия; сам координатор и torrent-релиз
 ещё не развёрнуты. См. [инструкцию запуска CCN](docs/CCN_BOOTSTRAP.md).
 
+## CCN Companion torrent release
+
+An opt-in Companion package and prerelease workflow are now prepared:
+[participant terms](docs/CCN_PARTICIPANT_TERMS.md),
+[Companion quick start](docs/CCN_COMPANION_README.md), and
+[release workflow](.github/workflows/ccn-release.yml). The package contains
+only the foreground worker, enrollment and stop commands. It does not install
+or start a background service. Create a tagged `ccn-v*` release to build the
+archive, torrent metadata and SHA-256 checksum. No public torrent is available
+until that release workflow succeeds. A live coordinator is still required
+before devices can enroll or receive tasks.
+
 ## Обучение
 
 Обучение базовой модели не выполняется из приложения. Для него нужны проверенная базовая модель, совместимый trainer, утверждённый датасет и измерения качества. Персональный адаптер — не обучение foundation model.
