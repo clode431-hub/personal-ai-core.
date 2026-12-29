@@ -12,6 +12,10 @@ test("detects requested languages", () => {
   assert.equal(detectLanguage("напиши скрипт PowerShell"), "powershell");
   assert.equal(detectLanguage("создай утилиту на Zig"), "zig");
   assert.equal(detectLanguage("напиши сервис на Elixir"), "elixir");
+  assert.equal(detectLanguage("создай скрипт R для статистики"), "r");
+  assert.equal(detectLanguage("сделай модель в MATLAB"), "matlab");
+  assert.equal(detectLanguage("напиши smart contract на Solidity"), "solidity");
+  assert.equal(detectLanguage("напиши x86-64 assembly"), "assembly");
   assert.equal(detectLanguage("обычный вопрос"), null);
 });
 
@@ -43,4 +47,19 @@ test("generates Python project but refuses execution without an isolated runner"
   assert.equal(result.ok, false);
   assert.equal(result.command, "");
   assert.match(result.output, /изолированный toolchain runner/);
+});
+
+test("generates R, MATLAB, Solidity and assembly starter projects", () => {
+  const cases: Array<[string, string, RegExp]> = [
+    ["создай скрипт R для статистики", "r-lab", /Rscript/],
+    ["сделай проект MATLAB", "matlab-lab", /matlab -batch/],
+    ["создай smart contract на Solidity", "solidity-lab", /solc/],
+    ["напиши x86-64 assembly", "assembly-lab", /nasm/],
+  ];
+  for (const [request, title, command] of cases) {
+    const project = buildLanguageProject(request);
+    assert.ok(project);
+    assert.equal(project.title, title);
+    assert.match(project.next, command);
+  }
 });
