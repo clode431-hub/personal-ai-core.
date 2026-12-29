@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { formatRoute, languageGuidance, modelNameForRole, modelProfile, routeTask, systemPrompt } from "./model-router.ts";
+import { formatRoute, languageGuidance, modelNameForRole, modelProfile, resolveModelProfile, routeTask, systemPrompt } from "./model-router.ts";
 
 test("routes hardware, research and code apart from chat", () => {
   assert.equal(routeTask("создай проект процессора").role, "hardware");
@@ -25,6 +25,36 @@ test("uses deterministic specialist sampling for code and hardware", () => {
   assert.equal(modelProfile("hardware").temperature, 0.1);
   assert.ok(modelProfile("code").maxTokens >= 16_384);
   assert.ok(modelProfile("chat").temperature > modelProfile("code").temperature);
+});
+
+test("resolves bounded role-specific generation parameters", () => {
+  const values: Record<string, string> = {
+    LLAMA_CODE_TEMPERATURE: "0.05",
+    LLAMA_CODE_TOP_P: "0.8",
+    LLAMA_CODE_MAX_TOKENS: "24576",
+    LLAMA_CODE_REPEAT_PENALTY: "1.12",
+    LLAMA_CODE_PRESENCE_PENALTY: "0.2",
+    LLAMA_CODE_FREQUENCY_PENALTY: "0.1",
+  };
+  const profile = resolveModelProfile("code", (key) => values[key]);
+  assert.equal(profile.temperature, 0.05);
+  assert.equal(profile.topP, 0.8);
+  assert.equal(profile.maxTokens, 24_576);
+  assert.equal(profile.repeatPenalty, 1.12);
+  assert.equal(profile.presencePenalty, 0.2);
+  assert.equal(profile.frequencyPenalty, 0.1);
+});
+
+test("rejects malformed or out-of-range generation overrides", () => {
+  const values: Record<string, string> = {
+    LLAMA_CODE_TEMPERATURE: "9",
+    LLAMA_CODE_TOP_P: "not-a-number",
+    LLAMA_CODE_MAX_TOKENS: "1",
+  };
+  const profile = resolveModelProfile("code", (key) => values[key]);
+  assert.equal(profile.temperature, modelProfile("code").temperature);
+  assert.equal(profile.topP, modelProfile("code").topP);
+  assert.equal(profile.maxTokens, modelProfile("code").maxTokens);
 });
 
 test("selects role-specific local model aliases without requiring hosted APIs", () => {
