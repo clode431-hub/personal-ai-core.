@@ -14,7 +14,7 @@ export function detectLanguage(text: string): Language | null {
   if (/\bpython\b|питон/.test(q)) return "python";
   if (/matlab|octave/.test(q)) return "matlab";
   if (/solidity|ethereum|smart contract/.test(q)) return "solidity";
-  if (/\\bassembly\\b|ассемблер|\\basm\\b/.test(q)) return "assembly";
+  if (/\bassembly\b|ассемблер|\basm\b/.test(q)) return "assembly";
   if (/rstudio|язык r|на r для статистик/.test(q)) return "r";
   if (/\bkotlin\b|котлин/.test(q)) return "kotlin";
   if (/\bjava\b|джава/.test(q)) return "java";
@@ -68,23 +68,14 @@ export function buildLanguageProject(text: string): Project | null {
   if (language === "elixir") return project("elixir-lab", [{ path: "main.exs", content: 'IO.puts("elixir ok")\n' }], "elixir main.exs");
   if (language === "haskell") return project("haskell-lab", [{ path: "Main.hs", content: 'main :: IO ()\nmain = putStrLn "haskell ok"\n' }], "runghc Main.hs");
   if (language === "powershell") return project("powershell-lab", [{ path: "main.ps1", content: 'Write-Output "powershell ok"\n' }], "pwsh -NoProfile -File main.ps1");
-  if (language === "r") return project("r-lab", [{ path: "main.R", content: 'ready <- function() "r ok"\\nstopifnot(ready() == "r ok")\\n' }], "Rscript main.R");
-  if (language === "matlab") return project("matlab-lab", [{ path: "main.m", content: 'function main()\\n    disp("matlab ok");\\nend\\nmain();\\n' }], "matlab -batch main");
+  if (language === "r") return project("r-lab", [{ path: "main.R", content: 'ready <- function() "r ok"\nstopifnot(ready() == "r ok")\n' }], "Rscript main.R");
+  if (language === "matlab") return project("matlab-lab", [{ path: "main.m", content: 'function main()\n    disp("matlab ok");\nend\nmain();\n' }], "matlab -batch main");
   if (language === "solidity") return project("solidity-lab", [
-    { path: "src/Hello.sol", content: '// SPDX-License-Identifier: MIT\\npragma solidity ^0.8.24;\\ncontract Hello { function message() external pure returns (string memory) { return "solidity ok"; } }\\n' },
-    { path: "README.md", content: "# Solidity lab\\n\\nCompile with a pinned solc 0.8.24 toolchain. Do not deploy without tests and a security review.\\n" },
+    { path: "src/Hello.sol", content: '// SPDX-License-Identifier: MIT\npragma solidity ^0.8.24;\ncontract Hello { function message() external pure returns (string memory) { return "solidity ok"; } }\n' },
+    { path: "README.md", content: "# Solidity lab\n\nCompile with a pinned solc 0.8.24 toolchain. Do not deploy without tests and a security review.\n" },
   ], "solc --version && solc --bin src/Hello.sol");
   if (language === "assembly") return project("assembly-lab", [
-    { path: "main.asm", content: "; x86-64 NASM, Linux syscall ABI\\nsection .data\\n msg db 'assembly ok', 10\\n len equ $ - msg\\nsection .text\\n global _start\\n_start:\\n mov rax, 1\\n mov rdi, 1\\n mov rsi, msg\\n mov rdx, len\\n syscall\\n mov rax, 60\\n xor rdi, rdi\\n syscall\\n" },
-  ], "nasm -felf64 main.asm -o main.o && ld main.o -o app && ./app");
-  if (language === "r") return project("r-lab", [{ path: "main.R", content: 'ready <- function() "r ok"\\nstopifnot(ready() == "r ok")\\n' }], "Rscript main.R");
-  if (language === "matlab") return project("matlab-lab", [{ path: "main.m", content: 'function main()\\n    disp("matlab ok");\\nend\\nmain();\\n' }], "matlab -batch main");
-  if (language === "solidity") return project("solidity-lab", [
-    { path: "src/Hello.sol", content: '// SPDX-License-Identifier: MIT\\npragma solidity ^0.8.24;\\ncontract Hello { function message() external pure returns (string memory) { return "solidity ok"; } }\\n' },
-    { path: "README.md", content: "# Solidity lab\\n\\nCompile with a pinned solc 0.8.24 toolchain. Do not deploy without tests and a security review.\\n" },
-  ], "solc --version && solc --bin src/Hello.sol");
-  if (language === "assembly") return project("assembly-lab", [
-    { path: "main.asm", content: "; x86-64 NASM, Linux syscall ABI\\nsection .data\\n msg db 'assembly ok', 10\\n len equ $ - msg\\nsection .text\\n global _start\\n_start:\\n mov rax, 1\\n mov rdi, 1\\n mov rsi, msg\\n mov rdx, len\\n syscall\\n mov rax, 60\\n xor rdi, rdi\\n syscall\\n" },
+    { path: "main.asm", content: "; x86-64 NASM, Linux syscall ABI\nsection .data\n msg db 'assembly ok', 10\n len equ $ - msg\nsection .text\n global _start\n_start:\n mov rax, 1\n mov rdi, 1\n mov rsi, msg\n mov rdx, len\n syscall\n mov rax, 60\n xor rdi, rdi\n syscall\n" },
   ], "nasm -felf64 main.asm -o main.o && ld main.o -o app && ./app");
   if (language === "sql") return project("sql-lab", [{ path: "schema.sql", content: "create table notes (id integer primary key, text text);\n" }], "SQL здесь не исполняется: требуется отдельная временная тестовая БД.");
   if (language === "typescript") return project("ts-lab", [
