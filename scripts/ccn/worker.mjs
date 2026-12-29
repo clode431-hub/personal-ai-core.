@@ -91,7 +91,10 @@ function runFixedHandler(kind, payload, deadlineMs) {
     const iterations = Number(payload.iterations);
     if (!Number.isInteger(iterations) || iterations < 1 || iterations > 100_000) throw new Error("Benchmark iterations must be between 1 and 100,000.");
     let value = "personal-ai-core";
-    for (let i = 0; i < iterations; i += 1) {\n      if ((i & 127) === 0 && Date.now() >= deadlineMs) throw new Error("Task runtime budget exceeded.");\n      value = sha256(value);\n    }
+    for (let i = 0; i < iterations; i += 1) {
+      if ((i & 127) === 0 && Date.now() >= deadlineMs) throw new Error("Task runtime budget exceeded.");
+      value = sha256(value);
+    }
     return { kind, iterations, digest: value };
   }
   throw new Error("Unsupported task kind.");
