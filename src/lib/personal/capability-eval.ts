@@ -53,6 +53,8 @@ const LANGUAGE_CASES: Array<{ id: string; input: string; expected: RegExp }> = [
   { id: "solidity-guidance", input: "Solidity", expected: /reentrancy protection/ },
   { id: "assembly-guidance", input: "Assembly", expected: /ISA, ABI/ },
   { id: "bash-guidance", input: "Bash", expected: /Bash 5\+/ },
+  { id: "html-guidance", input: "HTML5", expected: /семантический HTML5/ },
+  { id: "css-guidance", input: "CSS3", expected: /mobile-first responsive layout/ },
   { id: "systemverilog-guidance", input: "SystemVerilog", expected: /synthesizable RTL and testbench/ },
   { id: "r-guidance", input: "R", expected: /воспроизводимый анализ/ },
   { id: "matlab-guidance", input: "MATLAB", expected: /численных методов/ },
