@@ -18,6 +18,7 @@ workflows:
         script: npm install --no-package-lock --no-audit --no-fund
       - name: Build static iPhone web app
         script: |
+          set -euo pipefail
           rm -rf dist ios/PersonalAI/web
           npx vite build --config vite.ipa.config.ts
           test -f dist/server/server.js
@@ -27,6 +28,8 @@ workflows:
           cp dist/client/_shell.html ios/PersonalAI/web/index.html
           test -s ios/PersonalAI/web/index.html
           test -d ios/PersonalAI/web/assets
+          echo "Bundled web files:"
+          find ios/PersonalAI/web -maxdepth 2 -type f | head -80
       - name: Install XcodeGen
         script: |
           if ! command -v xcodegen >/dev/null 2>&1; then
@@ -38,6 +41,7 @@ workflows:
           xcodegen generate --spec project.yml
       - name: Build unsigned iOS app
         script: |
+          set -euo pipefail
           xcodebuild \
             -project ios/PersonalAI/PersonalAI.xcodeproj \
             -scheme PersonalAI \
@@ -46,13 +50,25 @@ workflows:
             -derivedDataPath build/ios \
             CODE_SIGNING_ALLOWED=NO \
             build
+          APP="build/ios/Build/Products/Release-iphoneos/PersonalAI.app"
+          test -s "$APP/Info.plist"
+          test -s "$APP/web/index.html"
+          test -d "$APP/web/assets"
+          echo "Verified app web resources:"
+          find "$APP/web" -maxdepth 2 -type f | head -80
       - name: Package unsigned IPA
         script: |
+          set -euo pipefail
+          rm -rf package PERSONAL_AI.ipa
           mkdir -p package/Payload
           cp -R build/ios/Build/Products/Release-iphoneos/PersonalAI.app package/Payload/
+          test -s package/Payload/PersonalAI.app/web/index.html
+          test -d package/Payload/PersonalAI.app/web/assets
           cd package
           ditto -c -k --sequesterRsrc --keepParent Payload ../PERSONAL_AI.ipa
           test -s ../PERSONAL_AI.ipa
+          unzip -l ../PERSONAL_AI.ipa | grep -q 'Payload/PersonalAI.app/web/index.html'
+          unzip -l ../PERSONAL_AI.ipa | grep -q 'Payload/PersonalAI.app/web/assets/'
     artifacts:
       - PERSONAL_AI.ipa
       - build/ios/Build/Products/Release-iphoneos/*.app
