@@ -24,7 +24,8 @@
     "ccn:coordinator": "node scripts/ccn/coordinator.mjs",
     "ccn:enroll": "node scripts/ccn/enroll.mjs",
     "ccn:stop": "node scripts/ccn/stop.mjs",
-    "ccn:package": "bash scripts/ccn/package-release.sh"
+    "ccn:package": "bash scripts/ccn/package-release.sh",
+    "ccn:torrent-bridge": "node scripts/ccn/torrent-bridge.mjs"
   },
   "dependencies": {
     "@electric-sql/pglite": "^0.5.4",
