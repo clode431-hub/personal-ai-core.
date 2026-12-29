@@ -93,3 +93,10 @@ test("CPU acronym requests stay out of the generic language project generator", 
   const turn = orchestrate("создай CPU на SystemVerilog", []);
   assert.equal(turn.sources.some((source) => source.id === "language-lab"), false);
 });
+
+test("live web-search phrasing is routed to the web gateway instead of a static research plan", () => {
+  const turn = orchestrate("найди в интернете документацию по WebGPU", []);
+  assert.equal(turn.neuralUser, "найди в интернете документацию по WebGPU");
+  assert.equal(turn.sources[0]?.id, "web");
+  assert.match(turn.text, /Запрос в сеть/);
+});
