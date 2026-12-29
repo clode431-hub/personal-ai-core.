@@ -1,0 +1,60 @@
+name: CCN Companion torrent release
+
+on:
+  push:
+    tags:
+      - "ccn-v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Release version (for example 0.1.0)"
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  package-and-publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install torrent creator
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y mktorrent
+      - name: Package opt-in Companion
+        env:
+          CCN_VERSION: ${{ inputs.version || github.ref_name }}
+        run: |
+          VERSION="${CCN_VERSION#ccn-v}"
+          CCN_VERSION="$VERSION" bash scripts/ccn/package-release.sh dist/ccn
+          echo "VERSION=$VERSION" >> "$GITHUB_ENV"
+      - name: Create torrent metadata and checksum
+        run: |
+          cd dist/ccn
+          BUNDLE="personal-ai-core-ccn-companion-$VERSION.tar.gz"
+          sha256sum "$BUNDLE" > "$BUNDLE.sha256"
+          mktorrent -o "$BUNDLE.torrent" "$BUNDLE"
+          test -s "$BUNDLE.torrent"
+          test -s "$BUNDLE.sha256"
+          ls -lh "$BUNDLE" "$BUNDLE.torrent" "$BUNDLE.sha256"
+      - name: Publish prerelease assets
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "ccn-v$VERSION" \
+            "dist/ccn/personal-ai-core-ccn-companion-$VERSION.tar.gz" \
+            "dist/ccn/personal-ai-core-ccn-companion-$VERSION.tar.gz.torrent" \
+            "dist/ccn/personal-ai-core-ccn-companion-$VERSION.tar.gz.sha256" \
+            --title "PERSONAL AI CORE CCN Companion v$VERSION" \
+            --prerelease \
+            --notes-file docs/CCN_RELEASE_NOTES.md
