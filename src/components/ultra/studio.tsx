@@ -368,7 +368,7 @@ export function Studio() {
         } catch {
           incoming.push({ id: uid(), name: file.name, size: file.size, type: file.type, note: "Не удалось прочитать файл." });
         }
-      } else if (/\\.(pdf|docx)$/i.test(file.name)) {
+      } else if (/\.(pdf|docx)$/i.test(file.name)) {
         try {
           const bytes = new Uint8Array(await file.arrayBuffer());
           let binary = "";
