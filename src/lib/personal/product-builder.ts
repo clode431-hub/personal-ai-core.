@@ -79,9 +79,45 @@ function webScaffold(spec: ProductSpec): GeneratedFile[] {
     },
     {
       path: "src/App.tsx",
-      content: `import { useState } from "react";\n\nexport default function App() {\n  const [input, setInput] = useState("");\n  const [messages, setMessages] = useState<{ role: "user" | "assistant"; text: string }[]>([]);\n\n  function send() {\n    if (!input.trim()) return;\n    const user = input.trim();\n    setMessages((m) => [...m, { role: "user", text: user }, { role: "assistant", text: "Готов. Что дальше?" }]);\n    setInput("");\n  }\n\n  return (\n    <div style={{ minHeight: "100vh", background: "#0e0e0c", color: "#f5f0e8", fontFamily: "system-ui", padding: 24 }}>\n      <h1 style={{ fontSize: 28, marginBottom: 8 }}>${spec.name}</h1>\n      <p style={{ opacity: 0.7, marginBottom: 24 }}>${spec.description.slice(0, 120)}</p>\n      <div style={{ maxWidth: 640 }}>\n        {messages.map((m, i) => (\n          <div key={i} style={{ marginBottom: 12, textAlign: m.role === "user" ? "right" : "left" }}>\n            <span style={{ display: "inline-block", background: m.role === "user" ? "#7c3aed" : "#1f1f1c", padding: "8px 14px", borderRadius: 16 }}>{m.text}</span>\n          </div>\n        ))}\n        <div style={{ display: "flex", gap: 8, marginTop: 16 }}>\n          <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Сообщение…" style={{ flex: 1, background: "#1f1f1c", border: "1px solid #333", borderRadius: 12, padding: "10px 14px", color: "inherit" }} />\n          <button onClick={send} style={{ background: "#7c3aed", color: "white", border: "none", borderRadius: 12, padding: "0 18px", cursor: "pointer" }}>Отправить</button>\n        </div>\n      </div>\n    </div>\n  );\n}\n`,
-    },
-    { path: "src/index.css", content: `* { box-sizing: border-box; }\nbody { margin: 0; }\n` },
+      content: `import { useState } from "react";
+
+type Msg = { role: "user" | "assistant"; text: string };
+
+export default function App() {
+  const [input, setInput] = useState("");
+  const [messages, setMessages] = useState<Msg[]>([]);
+
+  function send() {
+    const text = input.trim();
+    if (!text) return;
+    setMessages((prev) => [...prev, { role: "user", text }, { role: "assistant", text: "Готов. Что дальше?" }]);
+    setInput("");
+  }
+
+  return (
+    <div style={{ minHeight: "100vh", background: "#0e0e0c", color: "#f5f0e8", fontFamily: "system-ui, sans-serif", display: "flex", flexDirection: "column" }}>
+      <header style={{ padding: "16px 24px", borderBottom: "1px solid #222" }}>
+        <h1 style={{ margin: 0, fontSize: 22 }}>${spec.name}</h1>
+      </header>
+      <main style={{ flex: 1, overflow: "auto", padding: 24, maxWidth: 720, margin: "0 auto", width: "100%" }}>
+        {messages.length === 0 && <p style={{ opacity: 0.5 }}>Начни диалог</p>}
+        {messages.map((m, i) => (
+          <div key={i} style={{ marginBottom: 16, textAlign: m.role === "user" ? "right" : "left" }}>
+            <span style={{ display: "inline-block", background: m.role === "user" ? "#7c3aed" : "#1a1a17", padding: "10px 16px", borderRadius: 18, maxWidth: "80%" }}>{m.text}</span>
+          </div>
+        ))}
+      </main>
+      <footer style={{ padding: 16, borderTop: "1px solid #222" }}>
+        <div style={{ display: "flex", gap: 8, maxWidth: 720, margin: "0 auto" }}>
+          <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Сообщение…" style={{ flex: 1, background: "#1a1a17", border: "1px solid #333", borderRadius: 24, padding: "12px 18px", color: "inherit", outline: "none" }} />
+          <button onClick={send} style={{ background: "#7c3aed", color: "white", border: "none", borderRadius: 24, padding: "0 22px", cursor: "pointer" }}>Отправить</button>
+        </div>
+      </footer>
+    </div>
+  );
+}
+`,
+    path: "src/index.css", content: `* { box-sizing: border-box; }\nbody { margin: 0; }\n` },
     { path: "vite.config.ts", content: `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\n\nexport default defineConfig({ plugins: [react()] });\n` },
     { path: "tsconfig.json", content: `{\n  "compilerOptions": {\n    "target": "ES2022",\n    "module": "ESNext",\n    "jsx": "react-jsx",\n    "strict": true,\n    "moduleResolution": "bundler",\n    "skipLibCheck": true\n  },\n  "include": ["src"]\n}\n` },
   ];
