@@ -29,6 +29,19 @@ Model sizing is a starting point, not a promise of speed or quality:
 
 Do not assume the grant can buy or rent a particular GPU. Verify the actual Yandex Cloud GPU family, zone availability, quota, price and disk limits in the console for the approved billing account. If GPU quota is unavailable, deploy the app/API/database first and leave inference on a separately provisioned GPU host later.
 
+## Yandex GPU availability and quota gate
+
+The current Yandex Cloud documentation lists NVIDIA Tesla T4 (16 GB), T4i (24 GB), Tesla V100 (32 GB) and A100 (80 GB) GPU options, subject to platform, zone and account quota. GPU VM quotas may be zero by default, so an approved grant does **not** by itself prove that GPU VM creation is enabled. Confirm the exact GPU quota and availability with the grant/account manager before planning a production cutover.
+
+Official references (re-check before provisioning because offerings and quotas change):
+- GPU types and quota: https://yandex.cloud/ru/docs/compute/concepts/gpus
+- VM platforms and per-GPU CPU/RAM configurations: https://yandex.cloud/ru/docs/compute/concepts/vm-platforms
+- Creating a GPU VM and supported GPU images: https://yandex.cloud/ru/docs/compute/operations/vm-create/create-vm-with-gpu
+- Compute pricing and stopped-VM billing: https://yandex.cloud/en/docs/compute/pricing
+- Quotas and limits: https://yandex.cloud/ru/docs/overview/concepts/quotas-limits
+
+For this project, compare T4i 24 GB and V100 32 GB as practical inference candidates if quota and price allow; A100 80 GB is a higher-end option but must be evaluated against the grant's real budget. T4 16 GB can run a smaller quantized model, but leaves less room for long context and concurrency. The best choice depends on hourly price, guaranteed uptime, VRAM, CPU/RAM, zone availability and total storage/network costs. Do not select solely by GPU name.
+
 ## Before provisioning
 
 1. Confirm grant terms and available Yandex Cloud GPU quota in the approved folder.
