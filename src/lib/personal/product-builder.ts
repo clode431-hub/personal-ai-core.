@@ -174,7 +174,7 @@ export function buildProduct(request: string): BuiltProduct {
     spec.platform === "windows" ? windowsScaffold(spec) :
     webScaffold(spec);
 
-  const readme = `# ${spec.name}\n\n${spec.description}\n\nПлатформа: ${spec.platform}\nТехнологии: ${spec.tech.join(", ")}\n\n## Запуск\n\n${spec.platform === "web" ? "npm install && npm run dev" : "Открой в соответствующей IDE и собери проект."}\n`;
+  const readme = `# ${spec.name}\n\n${spec.description}\n\n**Платформа:** ${spec.platform}\n**Технологии:** ${spec.tech.join(", ")}\n\n## Быстрый старт\n\n${spec.platform === "web" ? "```bash\nnpm install\nnpm run dev\n```" : "Открой проект в Xcode / Android Studio / Visual Studio и собери."}\n\n## Что дальше\n\n1. Подключи свою модель или API\n2. Настрой стиль и данные\n3. Собери и распространяй\n`;
 
   return {
     spec,
