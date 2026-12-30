@@ -21,7 +21,7 @@ describe("CoreToolRegistry", () => {
   });
   it("enforces execution timeout", async () => {
     const registry = new CoreToolRegistry();
-    registry.register({ id: "slow.task", description: "slow", permission: "execute", timeoutMs: 5, validate: (v: unknown): v is null => v === null, execute: async () => new Promise(resolve => setTimeout(() => resolve(null), 30)) });
+    registry.register({ id: "slow.task", description: "slow", permission: "execute", timeoutMs: 5, validate: (v: unknown): v is null => v === null, execute: async () => new Promise<null>(resolve => setTimeout(() => resolve(null), 30)) });
     const result = await registry.execute("slow.task", null, { requestId: "r", userId: "u", permissions: new Set(["execute"]) });
     assert.equal(result.ok, false);
     if (!result.ok) assert.equal(result.error.code, "TIMEOUT");
