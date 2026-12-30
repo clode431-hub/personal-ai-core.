@@ -1,5 +1,6 @@
 import type { Project } from "./coding-agent.ts";
 import { openWorkspace } from "./workspace.ts";
+import { runInDocker } from "./docker-runner.ts";
 
 export type RunResult = { ok: boolean; command: string; output: string };
 
@@ -40,9 +41,23 @@ export async function runProject(project: Project, _timeoutMs = 15_000): Promise
   } catch (error) {
     return { ok: false, command, output: error instanceof Error ? error.message : "Проект не прошёл проверку workspace." };
   }
-  return {
-    ok: false,
-    command,
-    output: "Запуск отключён: текущий Node permission runner не гарантирует сетевую и системную изоляцию недоверенного кода. Нужен отдельный container/VM runner с network-deny и лимитами ресурсов.",
-  };
+  // Try Docker sandbox if available
+  try {
+    const result = await runInDocker(
+      project.files,
+      command,
+      _timeoutMs,
+    );
+    return {
+      ok: result.ok,
+      command,
+      output: result.ok ? result.stdout : result.stderr || "Ошибка выполнения",
+    };
+  } catch {
+    return {
+      ok: false,
+      command,
+      output: "Docker недоступен. Для запуска нужен Docker с образом personal-ai-toolchain.",
+    };
+  }
 }
