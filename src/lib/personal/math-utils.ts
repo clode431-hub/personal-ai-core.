@@ -5,7 +5,8 @@ const MAX_NESTING = 32;
 class Parser {
   private index = 0;
   private depth = 0;
-  constructor(private readonly input: string) {}
+  private readonly input: string;
+  constructor(input: string) { this.input = input; }
 
   parse(): number {
     const value = this.expression();
