@@ -85,7 +85,9 @@ type Msg = { role: "user" | "assistant"; text: string };
 
 export default function App() {
   const [input, setInput] = useState("");
-  const [messages, setMessages] = useState<Msg[]>([]);
+  const [messages, setMessages] = useState<Msg[]>([
+    { role: "assistant", text: "Привет. Я ${spec.name}. Чем помочь?" }
+  ]);
 
   function send() {
     const text = input.trim();
@@ -98,9 +100,9 @@ export default function App() {
     <div style={{ minHeight: "100vh", background: "#0e0e0c", color: "#f5f0e8", fontFamily: "system-ui, sans-serif", display: "flex", flexDirection: "column" }}>
       <header style={{ padding: "16px 24px", borderBottom: "1px solid #222" }}>
         <h1 style={{ margin: 0, fontSize: 22 }}>${spec.name}</h1>
+        <p style={{ margin: "4px 0 0", opacity: 0.5, fontSize: 13 }}>MVP • Готов к работе</p>
       </header>
       <main style={{ flex: 1, overflow: "auto", padding: 24, maxWidth: 720, margin: "0 auto", width: "100%" }}>
-        {messages.length === 0 && <p style={{ opacity: 0.5 }}>Начни диалог</p>}
         {messages.map((m, i) => (
           <div key={i} style={{ marginBottom: 16, textAlign: m.role === "user" ? "right" : "left" }}>
             <span style={{ display: "inline-block", background: m.role === "user" ? "#7c3aed" : "#1a1a17", padding: "10px 16px", borderRadius: 18, maxWidth: "80%" }}>{m.text}</span>
@@ -110,7 +112,7 @@ export default function App() {
       <footer style={{ padding: 16, borderTop: "1px solid #222" }}>
         <div style={{ display: "flex", gap: 8, maxWidth: 720, margin: "0 auto" }}>
           <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Сообщение…" style={{ flex: 1, background: "#1a1a17", border: "1px solid #333", borderRadius: 24, padding: "12px 18px", color: "inherit", outline: "none" }} />
-          <button onClick={send} style={{ background: "#7c3aed", color: "white", border: "none", borderRadius: 24, padding: "0 22px", cursor: "pointer" }}>Отправить</button>
+          <button onClick={send} style={{ background: "#7c3aed", color: "white", border: "none", borderRadius: 24, padding: "0 22px", cursor: "pointer", fontWeight: 500 }}>Отправить</button>
         </div>
       </footer>
     </div>
