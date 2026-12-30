@@ -63,14 +63,14 @@ Clone the repository into a stable application directory and pin the exact teste
 ```bash
 sudo mkdir -p /opt/personal-ai
 sudo chown "$USER":"$USER" /opt/personal-ai
-git clone https://github.com/clode431-hub/personal-ai-core.git /opt/personal-ai/app
+git clone https://github.com/clode431-hub/personal-ai-core..git /opt/personal-ai/app
 cd /opt/personal-ai/app
 git checkout main
 git rev-parse HEAD
 npm ci
 ```
 
-The repository URL contains a trailing dot in the historical project reference. Use the canonical GitHub repository URL shown in the user's repository page if the clone URL above does not resolve; never create a second repository as a workaround.
+The repository name includes a trailing dot; the double dot before `.git` in the clone URL is intentional.
 
 ## Persistent directories and permissions
 
