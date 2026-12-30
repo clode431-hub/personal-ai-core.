@@ -1,96 +1,100 @@
-/**
- * Math utilities for Personal AI Core.
- * Provides calculation and mathematical operations.
- */
+/** Strict arithmetic parser. No eval, Function constructor, or dynamic execution. */
+const MAX_EXPRESSION_LENGTH = 256;
+const MAX_NESTING = 32;
 
+class Parser {
+  private index = 0;
+  private depth = 0;
+  constructor(private readonly input: string) {}
 
-const MAX_EXPR_LENGTH = 1000;
-const MAX_DEPTH = 50;
-
-function validateExpression(expr: string): string | null {
-  if (expr.length > MAX_EXPR_LENGTH) return "Выражение слишком длинное";
-  
-  let depth = 0;
-  let maxDepth = 0;
-  for (const c of expr) {
-    if (c === "(") { depth++; maxDepth = Math.max(maxDepth, depth); }
-    if (c === ")") depth--;
-    if (depth < 0) return "Несогласованные скобки";
+  parse(): number {
+    const value = this.expression();
+    this.skipSpace();
+    if (this.index !== this.input.length) throw new Error("Unexpected token");
+    return value;
   }
-  if (depth !== 0) return "Несогласованные скобки";
-  if (maxDepth > MAX_DEPTH) return "Слишком глубокая вложенность";
-  
-  if (/[+\-*/]{2,}/.test(expr.replace(/\(-/g, "(0-"))) return "Некорректные операторы";
-  if (/\d\(/.test(expr)) return "Отсутствует оператор";
-  
-  return null;
+
+  private expression(): number {
+    let value = this.term();
+    while (true) {
+      this.skipSpace();
+      const op = this.input[this.index];
+      if (op !== "+" && op !== "-") return value;
+      this.index++;
+      const rhs = this.term();
+      value = op === "+" ? value + rhs : value - rhs;
+    }
+  }
+
+  private term(): number {
+    let value = this.unary();
+    while (true) {
+      this.skipSpace();
+      const op = this.input[this.index];
+      if (op !== "*" && op !== "/") return value;
+      this.index++;
+      const rhs = this.unary();
+      if (op === "/" && rhs === 0) throw new Error("Division by zero");
+      value = op === "*" ? value * rhs : value / rhs;
+    }
+  }
+
+  private unary(): number {
+    this.skipSpace();
+    const op = this.input[this.index];
+    if (op === "+" || op === "-") {
+      this.index++;
+      const value = this.unary();
+      return op === "-" ? -value : value;
+    }
+    return this.primary();
+  }
+
+  private primary(): number {
+    this.skipSpace();
+    if (this.input[this.index] === "(") {
+      this.depth++;
+      if (this.depth > MAX_NESTING) throw new Error("Nesting limit");
+      this.index++;
+      const value = this.expression();
+      this.skipSpace();
+      if (this.input[this.index] !== ")") throw new Error("Missing close parenthesis");
+      this.index++;
+      this.depth--;
+      return value;
+    }
+
+    const start = this.index;
+    let dotSeen = false;
+    while (this.index < this.input.length) {
+      const c = this.input[this.index];
+      if (c >= "0" && c <= "9") this.index++;
+      else if (c === "." && !dotSeen) { dotSeen = true; this.index++; }
+      else break;
+    }
+    if (start === this.index) throw new Error("Expected number");
+    const raw = this.input.slice(start, this.index);
+    if (raw === ".") throw new Error("Invalid number");
+    const value = Number(raw);
+    if (!Number.isFinite(value)) throw new Error("Invalid number");
+    return value;
+  }
+
+  private skipSpace(): void {
+    while (this.index < this.input.length && /\s/.test(this.input[this.index])) this.index++;
+  }
 }
 
 export function calculate(expression: string): number | string {
-  const sanitized = expression.replace(/\s/g, "");
-  if (!sanitized) return "Пустое выражение";
-  if (!/^[0-9+\-*/().]+$/.test(sanitized)) return "Недопустимые символы";
-  
-  const validationError = validateExpression(sanitized);
-  if (validationError) return validationError;
-  
+  if (typeof expression !== "string" || !expression.trim()) return "Пустое выражение";
+  if (expression.length > MAX_EXPRESSION_LENGTH) return "Выражение слишком длинное";
+  if (!/^[\d\s.+*/()\-]+$/.test(expression)) return "Недопустимые символы";
   try {
-    const tokens = tokenize(sanitized);
-    const result = evaluate(tokens);
-    return isFinite(result) ? result : "Ошибка";
+    const result = new Parser(expression).parse();
+    return Number.isFinite(result) ? result : "Ошибка";
   } catch {
     return "Неверное выражение";
   }
-}
-
-function tokenize(expr: string): (number | string)[] {
-  const tokens: (number | string)[] = [];
-  let num = "";
-  for (const c of expr) {
-    if ("0123456789.".includes(c)) {
-      num += c;
-    } else {
-      if (num) { tokens.push(parseFloat(num)); num = ""; }
-      if ("+-*/()".includes(c)) tokens.push(c);
-    }
-  }
-  if (num) tokens.push(parseFloat(num));
-  return tokens;
-}
-
-function evaluate(tokens: (number | string)[]): number {
-  const output: number[] = [];
-  const ops: string[] = [];
-  const prec: Record<string, number> = { "+": 1, "-": 1, "*": 2, "/": 2 };
-  
-  for (const t of tokens) {
-    if (typeof t === "number") {
-      output.push(t);
-    } else if (t === "(") {
-      ops.push(t);
-    } else if (t === ")") {
-      while (ops.length && ops[ops.length - 1] !== "(") {
-        applyOp(output, ops.pop()!);
-      }
-      ops.pop();
-    } else {
-      while (ops.length && ops[ops.length - 1] !== "(" && prec[ops[ops.length - 1]] >= prec[t]) {
-        applyOp(output, ops.pop()!);
-      }
-      ops.push(t);
-    }
-  }
-  while (ops.length) applyOp(output, ops.pop()!);
-  return output[0] ?? 0;
-}
-
-function applyOp(stack: number[], op: string): void {
-  const b = stack.pop() ?? 0;
-  const a = stack.pop() ?? 0;
-  if (op === "+") stack.push(a + b);
-  else if (op === "-") stack.push(a - b);
-  else if (op === "*") stack.push(a * b);
-  else if (op === "/") stack.push(b !== 0 ? a / b : NaN);
 }
 
 export function percentage(value: number, total: number): number {
@@ -102,7 +106,8 @@ export function average(numbers: number[]): number {
 }
 
 export function round(value: number, decimals = 2): number {
-  const factor = Math.pow(10, decimals);
+  if (!Number.isFinite(value) || !Number.isInteger(decimals)) return NaN;
+  const factor = Math.pow(10, Math.max(0, Math.min(12, decimals)));
   return Math.round(value * factor) / factor;
 }
 
@@ -111,7 +116,8 @@ export function formatNumber(value: number, locale = "ru-RU"): string {
 }
 
 export function parseNumber(text: string): number | null {
-  const cleaned = text.replace(/\s/g, "").replace(",", ".");
-  const num = parseFloat(cleaned);
-  return isNaN(num) ? null : num;
+  const cleaned = text.trim().replace(/\s/g, "").replace(",", ".");
+  if (!/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(cleaned)) return null;
+  const value = Number(cleaned);
+  return Number.isFinite(value) ? value : null;
 }
