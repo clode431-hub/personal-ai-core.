@@ -9,7 +9,7 @@ function jsonError(message: string, status: number): Response {
   return Response.json({ error: message }, { status });
 }
 
-export const Route = createFileRoute("/api/voice")({
+export const Route = createFileRoute("/api/voice" as any)({
   server: {
     handlers: {
       HEAD: async () => new Response(null, { status: 204 }),
