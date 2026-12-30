@@ -19,16 +19,25 @@ function LoginPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
-        const result = await authClient.signUp.email({
-          name: name.trim(),
-          email: email.trim(),
-          password,
-        });
-        if (result.error) {
-          setMessage(result.error.message ?? "Не удалось создать аккаунт.");
-        } else {
-          setMessage("Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди.");
-          setMode("signin");
+        try {
+          const result = await authClient.signUp.email({
+            name: name.trim(),
+            email: email.trim(),
+            password,
+          });
+          if (result.error) {
+            // Server auth not configured — fall back to local profile
+            localStorage.setItem("ultra.profile.v1", JSON.stringify({ name: name.trim(), email: email.trim() }));
+            setMessage("Серверная регистрация недоступна. Профиль сохранён локально на этом устройстве.");
+            setTimeout(() => router.navigate({ to: "/" }), 800);
+          } else {
+            setMessage("Аккаунт создан. Проверь почту и перейди по ссылке подтверждения, затем войди.");
+            setMode("signin");
+          }
+        } catch {
+          localStorage.setItem("ultra.profile.v1", JSON.stringify({ name: name.trim(), email: email.trim() }));
+          setMessage("Сервер недоступен. Профиль сохранён локально.");
+          setTimeout(() => router.navigate({ to: "/" }), 800);
         }
       } else {
         const result = await authClient.signIn.email({
@@ -96,7 +105,7 @@ function LoginPage() {
         </form>
         {message ? <p role="status" className="mt-4 rounded-xl border border-white/10 bg-black/20 p-3 text-sm text-white/80">{message}</p> : null}
         <p className="mt-6 text-xs leading-5 text-white/40">
-          Если серверная база или почта ещё не настроены, регистрация не завершится. Локальный режим приложения остаётся отдельным вариантом.
+          Если серверная база не настроена, профиль сохранится локально на этом устройстве и можно будет продолжить.
         </p>
       </section>
     </main>
