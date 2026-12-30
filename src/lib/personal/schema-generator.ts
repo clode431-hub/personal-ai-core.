@@ -19,9 +19,9 @@ export function generateSchema(name: string, fields: string[] = ["id", "name", "
   const table = normalizeIdentifier(name, "items");
   const normalizedFields = fields.map((field) => {
     if (typeof field !== "string") throw new TypeError("Schema field names must be strings.");
-    const normalized = normalizeIdentifier(field, "");
-    if (!normalized) throw new TypeError("Invalid schema field name.");
-    return normalized;
+    const trimmed = field.trim();
+    if (!IDENTIFIER.test(trimmed)) throw new TypeError("Invalid schema field name.");
+    return normalizeIdentifier(trimmed, "");
   });
   if (new Set(normalizedFields).size !== normalizedFields.length) {
     throw new TypeError("Schema field names must be unique.");
