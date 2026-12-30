@@ -119,7 +119,8 @@ export default function App() {
   );
 }
 `,
-    path: "src/index.css", content: `* { box-sizing: border-box; }\nbody { margin: 0; }\n` },
+    },
+    { path: "src/index.css", content: `* { box-sizing: border-box; }\nbody { margin: 0; }\n` },
     { path: "vite.config.ts", content: `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\n\nexport default defineConfig({ plugins: [react()] });\n` },
     { path: "tsconfig.json", content: `{\n  "compilerOptions": {\n    "target": "ES2022",\n    "module": "ESNext",\n    "jsx": "react-jsx",\n    "strict": true,\n    "moduleResolution": "bundler",\n    "skipLibCheck": true\n  },\n  "include": ["src"]\n}\n` },
   ];
