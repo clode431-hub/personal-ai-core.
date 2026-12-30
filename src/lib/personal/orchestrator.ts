@@ -203,6 +203,12 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
       return finish(summary, "инструмент", mode, plan, files.map(f => ({ kind: "tool", id: "project-structure", text: f.path })), null, undefined, learningStore);
     }
 
+    if (/cli|команд|утилит/i.test(clean) && /создай|generate|напиши/i.test(clean)) {
+      const file = generateCli(clean.slice(0, 30));
+      const summary = `CLI создан:\n\n• ${file.path}`;
+      return finish(summary, "инструмент", mode, plan, [{ kind: "tool", id: "cli-generator", text: file.path }], null, undefined, learningStore);
+    }
+
     if (/тест|test/i.test(clean) && /создай|generate|напиши/i.test(clean)) {
       const file = generateTest(clean.slice(0, 30));
       const summary = `Тест создан:\n\n• ${file.path}`;
