@@ -23,6 +23,8 @@ import { generateContent } from "./content-generator.ts";
 import { generateProjectStructure } from "./project-structure.ts";
 import { generateApiEndpoint } from "./api-generator.ts";
 import { generateSchema } from "./schema-generator.ts";
+import { generateCli } from "./cli-generator.ts";
+import { generateTest } from "./test-generator.ts";
 import { remember, searchMemory } from "./memory-search.ts";
 import { detectLanguage, replyGuidance } from "./languages.ts";
 
@@ -188,6 +190,35 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
     const file = generateSchema(requestedName || "items");
     const summary = `Схема базы данных создана:\n\n• ${file.path}`;
     return finish(summary, "инструмент", mode, plan, [{ kind: "tool", id: "schema-generator", text: file.path }], null, undefined, learningStore);
+  }
+
+  if (/(?:cli|командн\w* утилит\w*|консольн\w* приложен\w*)/i.test(clean) && /создай|сделай|напиши|сгенерируй|разработай/i.test(clean)) {
+    const file = generateCli(clean.slice(0, 100));
+    return finish(
+      `CLI-проект создан:\n\n• ${file.path}\n\nДобавлены команды help и version, обработка неизвестных команд и код ошибки.`,
+      "инструмент",
+      mode,
+      plan,
+      [{ kind: "tool", id: "cli-generator", text: file.path }],
+      null,
+      undefined,
+      learningStore,
+    );
+  }
+
+  if (/(?:тест\w* файл|unit test|тестов\w* модул\w*)/i.test(clean) && /создай|сделай|напиши|сгенерируй|разработай/i.test(clean)) {
+    const framework = /node:test|встроенн\w* тест/i.test(clean) ? "node" : /jest/i.test(clean) ? "jest" : "vitest";
+    const file = generateTest(clean.slice(0, 100), framework);
+    return finish(
+      `Тестовый файл создан (${framework}):\n\n• ${file.path}`,
+      "инструмент",
+      mode,
+      plan,
+      [{ kind: "tool", id: "test-generator", text: file.path }],
+      null,
+      undefined,
+      learningStore,
+    );
   }
 
   if (/(игра|музык|видео|ролик|сценарий|трек)/i.test(clean) && /(сделай|создай|напиши|сгенерируй)/i.test(clean)) {
