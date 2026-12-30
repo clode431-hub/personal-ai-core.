@@ -55,7 +55,7 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
     const model = modelNameForRole(route.role, env);
     const boundedHistory = selectRecentHistory(data.history, 12_000);
     const boundedMemory = boundMemoryContext(data.memoryContext, 4_000);
-    const messages = [
+    const messages: Array<{ role: "system" | "user" | "assistant"; content: string }> = [
       {
         role: "system",
         content: [
