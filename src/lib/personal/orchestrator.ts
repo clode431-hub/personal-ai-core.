@@ -27,6 +27,7 @@ import { generateCli } from "./cli-generator.ts";
 import { generateTest } from "./test-generator.ts";
 import { remember, searchMemory } from "./memory-search.ts";
 import { detectLanguage, replyGuidance } from "./languages.ts";
+import { plan as createActionPlan } from "./planner.ts";
 
 export type Source = {
   kind: "memory" | "tool" | "library";
@@ -121,7 +122,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
   const plan = createTaskPlan(mode);
   const ctx = { memory, now };
 
-  const actionPlan = plan(clean);
+  const actionPlan = createActionPlan(clean);
   if (actionPlan.steps.length > 1) {
     const summary = `План действий:\n\n${actionPlan.steps.map(s => "• " + s.action + " — " + s.reason).join("\n")}`;
     return finish(summary, "инструмент", mode, plan, [], null, undefined, learningStore);
