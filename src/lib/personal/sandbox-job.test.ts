@@ -32,3 +32,25 @@ test("constructs fixed C++ and RTL commands without a shell", () => {
   assert.equal(rtl.ok, true);
   if (rtl.ok) assert.equal(rtl.job.argv[0], "iverilog");
 });
+
+test("rejects option-like, absolute, malformed and oversized path arguments", () => {
+  assert.equal(createSandboxJob("node-test", ["--test-reporter=spec"]).ok, false);
+  assert.equal(createSandboxJob("node-test", ["/etc/passwd"]).ok, false);
+  assert.equal(createSandboxJob("node-test", ["C:/Windows/system.ini"]).ok, false);
+  assert.equal(createSandboxJob("node-test", ["src//main.test.js"]).ok, false);
+  assert.equal(createSandboxJob("node-test", ["a".repeat(181) + ".test.js"]).ok, false);
+  assert.equal(createSandboxJob("node-test", Array.from({ length: 13 }, (_, i) => `test-${i}.test.js`)).ok, false);
+});
+
+test("rejects non-string runtime arguments without throwing", () => {
+  const malformed = [42] as unknown as string[];
+  assert.doesNotThrow(() => createSandboxJob("node-test", malformed));
+  assert.equal(createSandboxJob("node-test", malformed).ok, false);
+});
+
+test("rejects fractional and below-minimum resource limits", () => {
+  assert.equal(createSandboxJob("node-test", [], { timeoutMs: 999 }).ok, false);
+  assert.equal(createSandboxJob("node-test", [], { timeoutMs: 1_000.5 }).ok, false);
+  assert.equal(createSandboxJob("node-test", [], { memoryMb: 127 }).ok, false);
+  assert.equal(createSandboxJob("node-test", [], { cpuCount: 0 }).ok, false);
+});
