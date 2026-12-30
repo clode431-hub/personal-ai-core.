@@ -82,6 +82,22 @@ function spokenForm(text: string): string[] {
   return parts.length ? parts : [];
 }
 
+
+
+let voiceApiAvailable: boolean | null = null;
+
+async function checkVoiceApi(): Promise<boolean> {
+  if (voiceApiAvailable !== null) return voiceApiAvailable;
+  try {
+    const prefix = previewPathPrefix(window.location.hostname, window.location.pathname) ?? "";
+    const res = await fetch(`${prefix}/api/voice`, { method: "HEAD" });
+    voiceApiAvailable = res.ok;
+  } catch {
+    voiceApiAvailable = false;
+  }
+  return voiceApiAvailable;
+}
+
 let epoch = 0;
 let flight: AbortController | null = null;
 
