@@ -144,6 +144,7 @@ export default function App() {
     },
     { path: "src/index.css", content: `* { box-sizing: border-box; }\nbody { margin: 0; }\n` },
     { path: "vite.config.ts", content: `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\n\nexport default defineConfig({ plugins: [react()] });\n` },
+    { path: "LICENSE", content: `MIT License\n\nCopyright (c) ${new Date().getFullYear()}\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software.\n` },
     { path: ".env.example", content: `# Укажи URL API для подключения модели\nVITE_API_URL=https://your-api.example.com/chat\n` },
     { path: "tsconfig.json", content: `{\n  "compilerOptions": {\n    "target": "ES2022",\n    "module": "ESNext",\n    "jsx": "react-jsx",\n    "strict": true,\n    "moduleResolution": "bundler",\n    "skipLibCheck": true\n  },\n  "include": ["src"]\n}\n` },
   ];

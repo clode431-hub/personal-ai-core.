@@ -21,6 +21,7 @@ import { addExample, createEmptyStore, type LearningStore } from "./self-learnin
 import { buildProduct, parseProductRequest } from "./product-builder.ts";
 import { generateContent } from "./content-generator.ts";
 import { generateProjectStructure } from "./project-structure.ts";
+import { generateApiEndpoint } from "./api-generator.ts";
 import { detectLanguage, replyGuidance } from "./languages.ts";
 
 export type Source = {
@@ -181,6 +182,12 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
   }
 
   if (/(игра|музык|видео|ролик|сценарий|трек)/i.test(clean) && /(сделай|создай|напиши|сгенерируй)/i.test(clean)) {
+    if (/api|эндпоинт|endpoint|роут|route/i.test(clean)) {
+      const file = generateApiEndpoint(clean.slice(0, 30));
+      const summary = `API-эндпоинт создан:\n\n• ${file.path}`;
+      return finish(summary, "инструмент", mode, plan, [{ kind: "tool", id: "api-generator", text: file.path }], null, undefined, learningStore);
+    }
+
     if (/структур|structure|каркас|scaffold/i.test(clean) && /проект|project/i.test(clean)) {
       const files = generateProjectStructure(clean.slice(0, 30));
       const summary = `Структура проекта:\n\n${files.map(f => "• " + f.path).join("\n")}`;
