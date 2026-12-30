@@ -28,6 +28,8 @@ export const CAPABILITIES: readonly Capability[] = [
   { id: "music", title: "Музыка", description: "Структура трека и простой генератор мелодии", status: "ready", platforms: ["web"] },
   { id: "video", title: "Видео", description: "Сценарий короткого ролика", status: "ready", platforms: ["web"] },
   { id: "multi-platform", title: "Все платформы", description: "Генерация под iOS, Android, Windows, Web", status: "ready", platforms: ["web", "ios", "android", "windows"] },
+  { id: "docs", title: "Документация", description: "README, API-документация, диаграммы архитектуры", status: "ready", platforms: ["web"] },
+  { id: "api-client", title: "API-клиент", description: "Типизированные клиенты для REST API (TypeScript, Python)", status: "ready", platforms: ["web"] },
 ];
 
 export function capabilitySummary(): string {
