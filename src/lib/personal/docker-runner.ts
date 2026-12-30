@@ -111,7 +111,7 @@ export async function runInDocker(
     });
     const timedOut = outcome.signal === "SIGKILL" || outcome.code === 124;
     const exitCode = outcome.code ?? (timedOut ? 124 : 1);
-    if (spawnError && !stderr) stderr = spawnError.message;
+    if (spawnError && !stderr) stderr = (spawnError as Error).message;
     return { ok: exitCode === 0, exitCode, stdout, stderr, timedOut };
   } catch (error) {
     return {
