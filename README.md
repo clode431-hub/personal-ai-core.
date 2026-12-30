@@ -77,7 +77,7 @@ archive, torrent metadata and SHA-256 checksum. No public torrent is available
 until that release workflow succeeds. A live coordinator is still required
 before devices can enroll or receive tasks.
 
-## Обучение
+## Yandex Cloud GPU deployment\n\nПодготовлен runbook для переноса приложения и локальной модели на Linux VM с GPU, шаблоны systemd, пример серверных переменных и read-only preflight: [docs/YANDEX_CLOUD_DEPLOYMENT.md](docs/YANDEX_CLOUD_DEPLOYMENT.md). Это подготовка, а не уже развёрнутая инфраструктура: GPU quota, ресурсы, домен, секреты и фактическая сборка проверяются в целевом аккаунте.\n\n## Обучение
 
 Обучение базовой модели не выполняется из приложения. Для него нужны проверенная базовая модель, совместимый trainer, утверждённый датасет и измерения качества. Персональный адаптер — не обучение foundation model.
 
