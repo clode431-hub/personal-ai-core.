@@ -13,15 +13,15 @@ export type Capability = {
 };
 
 export const CAPABILITIES: readonly Capability[] = [
-  { id: "chat", title: "Диалог", description: "Естественный разговор, контекст, память", status: "ready", platforms: ["web", "ios"] },
-  { id: "code", title: "Код", description: "Писать, объяснять, рефакторить код на основных языках", status: "ready", platforms: ["web"] },
-  { id: "product", title: "Готовый продукт", description: "Полный каркас приложения (web / iOS / Android) по одному запросу", status: "ready", platforms: ["web", "ios", "android"] },
-  { id: "voice", title: "Голос", description: "Распознавание и синтез речи, ровный тон", status: "partial", platforms: ["web", "ios"] },
+  { id: "chat", title: "Диалог", description: "Естественный разговор, контекст, память (требует развёрнутой модели)", status: "partial", platforms: ["web", "ios"] },
+  { id: "code", title: "Код", description: "Писать, объяснять, рефакторить код (требует развёрнутой модели)", status: "partial", platforms: ["web"] },
+  { id: "product", title: "Готовый продукт", description: "Каркас приложения (web / iOS / Android) — генерация готова, сборка требует Docker", status: "partial", platforms: ["web", "ios", "android"] },
+  { id: "voice", title: "Голос", description: "Синтез речи через Piper (требует модели в production)", status: "partial", platforms: ["web", "ios"] },
   { id: "memory", title: "Память", description: "Факты, предпочтения, цели на устройстве", status: "ready", platforms: ["web", "ios"] },
   { id: "files", title: "Файлы", description: "Чтение текста, PDF, изображений (OCR)", status: "ready", platforms: ["web"] },
   { id: "email-auth", title: "Регистрация по email", description: "Email + пароль + код через SMTP", status: "needs-key", platforms: ["web"] },
   { id: "sms-auth", title: "SMS-верификация", description: "Код на телефон через внешнего провайдера", status: "needs-key", platforms: ["web"] },
-  { id: "self-learn", title: "Самообучение", description: "Сбор качественных диалогов для будущего fine-tuning", status: "ready", platforms: ["web"] },
+  { id: "self-learn", title: "Самообучение", description: "Сбор диалогов для fine-tuning (требует развёрнутой модели)", status: "partial", platforms: ["web"] },
   { id: "research", title: "Исследование", description: "План поиска и анализа по теме", status: "partial", platforms: ["web"] },
   { id: "game", title: "Игры", description: "Каркас простой игры (Python / web)", status: "ready", platforms: ["web"] },
   { id: "content", title: "Контент", description: "Игры, музыка, видео-сценарии, одностраничные сайты", status: "ready", platforms: ["web"] },
