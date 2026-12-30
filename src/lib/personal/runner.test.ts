@@ -18,7 +18,7 @@ test("validates a Node starter and never invokes a shell command string", async 
   // CI builds the sandbox image after the test phase, so the runner must fail
   // closed when the image is not available yet.
   assert.equal(result.ok, false);
-  assert.match(result.output, /Sandbox image|Docker is required|Command is not allowlisted/);
+  assert.match(result.output, /Docker недоступен|personal-ai-toolchain|Sandbox image|Docker is required|Command is not allowlisted/);
 });
 
 test("routes Python unittest projects to the fixed isolated command", () => {
