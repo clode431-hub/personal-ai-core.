@@ -19,6 +19,7 @@ import { createTaskPlan, type TaskPlan } from "./task-plan.ts";
 import { safetyBlockRequest } from "./safety-block.ts";
 import { addExample, createEmptyStore, type LearningStore } from "./self-learning.ts";
 import { buildProduct, parseProductRequest } from "./product-builder.ts";
+import { generateContent } from "./content-generator.ts";
 
 export type Source = {
   kind: "memory" | "tool" | "library";
@@ -160,6 +161,21 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
       undefined,
       learningStore,
     );
+  }
+
+  if (/(игра|музык|видео|ролик|сценарий|трек)/i.test(clean) && /(сделай|создай|напиши|сгенерируй)/i.test(clean)) {
+    const content = generateContent(clean);
+    const summary = [
+      `Контент: ${content.title} (${content.kind})`,
+      content.description,
+      "",
+      "Файлы:",
+      ...content.files.map(f => `- ${f.path}`),
+      "",
+      "Заметки:",
+      ...content.notes.map(n => `- ${n}`),
+    ].join("\n");
+    return finish(summary, "инструмент", mode, plan, content.files.map(f => ({ kind: "tool", id: "content-generator", text: f.path })), null, undefined, learningStore);
   }
 
   if (/(сделай|создай|собери|напиши)\s+(приложение|продукт|сайт|игру|инструмент|app|продукт|ios|android|windows)/i.test(clean) && /полный|готовый|каркас|проект|с нуля/i.test(clean)) {

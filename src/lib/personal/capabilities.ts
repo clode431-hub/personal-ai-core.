@@ -23,7 +23,9 @@ export const CAPABILITIES: readonly Capability[] = [
   { id: "sms-auth", title: "SMS-верификация", description: "Код на телефон через внешнего провайдера", status: "needs-key", platforms: ["web"] },
   { id: "self-learn", title: "Самообучение", description: "Сбор качественных диалогов для будущего fine-tuning", status: "ready", platforms: ["web"] },
   { id: "research", title: "Исследование", description: "План поиска и анализа по теме", status: "partial", platforms: ["web"] },
-  { id: "game", title: "Игры", description: "Каркас простой игры (Python / web)", status: "partial", platforms: ["web"] },
+  { id: "game", title: "Игры", description: "Каркас простой игры (Python / web)", status: "ready", platforms: ["web"] },
+  { id: "music", title: "Музыка", description: "Структура трека и простой генератор мелодии", status: "ready", platforms: ["web"] },
+  { id: "video", title: "Видео", description: "Сценарий короткого ролика", status: "ready", platforms: ["web"] },
   { id: "multi-platform", title: "Все платформы", description: "Генерация под iOS, Android, Windows, Web", status: "partial", platforms: ["web", "ios", "android", "windows"] },
 ];
 
