@@ -121,6 +121,12 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
   const plan = createTaskPlan(mode);
   const ctx = { memory, now };
 
+  const actionPlan = plan(clean);
+  if (actionPlan.steps.length > 1) {
+    const summary = `План действий:\n\n${actionPlan.steps.map(s => "• " + s.action + " — " + s.reason).join("\n")}`;
+    return finish(summary, "инструмент", mode, plan, [], null, undefined, learningStore);
+  }
+
   if (!clean) {
     return finish("Я слушаю.", "инструмент", mode, plan, [], null, undefined, learningStore);
   }
