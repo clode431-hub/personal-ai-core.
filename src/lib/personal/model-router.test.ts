@@ -114,7 +114,14 @@ test("chat profile favors natural conversational variation without changing spec
   assert.equal(modelProfile("code").temperature, 0.15);
 });
 
-test("base prompt does not overstate model parity or unimplemented capabilities", () => {\n  const prompt = systemPrompt("chat");\n  assert.match(prompt, /не заявляй равенство или превосходство/i);\n  assert.match(prompt, /Генерация исходников не означает создание, запуск, сборку или проверку/i);\n  assert.match(prompt, /фактически подключённой моделью/i);\n});\n\ntest("chat system prompt preserves context and avoids robotic formatting", () => {
+test("base prompt does not overstate model parity or unimplemented capabilities", () => {
+  const prompt = systemPrompt("chat");
+  assert.match(prompt, /не заявляй равенство или превосходство/i);
+  assert.match(prompt, /Генерация исходников не означает создание, запуск, сборку или проверку/i);
+  assert.match(prompt, /фактически подключённой моделью/i);
+});
+
+test("chat system prompt preserves context and avoids robotic formatting", () => {
   const prompt = systemPrompt("chat");
   assert.match(prompt, /естественный диалог/i);
   assert.match(prompt, /историю диалога/i);
