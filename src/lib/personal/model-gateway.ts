@@ -88,70 +88,25 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
       })),
       { role: "user", content: data.question },
     ];
-    let response: Response;
-    try {
-      response = await fetch(endpoint, {
-        method: "POST",
-        headers: {
-          "content-type": "application/json",
-          ...(apiKey ? { authorization: `Bearer ${apiKey}` } : {}),
-        },
-        body: JSON.stringify({
-          model,
-          messages,
-          temperature: profile.temperature,
-          top_p: profile.topP,
-          frequency_penalty: profile.frequencyPenalty,
-          presence_penalty: profile.presencePenalty,
-          repeat_penalty: profile.repeatPenalty,
-          min_p: profile.minP,
-          ...(profile.seed >= 0 ? { seed: profile.seed } : {}),
-          max_tokens: Math.min(runtime.maxTokens, profile.maxTokens),
-          stream: false,
-        }),
-        signal: AbortSignal.timeout(runtime.timeoutMs),
-        redirect: "error",
-      });
-    } catch (error) {
-      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-      const detail = error instanceof Error ? error.message : "неизвестная ошибка сети";
-      throw new ModelGatewayError(
-        timedOut ? "timeout" : "network_error",
-        timedOut
-          ? `Локальная модель не ответила за ${runtime.timeoutMs} мс.`
-          : `Не удалось связаться с локальной моделью: ${detail}`,
-      );
+    const { generateLocalChat } = await import("./model-bridge.ts");
+    const result = await generateLocalChat({
+      model,
+      messages,
+      temperature: profile.temperature,
+      topP: profile.topP,
+      frequencyPenalty: profile.frequencyPenalty,
+      presencePenalty: profile.presencePenalty,
+      repeatPenalty: profile.repeatPenalty,
+      minP: profile.minP,
+      ...(profile.seed >= 0 ? { seed: profile.seed } : {}),
+      maxTokens: Math.min(runtime.maxTokens, profile.maxTokens),
+      ...(apiKey ? { apiKey } : {}),
+    });
+    if (result.finishReason === "error" || !result.text.trim()) {
+      throw new ModelGatewayError("network_error", "Локальный inference engine не смог выполнить генерацию. Проверьте LLAMA_SERVER_URL и доступность модели.");
     }
-    if (!response.ok) {
-      throw new ModelGatewayError("upstream_http", `Локальная модель вернула HTTP ${response.status}.`);
-    }
-    const contentType = response.headers.get("content-type") ?? "";
-    if (!contentType.toLowerCase().includes("application/json")) {
-      throw new ModelGatewayError("invalid_response", "Локальная модель вернула ответ не в JSON.");
-    }
-    let raw: string;
-    try {
-      raw = await readBoundedBody(response, runtime.maxRequestBytes);
-    } catch (error) {
-      const timedOut = error instanceof Error && (error.name === "TimeoutError" || error.name === "AbortError");
-      throw new ModelGatewayError(
-        timedOut ? "timeout" : "network_error",
-        timedOut
-          ? `Локальная модель не завершила ответ за ${runtime.timeoutMs} мс.`
-          : "Соединение с локальной моделью оборвалось во время чтения ответа.",
-      );
-    }
-    if (new TextEncoder().encode(raw).byteLength > runtime.maxRequestBytes) {
-      throw new ModelGatewayError("invalid_response", "Ответ локальной модели превышает допустимый размер.");
-    }
-    let payload: unknown;
-    try {
-      payload = JSON.parse(raw);
-    } catch {
-      throw new ModelGatewayError("invalid_response", "Локальная модель вернула повреждённый JSON.");
-    }
-    const reply = parseModelReply(payload);
-    if (!reply) throw new ModelGatewayError("invalid_response", "Локальная модель вернула пустой или неизвестный ответ.");
+    const reply: ModelReply = { text: result.text.trim().slice(0, 32_000), model };
+
     const structural = neuralOkStructural(reply.text);
     if (!structural.ok) {
       throw new ModelGatewayError("invalid_response", `Локальная модель вернула непригодный ответ (${structural.reason}).`);
