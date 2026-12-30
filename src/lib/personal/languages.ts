@@ -64,3 +64,9 @@ export function uiGuidance(lang: Lang): string {
   if (lang === "ru") return "Интерфейс и подсказки на русском.";
   return "Interface and hints in English.";
 }
+
+
+export function voiceGuidance(lang: Lang): string {
+  if (lang === "ru") return "Голос ровный, уверенный, на русском.";
+  return "Voice is smooth and confident, in English.";
+}
