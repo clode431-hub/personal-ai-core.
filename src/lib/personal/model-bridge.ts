@@ -9,6 +9,7 @@ import {
   type InferenceEngine,
   type InferenceRequest,
   type InferenceResponse,
+  type ChatInferenceRequest,
 } from "./inference-engine.ts";
 
 let engine: InferenceEngine | null = null;
@@ -40,6 +41,12 @@ export async function isModelAvailable(): Promise<boolean> {
   const local = getEngine();
   if (!local) return false;
   return local.isAvailable();
+}
+
+export async function generateLocalChat(req: ChatInferenceRequest): Promise<InferenceResponse> {
+  const local = getEngine();
+  if (!local) return { text: "", tokensUsed: 0, finishReason: "error" };
+  return local.generateChat(req);
 }
 
 export async function generateLocal(req: InferenceRequest): Promise<InferenceResponse> {
