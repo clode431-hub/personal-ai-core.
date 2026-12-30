@@ -213,7 +213,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
     );
   }
 
-  if (/(?:тест\w* файл|unit test|тестов\w* модул\w*)/i.test(clean) && /создай|сделай|напиши|сгенерируй|разработай/i.test(clean)) {
+  if (/(?:тест[а-яё]* файл|unit test|тестов[а-яё]* модул[а-яё]*)/i.test(clean) && /создай|сделай|напиши|сгенерируй|разработай/i.test(clean)) {
     const framework = /node:test|встроенн\w* тест/i.test(clean) ? "node" : /jest/i.test(clean) ? "jest" : "vitest";
     const file = generateTest(clean.slice(0, 100), framework);
     return finish(
