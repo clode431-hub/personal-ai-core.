@@ -49,8 +49,8 @@ test("generates Python project but refuses execution without an isolated runner"
   assert.ok(project);
   const result = await runProject(project);
   assert.equal(result.ok, false);
-  assert.equal(result.command, "");
-  assert.match(result.output, /изолированный toolchain runner/);
+  assert.equal(result.command, "python3 -m unittest discover -s . -p test_*.py");
+  assert.match(result.output, /Docker недоступен|изолированный toolchain runner/);
 });
 
 test("generates R, MATLAB, Solidity and assembly starter projects", () => {
