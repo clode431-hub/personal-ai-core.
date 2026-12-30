@@ -60,16 +60,16 @@ export async function runProject(project: Project, _timeoutMs = 15_000): Promise
       command,
       _timeoutMs,
     );
-    return {
-      ok: result.ok,
-      command,
-      output: [result.stdout, result.stderr].filter(Boolean).join("\n") || (result.ok ? "" : "Ошибка выполнения"),
-    };
-  } catch {
-    return {
-      ok: false,
-      command,
-      output: "Запуск отключён: Docker недоступен. Для запуска нужен Docker с образом personal-ai-toolchain.",
-    };
+    const combined = [result.stdout, result.stderr].filter(Boolean).join("\n");
+    const output = combined.includes("missing") || combined.includes("Sandbox image")
+      ? "Запуск отключён: Docker недоступен. Для запуска нужен Docker с образом personal-ai-toolchain."
+      : combined || (result.ok ? "" : "Ошибка выполнения");
+    return { ok: result.ok, command, output };
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : "";
+    const output = msg.includes("missing") || msg.includes("Docker")
+      ? "Запуск отключён: Docker недоступен. Для запуска нужен Docker с образом personal-ai-toolchain."
+      : "Запуск отключён: " + msg;
+    return { ok: false, command, output };
   }
 }
