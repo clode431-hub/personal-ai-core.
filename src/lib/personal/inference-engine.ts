@@ -23,6 +23,21 @@ export type InferenceEngine = {
   name: string;
   isAvailable: () => Promise<boolean>;
   generate: (req: InferenceRequest) => Promise<InferenceResponse>;
+  generateChat: (req: ChatInferenceRequest) => Promise<InferenceResponse>;
+};
+
+export type ChatInferenceRequest = {
+  model: string;
+  messages: Array<{ role: "system" | "user" | "assistant"; content: string }>;
+  maxTokens: number;
+  temperature: number;
+  topP: number;
+  frequencyPenalty: number;
+  presencePenalty: number;
+  repeatPenalty: number;
+  minP: number;
+  seed?: number;
+  apiKey?: string;
 };
 
 export type LocalEngineOptions = {
@@ -91,6 +106,57 @@ export function createLocalEngine(
         return response.ok;
       } catch {
         return false;
+      }
+    },
+    generateChat: async (req) => {
+      if (!req || typeof req.model !== "string" || req.model.length > 120 ||
+          !Array.isArray(req.messages) || req.messages.length < 1 || req.messages.length > 66 ||
+          req.messages.some((m) => !m || !["system", "user", "assistant"].includes(m.role) ||
+            typeof m.content !== "string" || m.content.length > MAX_PROMPT_CHARS) ||
+          req.messages.reduce((n, m) => n + m.content.length, 0) > MAX_PROMPT_CHARS ||
+          !Number.isSafeInteger(req.maxTokens) || req.maxTokens < 1 || req.maxTokens > MAX_OUTPUT_TOKENS ||
+          !Number.isFinite(req.temperature) || req.temperature < 0 || req.temperature > 2 ||
+          !Number.isFinite(req.topP) || req.topP <= 0 || req.topP > 1 ||
+          !Number.isFinite(req.frequencyPenalty) || req.frequencyPenalty < -2 || req.frequencyPenalty > 2 ||
+          !Number.isFinite(req.presencePenalty) || req.presencePenalty < -2 || req.presencePenalty > 2 ||
+          !Number.isFinite(req.repeatPenalty) || req.repeatPenalty < 0.1 || req.repeatPenalty > 2 ||
+          !Number.isFinite(req.minP) || req.minP < 0 || req.minP > 1 ||
+          (req.seed !== undefined && (!Number.isSafeInteger(req.seed) || req.seed < 0))) {
+        return { text: "", tokensUsed: 0, finishReason: "error" };
+      }
+      try {
+        const response = await fetch(new URL("/v1/chat/completions", base), {
+          method: "POST",
+          headers: {
+            "content-type": "application/json",
+            accept: "application/json",
+            ...(req.apiKey ? { authorization: `Bearer ${req.apiKey}` } : {}),
+          },
+          body: JSON.stringify({
+            model: req.model, messages: req.messages, max_tokens: req.maxTokens,
+            temperature: req.temperature, top_p: req.topP,
+            frequency_penalty: req.frequencyPenalty, presence_penalty: req.presencePenalty,
+            repeat_penalty: req.repeatPenalty, min_p: req.minP,
+            ...(req.seed !== undefined ? { seed: req.seed } : {}), stream: false,
+          }),
+          signal: AbortSignal.timeout(timeoutMs),
+          redirect: "error",
+        });
+        if (!response.ok || !(response.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
+          return { text: "", tokensUsed: 0, finishReason: "error" };
+        }
+        const raw = await response.text();
+        if (raw.length > 1_000_000) return { text: "", tokensUsed: 0, finishReason: "error" };
+        const payload: unknown = JSON.parse(raw);
+        if (!payload || typeof payload !== "object") return { text: "", tokensUsed: 0, finishReason: "error" };
+        const data = payload as { choices?: Array<{ message?: { content?: unknown }; finish_reason?: unknown }>; usage?: { total_tokens?: unknown } };
+        const choice = Array.isArray(data.choices) ? data.choices[0] : undefined;
+        const content = choice?.message?.content;
+        if (typeof content !== "string" || !content.trim()) return { text: "", tokensUsed: 0, finishReason: "error" };
+        const reason = parseFinishReason(choice?.finish_reason);
+        return { text: content.slice(0, 32_000), tokensUsed: safeTokenCount(data.usage?.total_tokens), finishReason: reason === "error" ? "stop" : reason };
+      } catch {
+        return { text: "", tokensUsed: 0, finishReason: "error" };
       }
     },
     generate: async (req) => {
