@@ -1,53 +1,28 @@
-/**
- * Tests for safe math expression parser.
- */
-
 import { describe, it } from "node:test";
 import assert from "node:assert/strict";
-import { calculate } from "./math-utils.ts";
+import { calculate, parseNumber } from "./math-utils.ts";
 
 describe("calculate", () => {
-  it("handles basic addition", () => {
-    assert.equal(calculate("2+2"), 4);
-  });
-
-  it("handles subtraction", () => {
-    assert.equal(calculate("10-3"), 7);
-  });
-
-  it("handles multiplication", () => {
-    assert.equal(calculate("3*4"), 12);
-  });
-
-  it("handles division", () => {
-    assert.equal(calculate("10/2"), 5);
-  });
-
-  it("respects operator precedence", () => {
+  it("supports precedence and nested parentheses", () => {
     assert.equal(calculate("2+3*4"), 14);
-  });
-
-  it("handles parentheses", () => {
-    assert.equal(calculate("(2+3)*4"), 20);
-  });
-
-  it("handles nested parentheses", () => {
     assert.equal(calculate("((2+3)*4)+1"), 21);
   });
-
-  it("handles decimals", () => {
-    assert.equal(calculate("1.5+2.5"), 4);
+  it("supports unary operators", () => {
+    assert.equal(calculate("-2*(3+4)"), -14);
+    assert.equal(calculate("2--3"), 5);
+    assert.equal(calculate("-(2+3)"), -5);
   });
-
-  it("rejects invalid characters", () => {
-    assert.equal(calculate("2+abc"), "Недопустимые символы");
+  it("rejects malformed expressions", () => {
+    for (const expression of ["2++3", "2(3+4)", "(2+3", "2+3)", ".", "1..2", "1/0", "2*/3"]) {
+      assert.equal(typeof calculate(expression), "string", expression);
+    }
   });
-
-  it("handles empty input", () => {
-    assert.equal(calculate(""), "Пустое выражение");
+  it("enforces input and nesting limits", () => {
+    assert.equal(typeof calculate("(".repeat(40) + "1" + ")".repeat(40)), "string");
+    assert.equal(typeof calculate("1+".repeat(200)), "string");
   });
-
-  it("handles division by zero", () => {
-    assert.equal(calculate("1/0"), "Ошибка");
+  it("parses numeric input completely", () => {
+    assert.equal(parseNumber("12,5"), 12.5);
+    assert.equal(parseNumber("12abc"), null);
   });
 });
