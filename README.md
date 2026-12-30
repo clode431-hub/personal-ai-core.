@@ -13,6 +13,8 @@
 
 Голосовой dev-сервер использует `scripts/voice_server.py` и Piper. Если Piper недоступен, приложение использует браузерный запасной голос.
 
+Для установки воспроизводимого серверного Piper runtime и русской модели Irina см. [docs/VOICE_DEPLOYMENT.md](docs/VOICE_DEPLOYMENT.md). Установка: `bash scripts/install-voice.sh`. Голосовая модель не хранится в Git.
+
 ## iOS IPA (неподписанный для sideload)
 
 GitHub Actions автоматически собирает неподписанный IPA при пуше в main (если затронуты релевантные файлы) или по ручному запуску.
