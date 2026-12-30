@@ -18,6 +18,7 @@ import { classifyTask } from "./reasoning.ts";
 import { createTaskPlan, type TaskPlan } from "./task-plan.ts";
 import { safetyBlockRequest } from "./safety-block.ts";
 import { addExample, createEmptyStore, type LearningStore } from "./self-learning.ts";
+import { buildProduct, parseProductRequest } from "./product-builder.ts";
 
 export type Source = {
   kind: "memory" | "tool" | "library";
@@ -159,6 +160,21 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
       undefined,
       learningStore,
     );
+  }
+
+  if (/(сделай|создай|собери|напиши)\s+(приложение|продукт|сайт|игру|инструмент|app|продукт|ios|android|windows)/i.test(clean) && /полный|готовый|каркас|проект|с нуля/i.test(clean)) {
+    const built = buildProduct(clean);
+    const summary = [
+      `Продукт: ${built.spec.name} (${built.spec.platform})`,
+      built.readme,
+      "",
+      "Файлы:",
+      ...built.files.map(f => `- ${f.path}`),
+      "",
+      "Следующие шаги:",
+      ...built.nextSteps.map(s => `- ${s}`),
+    ].join("\n");
+    return finish(summary, "инструмент", mode, plan, built.files.map(f => ({ kind: "tool", id: "product-builder", text: f.path })), null, undefined, learningStore);
   }
 
   if (wantsProject(clean)) {

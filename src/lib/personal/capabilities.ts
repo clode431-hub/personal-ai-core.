@@ -1,0 +1,34 @@
+/**
+ * Capability registry for Personal AI Core.
+ * Describes what the system can do across platforms, modalities, and tasks.
+ * Used by the model and UI to stay consistent and avoid overclaiming.
+ */
+
+export type Capability = {
+  id: string;
+  title: string;
+  description: string;
+  status: "ready" | "partial" | "needs-key" | "planned";
+  platforms: string[];
+};
+
+export const CAPABILITIES: readonly Capability[] = [
+  { id: "chat", title: "Диалог", description: "Естественный разговор, контекст, память", status: "ready", platforms: ["web", "ios"] },
+  { id: "code", title: "Код", description: "Писать, объяснять, рефакторить код на основных языках", status: "ready", platforms: ["web"] },
+  { id: "product", title: "Готовый продукт", description: "Полный каркас приложения (web / iOS / Android) по одному запросу", status: "ready", platforms: ["web", "ios", "android"] },
+  { id: "voice", title: "Голос", description: "Распознавание и синтез речи, ровный тон", status: "partial", platforms: ["web", "ios"] },
+  { id: "memory", title: "Память", description: "Факты, предпочтения, цели на устройстве", status: "ready", platforms: ["web", "ios"] },
+  { id: "files", title: "Файлы", description: "Чтение текста, PDF, изображений (OCR)", status: "ready", platforms: ["web"] },
+  { id: "email-auth", title: "Регистрация по email", description: "Email + пароль + код через SMTP", status: "needs-key", platforms: ["web"] },
+  { id: "sms-auth", title: "SMS-верификация", description: "Код на телефон через внешнего провайдера", status: "needs-key", platforms: ["web"] },
+  { id: "self-learn", title: "Самообучение", description: "Сбор качественных диалогов для будущего fine-tuning", status: "ready", platforms: ["web"] },
+  { id: "research", title: "Исследование", description: "План поиска и анализа по теме", status: "partial", platforms: ["web"] },
+  { id: "game", title: "Игры", description: "Каркас простой игры (Python / web)", status: "partial", platforms: ["web"] },
+  { id: "multi-platform", title: "Все платформы", description: "Генерация под iOS, Android, Windows, Web", status: "partial", platforms: ["web", "ios", "android", "windows"] },
+];
+
+export function capabilitySummary(): string {
+  return CAPABILITIES
+    .map(c => `- ${c.title} (${c.status}): ${c.description}`)
+    .join("\n");
+}
