@@ -20,6 +20,7 @@ import { safetyBlockRequest } from "./safety-block.ts";
 import { addExample, createEmptyStore, type LearningStore } from "./self-learning.ts";
 import { buildProduct, parseProductRequest } from "./product-builder.ts";
 import { generateContent } from "./content-generator.ts";
+import { detectLanguage, replyGuidance } from "./languages.ts";
 
 export type Source = {
   kind: "memory" | "tool" | "library";

@@ -33,15 +33,24 @@ function gameContent(title: string): GeneratedContent {
         path: "game.py",
         content: `import pygame
 import sys
+import random
 
 pygame.init()
 W, H = 800, 600
 screen = pygame.display.set_mode((W, H))
 pygame.display.set_caption("${title}")
 clock = pygame.time.Clock()
+font = pygame.font.SysFont(None, 36)
 
-player = pygame.Rect(W//2 - 20, H - 60, 40, 40)
-speed = 5
+player = pygame.Rect(W//2 - 20, H - 80, 40, 40)
+speed = 6
+score = 0
+items = []
+
+def spawn():
+    items.append(pygame.Rect(random.randint(0, W-30), -30, 30, 30))
+
+spawn()
 
 while True:
     for event in pygame.event.get():
@@ -49,11 +58,23 @@ while True:
             pygame.quit()
             sys.exit()
     keys = pygame.key.get_pressed()
-    if keys[pygame.K_LEFT]: player.x -= speed
-    if keys[pygame.K_RIGHT]: player.x += speed
+    if keys[pygame.K_LEFT] or keys[pygame.K_a]: player.x -= speed
+    if keys[pygame.K_RIGHT] or keys[pygame.K_d]: player.x += speed
     player.x = max(0, min(W - 40, player.x))
+    if random.random() < 0.02:
+        spawn()
+    for item in items[:]:
+        item.y += 4
+        if item.colliderect(player):
+            items.remove(item)
+            score += 1
+        elif item.y > H:
+            items.remove(item)
     screen.fill((14, 14, 12))
     pygame.draw.rect(screen, (124, 58, 237), player)
+    for item in items:
+        pygame.draw.rect(screen, (192, 132, 252), item)
+    screen.blit(font.render(f"Score: {score}", True, (245, 240, 232)), (16, 16))
     pygame.display.flip()
     clock.tick(60)
 `,
@@ -71,14 +92,24 @@ function musicContent(title: string): GeneratedContent {
     files: [
       {
         path: "track.py",
-        content: `# Simple procedural melody for ${title}
+        content: `# Procedural melody for ${title}
 import random
 
-notes = ["C4", "D4", "E4", "G4", "A4"]
-melody = [random.choice(notes) for _ in range(16)]
-print("Melody:", " ".join(melody))
+SCALE = ["C4", "D4", "E4", "G4", "A4", "C5"]
+STRUCTURE = [("Intro", 4), ("Main", 8), ("Bridge", 4), ("Main", 8), ("Outro", 4)]
+
+def phrase(length):
+    return [random.choice(SCALE) for _ in range(length)]
+
+print(f"# {title}")
 print("Tempo: 120 BPM")
-print("Structure: Intro (4) - Main (8) - Outro (4)")
+print("Key: C major")
+print()
+for name, length in STRUCTURE:
+    notes = phrase(length)
+    print(f"## {name} ({length} bars)")
+    print(" ".join(notes))
+    print()
 `,
       },
     ],
