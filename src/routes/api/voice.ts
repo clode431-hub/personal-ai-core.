@@ -60,9 +60,14 @@ export const Route = createFileRoute("/api/voice")({
           let sent = false;
           let stdout = Buffer.alloc(0);
           let stderr = "";
-          const child = spawn("python3", ["-u", "scripts/voice_server.py"], {
+          const python = process.env.PIPER_PYTHON?.trim() || "python3";
+          const child = spawn(python, ["-u", "scripts/voice_server.py"], {
             stdio: ["pipe", "pipe", "pipe"],
             windowsHide: true,
+            env: {
+              ...process.env,
+              ...(process.env.PIPER_VOICE ? { PIPER_VOICE: process.env.PIPER_VOICE } : {}),
+            },
           });
 
           const finish = (response: Response) => {
