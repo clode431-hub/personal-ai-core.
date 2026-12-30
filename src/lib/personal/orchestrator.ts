@@ -120,16 +120,16 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
   }
 
   if (/что ты умеешь|возможности|capabilities|что можешь/i.test(clean)) {
-    const summary = `Я — Personal AI MVP. Могу:
+    const summary = `Я — Personal AI. Могу:
 
-• Создать полный web-продукт (Vite + React)
+• Создать полный web-продукт (Vite + React) — готовый к запуску
 • Сделать iOS-приложение (SwiftUI)
 • Собрать Android-приложение (Kotlin Compose)
 • Создать Windows-приложение (C#)
-• Написать игру (Pygame)
+• Написать игру (Pygame) с управлением и очками
 • Сгенерировать трек или сценарий видео
 • Создать одностраничный сайт
-• Отвечать на вопросы и писать код
+• Отвечать на вопросы, писать код, работать с файлами
 
 Скажи, что нужно — сделаю.`;
     return finish(summary, "инструмент", mode, plan, [], null, undefined, learningStore);
