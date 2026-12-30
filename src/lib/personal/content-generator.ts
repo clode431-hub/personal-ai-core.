@@ -185,7 +185,7 @@ function websiteContent(title: string): GeneratedContent {
 `,
       },
     ],
-    notes: ["Открой index.html в браузере", "Можно залить на любой хостинг"],
+    notes: ["Открой index.html в браузере", "Можно залить на Vercel, Netlify или любой хостинг", "Замени текст и стиль под себя"],
   };
 }
 

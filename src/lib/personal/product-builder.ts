@@ -53,7 +53,7 @@ export function parseProductRequest(text: string): ProductSpec {
     platform === "android" ? ["Kotlin", "Compose"] :
     platform === "windows" ? ["C#", "WPF"] :
     platform === "game" ? ["Python", "Pygame"] :
-    ["TypeScript", "Vite", "React"];
+    ["TypeScript", "Vite", "React", "Modern UI"];
   return { name, description: text.trim().slice(0, 500), platform, features, tech };
 }
 
