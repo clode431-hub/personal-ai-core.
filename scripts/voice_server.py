@@ -7,7 +7,8 @@ import wave
 from piper import PiperVoice
 from piper.config import SynthesisConfig
 
-VOICE = "/workspace/voices/ru_RU-irina-medium.onnx"
+import os
+VOICE = os.environ.get("PIPER_VOICE", "/workspace/voices/ru_RU-irina-medium.onnx")
 
 # Prosody only. Irina has one speaker, so mood is pace, steadiness and level.
 MOODS = {
