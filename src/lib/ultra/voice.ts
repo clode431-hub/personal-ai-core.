@@ -78,7 +78,7 @@ function spokenForm(text: string): string[] {
     .split(/(?<=[.!?…])\s+/)
     .map((p) => p.trim())
     .filter(Boolean)
-    .slice(0, 6);
+    .slice(0, 4);
   return parts.length ? parts : [];
 }
 
