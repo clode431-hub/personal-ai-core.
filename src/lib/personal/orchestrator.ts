@@ -119,6 +119,9 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
     return finish("Я слушаю.", "инструмент", mode, plan, [], null, undefined, learningStore);
   }
 
+  const lang = detectLanguage(clean);
+  const langHint = replyGuidance(lang);
+
   const safetyBlock = safetyBlockRequest(clean);
   if (safetyBlock) {
     return finish(safetyBlock.message, "инструмент", mode, plan, [], null, undefined, learningStore);
@@ -217,7 +220,7 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
       plan,
       [{ kind: "tool", id: "web", text: query || clean }],
       clean,
-      `Пользователь просит найти в интернете: ${query || clean}`,
+      `Пользователь просит найти в интернете: ${query || clean}. ${langHint}`,
       learningStore,
     );
   }
