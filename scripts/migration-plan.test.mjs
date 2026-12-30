@@ -61,7 +61,10 @@ test("the auth schema ships outside the globbed directory while standalone migra
   const entries = readdirSync(migrationsDir);
   assert.deepEqual(
     pendingMigrations(entries, []),
-    [{ name: "0002_ccn.sql", path: "0002_ccn.sql" }],
+    [
+      { name: "0002_ccn.sql", path: "0002_ccn.sql" },
+      { name: "0003_auth.sql", path: "0003_auth.sql" },
+    ],
   );
   assert.ok(!entries.includes("0001_auth.sql"));
   assert.ok(readdirSync(join(migrationsDir, "auth")).includes("0001_auth.sql"));
