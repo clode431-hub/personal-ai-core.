@@ -6,7 +6,7 @@ export type RunResult = { ok: boolean; command: string; output: string };
 
 export function projectCommand(project: Project): string | null {
   const nativeProject = project.files.some((file) =>
-    /^(?:boot\/|kernel\/|rtl\/|sim\/|Makefile$|linker\.ld$)/.test(file.path),
+    /^(?:boot\/|kernel\/|rtl\/|sim\/|linker\.ld$)/.test(file.path),
   );
   if (nativeProject) return null;
 
@@ -15,12 +15,16 @@ export function projectCommand(project: Project): string | null {
   if (hasNodeEntry && hasNodeTests) return "node --test src/main.test.js";
 
   const hasPython = project.files.some((file) => file.path.endsWith(".py"));
-  const hasPythonTests = project.files.some((file) => /test_.*\.py$|.*_test\.py$/.test(file.path));
-  if (hasPython && hasPythonTests) return "python3 -m unittest discover -s . -p '*test*.py'";
+  const hasPythonTests = project.files.some((file) => /(?:^|\/)test_[A-Za-z0-9_]+\.py$/.test(file.path));
+  if (hasPython && hasPythonTests) return "python3 -m unittest discover -s . -p test_*.py";
 
-  const hasCpp = project.files.some((file) => /\.(?:cpp|cc|cxx)$/.test(file.path));
-  const hasMakefile = project.files.some((file) => file.path === "Makefile");
-  if (hasCpp && hasMakefile) return "make";
+  const cppSources = project.files
+    .map((file) => file.path)
+    .filter((path) => /\.(?:cpp|cc|cxx)$/.test(path) && /^[A-Za-z0-9_./-]{1,180}$/.test(path))
+    .slice(0, 8);
+  if (cppSources.length > 0) {
+    return "g++ -std=c++20 -O2 -Wall -Wextra -o /tmp/personal-ai-build " + cppSources.join(" ");
+  }
 
   return null;
 }
