@@ -157,6 +157,35 @@ LLAMA_API_KEY=GENERATE_A_LONG_RANDOM_SECRET
 
 Use the same key in the llama.cpp service environment. The model gateway sends the key server-side. Never expose it in browser variables, source code, logs or screenshots. Ensure the actual model ID returned by `/v1/models` matches `LLAMA_MODEL`; if not, use the exact server model ID.
 
+## systemd service templates
+
+Two templates are provided:
+- `deploy/systemd/personal-ai-app.service`
+- `deploy/systemd/personal-ai-llama.service`
+
+Create the dedicated service account and install the templates after paths and ownership are correct:
+
+```bash
+sudo useradd --system --home /srv/personal-ai --shell /usr/sbin/nologin personal-ai
+sudo chown -R personal-ai:personal-ai /srv/personal-ai /opt/personal-ai/app
+sudo install -m 600 /dev/null /etc/personal-ai-llama.env
+sudoedit /etc/personal-ai-llama.env
+sudo install -m 644 deploy/systemd/personal-ai-app.service /etc/systemd/system/
+sudo install -m 644 deploy/systemd/personal-ai-llama.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now personal-ai-llama
+sudo systemctl status personal-ai-llama --no-pager
+```
+
+For the app service, first create and validate `/etc/personal-ai.env`, then enable it:
+
+```bash
+sudo systemctl enable --now personal-ai-app
+sudo systemctl status personal-ai-app --no-pager
+```
+
+The llama unit's model path must be replaced with the exact downloaded filename. Do not copy the example key from this repository; generate an independent random value and use the same value in the app environment. If the VM uses a different Node binary path, update `ExecStart` to the path returned by `command -v node`. Review systemd sandbox restrictions against actual writable paths before enabling the service.
+
 ## Health checks and acceptance gate
 
 Before public DNS is switched, verify from the VM:
