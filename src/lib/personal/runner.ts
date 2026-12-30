@@ -14,12 +14,12 @@ export function projectCommand(project: Project): string | null {
   const hasNodeTests = project.files.some((file) => file.path === "src/main.test.js");
   if (hasNodeEntry && hasNodeTests) return "node --test src/main.test.js";
 
-  const hasPythonTests = project.files.some((file) => /^test_[A-Za-z0-9_]+\\.py$/.test(file.path));
+  const hasPythonTests = project.files.some((file) => /^test_[A-Za-z0-9_]+\.py$/.test(file.path));
   if (hasPythonTests) return "python3 -m unittest discover -s . -p test_*.py";
 
   const cppSources = project.files
     .map((file) => file.path)
-    .filter((path) => /\\.(?:cpp|cc|cxx)$/.test(path));
+    .filter((path) => /\.(?:cpp|cc|cxx)$/.test(path));
   if (cppSources.length > 0 && cppSources.length <= 8) {
     return `g++ -std=c++20 -O2 -Wall -Wextra -o /tmp/personal-ai-build ${cppSources.join(" ")}`;
   }
