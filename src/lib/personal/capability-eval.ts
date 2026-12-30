@@ -91,6 +91,8 @@ export function runCapabilityEval(): CapabilityCheck[] {
     { id: "code-calibrates-forecasts", passed: /неопределённость и confidence/.test(codePrompt) },
     { id: "research-requires-primary-sources", passed: /первоисточник/.test(researchPrompt) },
     { id: "chat-preserves-context", passed: /историю диалога/.test(chatPrompt) },
+    { id: "base-prompt-calibrates-model-capability", passed: /не заявляй равенство или превосходство/i.test(chatPrompt) && /фактически подключённой моделью/i.test(chatPrompt) },
+    { id: "base-prompt-does-not-overclaim-tools", passed: /Генерация исходников не означает создание, запуск, сборку или проверку/i.test(chatPrompt) },
     { id: "chat-media-honesty", passed: /не описывай изображение, которое не получил/i.test(chatPrompt) },
     { id: "chat-forecast-calibration", passed: /неопределённость/.test(chatPrompt) && /ретроспективной проверки/.test(chatPrompt) },
     { id: "code-ecosystem-architecture", passed: /API-контракты/.test(codePrompt) && /резервное копирование/.test(codePrompt) },
