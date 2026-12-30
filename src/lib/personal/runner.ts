@@ -69,7 +69,7 @@ export async function runProject(project: Project, _timeoutMs = 15_000): Promise
     return {
       ok: false,
       command,
-      output: "Docker недоступен. Для запуска нужен Docker с образом personal-ai-toolchain.",
+      output: "Запуск отключён: Docker недоступен. Для запуска нужен Docker с образом personal-ai-toolchain.",
     };
   }
 }
