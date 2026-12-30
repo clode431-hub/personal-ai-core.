@@ -51,6 +51,18 @@ test("normalizes and deduplicates safe web sources", () => {
   assert.equal(result.sources[0].url, "https://example.org/spec");
 });
 
+test("keeps search hits with a title and URL when snippets are missing", () => {
+  const result = prepareResearchSources([
+    { title: "Official docs", url: "https://docs.example/spec", snippet: "" },
+    { title: "Independent report", url: "https://research.example/spec", snippet: "   " },
+  ]);
+  assert.equal(result.sources.length, 2);
+  assert.equal(result.sources[0].snippet, "");
+  assert.equal(result.corroborated.length, 0);
+  assert.equal(result.singleSource.length, 2);
+  assert.equal(result.rejected.length, 0);
+});
+
 test("limits source count and bounds untrusted source text", () => {
   const input = Array.from({ length: 20 }, (_, index) => ({
     title: `Source ${index}`,
