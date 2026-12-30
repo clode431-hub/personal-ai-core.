@@ -4,14 +4,67 @@
  */
 
 export function calculate(expression: string): number | string {
+  const sanitized = expression.replace(/\s/g, "");
+  if (!sanitized) return "Пустое выражение";
+  if (!/^[0-9+\-*/().]+$/.test(sanitized)) return "Недопустимые символы";
+  
   try {
-    const sanitized = expression.replace(/[^0-9+\-*/().\s]/g, "");
-    if (!sanitized.trim()) return "Пустое выражение";
-    const result = Function('"use strict"; return (' + sanitized + ')')();
-    return typeof result === "number" && isFinite(result) ? result : "Ошибка";
+    const tokens = tokenize(sanitized);
+    const result = evaluate(tokens);
+    return isFinite(result) ? result : "Ошибка";
   } catch {
     return "Неверное выражение";
   }
+}
+
+function tokenize(expr: string): (number | string)[] {
+  const tokens: (number | string)[] = [];
+  let num = "";
+  for (const c of expr) {
+    if ("0123456789.".includes(c)) {
+      num += c;
+    } else {
+      if (num) { tokens.push(parseFloat(num)); num = ""; }
+      if ("+-*/()".includes(c)) tokens.push(c);
+    }
+  }
+  if (num) tokens.push(parseFloat(num));
+  return tokens;
+}
+
+function evaluate(tokens: (number | string)[]): number {
+  const output: number[] = [];
+  const ops: string[] = [];
+  const prec: Record<string, number> = { "+": 1, "-": 1, "*": 2, "/": 2 };
+  
+  for (const t of tokens) {
+    if (typeof t === "number") {
+      output.push(t);
+    } else if (t === "(") {
+      ops.push(t);
+    } else if (t === ")") {
+      while (ops.length && ops[ops.length - 1] !== "(") {
+        applyOp(output, ops.pop()!);
+      }
+      ops.pop();
+    } else {
+      while (ops.length && ops[ops.length - 1] !== "(" && prec[ops[ops.length - 1]] >= prec[t]) {
+        applyOp(output, ops.pop()!);
+      }
+      ops.push(t);
+    }
+  }
+  while (ops.length) applyOp(output, ops.pop()!);
+  return output[0] ?? 0;
+}
+
+function applyOp(stack: number[], op: string): void {
+  const b = stack.pop() ?? 0;
+  const a = stack.pop() ?? 0;
+  if (op === "+") stack.push(a + b);
+  else if (op === "-") stack.push(a - b);
+  else if (op === "*") stack.push(a * b);
+  else if (op === "/") stack.push(b !== 0 ? a / b : NaN);
 }
 
 export function percentage(value: number, total: number): number {
