@@ -28,11 +28,25 @@ function safeProjectPath(path: string): boolean {
   return parts.every((part) => part.length > 0 && part !== "." && part !== ".." && /^[A-Za-z0-9_.-]+$/.test(part));
 }
 
-/** Translate only the runner's fixed Node test command. Never parse shell syntax. */
+/** Translate only fixed, validated toolchain commands into argv. Never parse shell syntax. */
 export function sandboxArgv(command: string): string[] | null {
-  const match = /^node --test ([A-Za-z0-9_./-]{1,180})$/.exec(command);
-  if (!match || !safeProjectPath(match[1]) || !/\.(?:test|spec)\.[cm]?[jt]sx?$/.test(match[1])) return null;
-  return ["node", "--test", match[1]];
+  const node = /^node --test ([A-Za-z0-9_./-]{1,180})$/.exec(command);
+  if (node && safeProjectPath(node[1]) && /\.(?:test|spec)\.[cm]?[jt]sx?$/.test(node[1])) {
+    return ["node", "--test", node[1]];
+  }
+
+  if (command === "python3 -m unittest discover -s . -p test_*.py") {
+    return ["python3", "-m", "unittest", "discover", "-s", ".", "-p", "test_*.py"];
+  }
+
+  const cpp = /^g\+\+ -std=c\+\+20 -O2 -Wall -Wextra -o \/tmp\/personal-ai-build ([A-Za-z0-9_./-]{1,180}(?: [A-Za-z0-9_./-]{1,180}){0,7})$/.exec(command);
+  if (cpp) {
+    const sources = cpp[1].split(" ");
+    if (sources.every((source) => safeProjectPath(source) && /\.(?:cpp|cc|cxx)$/.test(source))) {
+      return ["g++", "-std=c++20", "-O2", "-Wall", "-Wextra", "-o", "/tmp/personal-ai-build", ...sources];
+    }
+  }
+  return null;
 }
 
 function appendBounded(current: string, chunk: unknown): string {
