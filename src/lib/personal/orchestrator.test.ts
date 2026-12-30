@@ -108,3 +108,16 @@ test("capabilities response distinguishes project scaffolds from tested executio
   assert.match(turn.text, /запуск недоверенного сгенерированного кода пока отключён/);
   assert.doesNotMatch(turn.text, /готовый к запуску/);
 });
+
+test("CLI generation is routed directly and does not require a media request", () => {
+  const turn = orchestrate("создай CLI утилиту для управления задачами", []);
+  assert.equal(turn.sources[0]?.id, "cli-generator");
+  assert.match(turn.text, /CLI-проект создан/);
+  assert.match(turn.text, /src\/cli\//);
+});
+
+test("test-file generation is routed directly with a valid Node test option", () => {
+  const turn = orchestrate("создай тестовый файл на node:test", []);
+  assert.equal(turn.sources[0]?.id, "test-generator");
+  assert.match(turn.text, /Тестовый файл создан \(node\)/);
+});
