@@ -103,6 +103,33 @@ function uid() {
   return Math.random().toString(36).slice(2, 10);
 }
 
+
+async function audioBlobToWav(blob: Blob): Promise<Blob> {
+  const context = new window.AudioContext();
+  try {
+    const decoded = await context.decodeAudioData(await blob.arrayBuffer());
+    const rate = 16_000;
+    const length = Math.ceil(decoded.duration * rate);
+    if (!Number.isSafeInteger(length) || length < 1 || length > rate * 120) throw new Error("Запись должна быть не длиннее двух минут.");
+    const mono = new Float32Array(length);
+    for (let i = 0; i < length; i += 1) {
+      const sourceIndex = Math.min(decoded.length - 1, Math.floor(i * decoded.sampleRate / rate));
+      let sample = 0;
+      for (let channel = 0; channel < decoded.numberOfChannels; channel += 1) sample += decoded.getChannelData(channel)[sourceIndex] ?? 0;
+      mono[i] = sample / decoded.numberOfChannels;
+    }
+    const buffer = new ArrayBuffer(44 + length * 2);
+    const view = new DataView(buffer);
+    const write = (offset: number, value: string) => { for (let i = 0; i < value.length; i += 1) view.setUint8(offset + i, value.charCodeAt(i)); };
+    write(0, "RIFF"); view.setUint32(4, 36 + length * 2, true); write(8, "WAVE");
+    write(12, "fmt "); view.setUint32(16, 16, true); view.setUint16(20, 1, true);
+    view.setUint16(22, 1, true); view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);
+    view.setUint16(32, 2, true); view.setUint16(34, 16, true); write(36, "data"); view.setUint32(40, length * 2, true);
+    for (let i = 0; i < length; i += 1) { const sample = Math.max(-1, Math.min(1, mono[i] ?? 0)); view.setInt16(44 + i * 2, sample < 0 ? sample * 0x8000 : sample * 0x7fff, true); }
+    return new Blob([buffer], { type: "audio/wav" });
+  } finally { await context.close().catch(() => undefined); }
+}
+
 function srcDocForJs(code: string, id: string) {
   const source = JSON.stringify(code).replace(/</g, "\\u003c");
   return `<!DOCTYPE html><meta charset="utf-8"><body style="margin:0;background:#0e0e0c"></body><script>
@@ -156,6 +183,7 @@ export function Studio() {
   );
   const [run, setRun] = useState<RunResult | null>(null);
   const [listening, setListening] = useState(false);
+  const [localRecording, setLocalRecording] = useState(false);
   const [speaking, setSpeaking] = useState(false);
   const [live, setLive] = useState(false);
   const [said, setSaid] = useState("");
@@ -168,6 +196,9 @@ export function Studio() {
   const sendLock = useRef<number | null>(null);
   const speakCtl = useRef<{ cancel: () => void } | null>(null);
   const listenCtl = useRef<{ stop: () => void } | null>(null);
+  const mediaRecorder = useRef<MediaRecorder | null>(null);
+  const recordedChunks = useRef<Blob[]>([]);
+  const mediaStream = useRef<MediaStream | null>(null);
   const liveRef = useRef(false);
   const hearing = useRef(true);
   const ear = useRef(0);
@@ -624,6 +655,9 @@ export function Studio() {
     setBusy(false);
     listenCtl.current?.stop();
     listenCtl.current = null;
+    if (mediaRecorder.current && mediaRecorder.current.state !== "inactive") mediaRecorder.current.stop();
+    mediaStream.current?.getTracks().forEach((track) => track.stop());
+    mediaStream.current = null;
     setListening(false);
     speakCtl.current?.cancel();
     stopSpeech();
@@ -684,6 +718,63 @@ export function Studio() {
     }
     listenCtl.current = ctl;
     setListening(true);
+  }
+
+  async function startLocalWhisperRecording() {
+    if (localRecording || busy) return;
+    if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === "undefined") {
+      setVoiceError("Запись аудио не поддерживается этим браузером.");
+      return;
+    }
+    try {
+      stopSpeech();
+      setSpeaking(false);
+      setVoiceError("");
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } });
+      mediaStream.current = stream;
+      recordedChunks.current = [];
+      const mimeType = ["audio/mp4", "audio/webm;codecs=opus", "audio/webm"].find((type) => MediaRecorder.isTypeSupported(type));
+      const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+      mediaRecorder.current = recorder;
+      recorder.ondataavailable = (event) => { if (event.data.size) recordedChunks.current.push(event.data); };
+      recorder.onerror = () => {
+        stream.getTracks().forEach((track) => track.stop());
+        mediaStream.current = null; mediaRecorder.current = null; setLocalRecording(false);
+        setVoiceError("Ошибка записи аудио.");
+      };
+      recorder.onstop = async () => {
+        setLocalRecording(false);
+        stream.getTracks().forEach((track) => track.stop());
+        mediaStream.current = null; mediaRecorder.current = null;
+        try {
+          const source = new Blob(recordedChunks.current, { type: recorder.mimeType || "audio/webm" });
+          recordedChunks.current = [];
+          if (!source.size) throw new Error("Запись пустая. Повтори попытку.");
+          const wav = await audioBlobToWav(source);
+          const response = await fetch("/api/transcribe", { method: "POST", headers: { "content-type": "audio/wav" }, body: wav });
+          const result = await response.json() as { text?: string; error?: string };
+          if (!response.ok) throw new Error(result.error || `Whisper недоступен (HTTP ${response.status}).`);
+          const transcript = result.text?.trim();
+          if (!transcript) throw new Error("Whisper не распознал речь.");
+          setHeard(transcript);
+          await send(transcript);
+        } catch (error) {
+          setVoiceError(error instanceof Error ? error.message : "Не удалось распознать речь локально.");
+        }
+      };
+      recorder.start(250);
+      setLocalRecording(true);
+      setHeard("Запись идёт. Нажми «Остановить и распознать» после фразы.");
+    } catch (error) {
+      mediaStream.current?.getTracks().forEach((track) => track.stop());
+      mediaStream.current = null;
+      setVoiceError(error instanceof Error ? error.message : "Не удалось открыть микрофон.");
+    }
+  }
+
+  function stopLocalWhisperRecording() {
+    const recorder = mediaRecorder.current;
+    if (recorder && recorder.state !== "inactive") recorder.stop();
   }
 
   function startLive() {
@@ -1287,6 +1378,14 @@ export function Studio() {
                   className="h-12 rounded-full bg-gold px-5 text-sm font-medium text-ink"
                 >
                   {live || listening || speaking || busy ? "Стоп" : "Диалог"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => (localRecording ? stopLocalWhisperRecording() : void startLocalWhisperRecording())}
+                  className="h-12 rounded-full border border-gold/50 px-5 text-sm text-gold"
+                  disabled={busy}
+                >
+                  {localRecording ? "Остановить и распознать" : "Whisper · локально"}
                 </button>
                 <button
                   type="button"
