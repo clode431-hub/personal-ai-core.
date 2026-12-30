@@ -1,0 +1,3 @@
+# Reproducible local/server voice runtime.
+# Piper 1.9.x exports the supported Python API from piper_tts.
+piper-tts==1.9.3
