@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { checkRateLimit } from "@/lib/personal/rate-limiter";
 import { spawn } from "node:child_process";
 import { readBoundedBody } from "@/lib/personal/bounded-response";
 
@@ -21,6 +22,11 @@ export const Route = createFileRoute("/api/voice")({
         return Response.json({ status: "ok", service: "voice" });
       },
       POST: async ({ request }: { request: Request }) => {
+        const ip = request.headers.get("x-forwarded-for") ?? "unknown";
+        const limit = checkRateLimit(`voice:${ip}`);
+        if (!limit.allowed) {
+          return jsonError("Rate limit exceeded", 429);
+        }
         const contentLength = Number(request.headers.get("content-length") ?? "0");
         if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
           return jsonError("Request is too large", 413);
