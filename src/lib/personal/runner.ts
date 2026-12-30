@@ -9,9 +9,20 @@ export function projectCommand(project: Project): string | null {
     /^(?:boot\/|kernel\/|rtl\/|sim\/|Makefile$|linker\.ld$)/.test(file.path),
   );
   if (nativeProject) return null;
-  const hasEntry = project.files.some((file) => file.path === "src/main.js");
-  const hasTests = project.files.some((file) => file.path === "src/main.test.js");
-  return hasEntry && hasTests ? "node --test src/main.test.js" : null;
+
+  const hasNodeEntry = project.files.some((file) => file.path === "src/main.js");
+  const hasNodeTests = project.files.some((file) => file.path === "src/main.test.js");
+  if (hasNodeEntry && hasNodeTests) return "node --test src/main.test.js";
+
+  const hasPython = project.files.some((file) => file.path.endsWith(".py"));
+  const hasPythonTests = project.files.some((file) => /test_.*\.py$|.*_test\.py$/.test(file.path));
+  if (hasPython && hasPythonTests) return "python3 -m unittest discover -s . -p '*test*.py'";
+
+  const hasCpp = project.files.some((file) => /\.(?:cpp|cc|cxx)$/.test(file.path));
+  const hasMakefile = project.files.some((file) => file.path === "Makefile");
+  if (hasCpp && hasMakefile) return "make";
+
+  return null;
 }
 
 /**
