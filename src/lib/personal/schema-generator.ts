@@ -34,6 +34,6 @@ export function generateSchema(name: string, fields: string[] = ["id", "name", "
   });
   return {
     path: `schema/${table}.sql`,
-    content: `CREATE TABLE IF NOT EXISTS "${table}" (\\n${columns.join(",\\n")}\\n);\\n`,
+    content: `CREATE TABLE IF NOT EXISTS "${table}" (\n${columns.join(",\n")}\n);\n`,
   };
 }
