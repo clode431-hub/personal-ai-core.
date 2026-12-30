@@ -1,3 +1,5 @@
+import { readBoundedBody } from "./bounded-response.ts";
+
 /**
  * Project-controlled local inference adapter.
  *
@@ -145,8 +147,7 @@ export function createLocalEngine(
         if (!response.ok || !(response.headers.get("content-type") ?? "").toLowerCase().includes("application/json")) {
           return { text: "", tokensUsed: 0, finishReason: "error" };
         }
-        const raw = await response.text();
-        if (raw.length > 1_000_000) return { text: "", tokensUsed: 0, finishReason: "error" };
+        const raw = await readBoundedBody(response, 1_000_000);
         const payload: unknown = JSON.parse(raw);
         if (!payload || typeof payload !== "object") return { text: "", tokensUsed: 0, finishReason: "error" };
         const data = payload as { choices?: Array<{ message?: { content?: unknown }; finish_reason?: unknown }>; usage?: { total_tokens?: unknown } };
