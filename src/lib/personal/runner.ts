@@ -15,11 +15,8 @@ export function projectCommand(project: Project): string | null {
 }
 
 /**
- * Deliberately disabled: Node's permission model does not provide a complete
- * network/process isolation boundary for hostile generated code. Do not execute
- * model-generated projects on the application host. Re-enable only behind a
- * dedicated container/VM runner with network-deny, resource limits and a
- * read-only host boundary.
+ * Executes supported generated projects only inside the disposable Docker
+ * sandbox. There is deliberately no host-execution fallback.
  */
 export async function runProject(project: Project, _timeoutMs = 15_000): Promise<RunResult> {
   const command = projectCommand(project);
@@ -51,7 +48,7 @@ export async function runProject(project: Project, _timeoutMs = 15_000): Promise
     return {
       ok: result.ok,
       command,
-      output: result.ok ? result.stdout : result.stderr || "Ошибка выполнения",
+      output: [result.stdout, result.stderr].filter(Boolean).join("\n") || (result.ok ? "" : "Ошибка выполнения"),
     };
   } catch {
     return {
