@@ -121,3 +121,11 @@ test("chat system prompt preserves context and avoids robotic formatting", () =>
   assert.match(prompt, /не превращай каждый ответ в список/i);
   assert.match(prompt, /не выдумывай личные воспоминания/i);
 });
+
+test("chat prompt handles multi-part requests, colloquial speech and source-grounded current facts", () => {
+  const prompt = systemPrompt("chat");
+  assert.match(prompt, /несколько вопросов или поручений/);
+  assert.match(prompt, /разговорные формулировки/);
+  assert.match(prompt, /первоисточники/);
+  assert.match(prompt, /голосовом диалоге/);
+});
