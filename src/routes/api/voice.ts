@@ -1,41 +1,125 @@
 import { createAPIFileRoute } from "@tanstack/react-start/api";
 import { spawn } from "node:child_process";
 
-export const APIRoute = createAPIFileRoute("/api/voice")({
-  POST: async ({ request }) => {
-    const body = await request.json().catch(() => ({}));
-    const text = String(body.text || "").slice(0, 400).trim();
-    const mood = String(body.mood || "calm");
+const MAX_TEXT_CHARS = 400;
+const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
+const TIMEOUT_MS = 30_000;
+const MOODS = new Set(["calm", "warm", "joy", "sad", "firm"]);
 
-    if (!text) {
-      return new Response(JSON.stringify({ error: "No text" }), { status: 400 });
+function jsonError(message: string, status: number): Response {
+  return Response.json({ error: message }, { status });
+}
+
+export const APIRoute = createAPIFileRoute("/api/voice")({
+  HEAD: async () => new Response(null, { status: 204 }),
+  POST: async ({ request }) => {
+    const contentLength = Number(request.headers.get("content-length") ?? "0");
+    if (Number.isFinite(contentLength) && contentLength > 16_384) {
+      return jsonError("Request is too large", 413);
     }
 
-    return new Promise((resolve) => {
+    const body: unknown = await request.json().catch(() => null);
+    if (!body || typeof body !== "object" || Array.isArray(body)) {
+      return jsonError("Expected a JSON object", 400);
+    }
+
+    const input = body as { text?: unknown; mood?: unknown };
+    if (typeof input.text !== "string") {
+      return jsonError("Text is required", 400);
+    }
+    const text = input.text.trim();
+    if (!text || text.length > MAX_TEXT_CHARS) {
+      return jsonError(`Text must contain 1–${MAX_TEXT_CHARS} characters`, 400);
+    }
+    const mood = typeof input.mood === "string" && MOODS.has(input.mood)
+      ? input.mood
+      : "calm";
+
+    return new Promise<Response>((resolve) => {
+      let settled = false;
+      let sent = false;
+      let stdout = Buffer.alloc(0);
+      let stderr = "";
       const child = spawn("python3", ["scripts/voice_server.py"], {
         stdio: ["pipe", "pipe", "pipe"],
+        windowsHide: true,
       });
 
-      let stdout = "";
-      let stderr = "";
-      child.stdout.on("data", (d) => (stdout += d.toString()));
-      child.stderr.on("data", (d) => (stderr += d.toString()));
+      const finish = (response: Response) => {
+        if (settled) return;
+        settled = true;
+        clearTimeout(timer);
+        resolve(response);
+      };
 
-      child.on("close", (code) => {
-        if (code !== 0 || !stdout.includes("READY")) {
-          resolve(new Response(JSON.stringify({ error: "Voice server unavailable" }), { status: 503 }));
+      const timer = setTimeout(() => {
+        child.kill("SIGKILL");
+        finish(jsonError("Voice synthesis timed out", 504));
+      }, TIMEOUT_MS);
+
+      child.stdout.on("data", (chunk: Buffer) => {
+        if (settled) return;
+        stdout = Buffer.concat([stdout, chunk]);
+        if (stdout.length > MAX_AUDIO_BYTES + 64) {
+          child.kill("SIGKILL");
+          finish(jsonError("Generated audio exceeded the size limit", 502));
           return;
         }
-        // Send request and get audio
-        child.stdin.write(JSON.stringify({ text, mood }) + "\n");
-        child.stdin.end();
+
+        const readyEnd = stdout.indexOf(10);
+        if (!sent && readyEnd >= 0) {
+          const ready = stdout.subarray(0, readyEnd).toString("utf8").trim();
+          if (ready !== "READY") {
+            child.kill("SIGKILL");
+            finish(jsonError("Voice engine failed to initialize", 503));
+            return;
+          }
+          sent = true;
+          stdout = stdout.subarray(readyEnd + 1);
+          child.stdin.end(JSON.stringify({ text, mood }) + "\\n");
+        }
       });
 
-      // For simplicity, return a placeholder response
-      // Real implementation would stream the audio
-      resolve(new Response(JSON.stringify({ status: "ok", text, mood }), {
-        headers: { "content-type": "application/json" },
-      }));
+      child.stderr.on("data", (chunk: Buffer) => {
+        stderr = (stderr + chunk.toString("utf8")).slice(-4_000);
+      });
+
+      child.on("error", () => finish(jsonError("Voice engine could not start", 503)));
+      child.on("close", (code) => {
+        if (settled) return;
+        if (code !== 0 || !sent) {
+          finish(jsonError(stderr.includes("No module named") ? "Voice engine is not installed" : "Voice engine unavailable", 503));
+          return;
+        }
+
+        const headerEnd = stdout.indexOf(10);
+        if (headerEnd < 0) {
+          finish(jsonError("Voice engine returned an invalid audio response", 502));
+          return;
+        }
+        const lengthText = stdout.subarray(0, headerEnd).toString("ascii").trim();
+        if (!/^\\d+$/.test(lengthText)) {
+          finish(jsonError("Voice engine returned an invalid audio length", 502));
+          return;
+        }
+        const expected = Number(lengthText);
+        const audio = stdout.subarray(headerEnd + 1);
+        if (expected < 44 || expected > MAX_AUDIO_BYTES || audio.length !== expected ||
+            audio.subarray(0, 4).toString("ascii") !== "RIFF" ||
+            audio.subarray(8, 12).toString("ascii") !== "WAVE") {
+          finish(jsonError("Voice engine returned incomplete or invalid WAV audio", 502));
+          return;
+        }
+        finish(new Response(audio, {
+          status: 200,
+          headers: {
+            "content-type": "audio/wav",
+            "content-length": String(audio.length),
+            "cache-control": "no-store",
+            "x-content-type-options": "nosniff",
+          },
+        }));
+      });
     });
   },
 });
