@@ -100,3 +100,11 @@ test("live web-search phrasing is routed to the web gateway instead of a static 
   assert.equal(turn.sources[0]?.id, "web");
   assert.match(turn.text, /Запрос в сеть/);
 });
+
+test("capabilities response distinguishes project scaffolds from tested execution", () => {
+  const turn = orchestrate("что ты умеешь", []);
+  assert.match(turn.text, /стартовых проектов и шаблонов/);
+  assert.match(turn.text, /не означает, что приложение уже собрано или протестировано/);
+  assert.match(turn.text, /запуск недоверенного сгенерированного кода пока отключён/);
+  assert.doesNotMatch(turn.text, /готовый к запуску/);
+});
