@@ -58,3 +58,9 @@ export function contentGuidance(lang: Lang): string {
   if (lang === "ru") return "Генерируй контент и комментарии на русском.";
   return "Generate content and comments in English.";
 }
+
+
+export function uiGuidance(lang: Lang): string {
+  if (lang === "ru") return "Интерфейс и подсказки на русском.";
+  return "Interface and hints in English.";
+}
