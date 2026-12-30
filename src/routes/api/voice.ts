@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { spawn } from "node:child_process";
+import { readBoundedBody } from "@/lib/personal/bounded-response";
 
 const MAX_TEXT_CHARS = 400;
 const MAX_AUDIO_BYTES = 8 * 1024 * 1024;
@@ -21,7 +22,21 @@ export const Route = createFileRoute("/api/voice")({
           return jsonError("Request is too large", 413);
         }
 
-        const body: unknown = await request.json().catch(() => null);
+        let rawBody: string;
+        try {
+          const headers = new Headers();
+          const declaredLength = request.headers.get("content-length");
+          if (declaredLength) headers.set("content-length", declaredLength);
+          rawBody = await readBoundedBody(new Response(request.body, { headers }), MAX_REQUEST_BYTES);
+        } catch {
+          return jsonError("Request is too large or could not be read", 413);
+        }
+        let body: unknown;
+        try {
+          body = JSON.parse(rawBody);
+        } catch {
+          return jsonError("Expected a valid JSON object", 400);
+        }
         if (!body || typeof body !== "object" || Array.isArray(body)) {
           return jsonError("Expected a JSON object", 400);
         }
