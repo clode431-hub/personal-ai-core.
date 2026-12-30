@@ -26,7 +26,7 @@ export const CAPABILITIES: readonly Capability[] = [
   { id: "game", title: "Игры", description: "Каркас простой игры (Python / web)", status: "ready", platforms: ["web"] },
   { id: "music", title: "Музыка", description: "Структура трека и простой генератор мелодии", status: "ready", platforms: ["web"] },
   { id: "video", title: "Видео", description: "Сценарий короткого ролика", status: "ready", platforms: ["web"] },
-  { id: "multi-platform", title: "Все платформы", description: "Генерация под iOS, Android, Windows, Web", status: "partial", platforms: ["web", "ios", "android", "windows"] },
+  { id: "multi-platform", title: "Все платформы", description: "Генерация под iOS, Android, Windows, Web", status: "ready", platforms: ["web", "ios", "android", "windows"] },
 ];
 
 export function capabilitySummary(): string {
