@@ -46,3 +46,9 @@ export function replyGuidance(lang: Lang): string {
   if (lang === "en") return "Reply in English. Be precise and natural.";
   return `Reply in ${languageName(lang)}. Be precise and natural.`;
 }
+
+
+export function productGuidance(lang: Lang): string {
+  if (lang === "ru") return "Генерируй код и комментарии на русском, где это уместно.";
+  return "Generate code and comments in English.";
+}
