@@ -3,10 +3,36 @@
  * Provides calculation and mathematical operations.
  */
 
+
+const MAX_EXPR_LENGTH = 1000;
+const MAX_DEPTH = 50;
+
+function validateExpression(expr: string): string | null {
+  if (expr.length > MAX_EXPR_LENGTH) return "Выражение слишком длинное";
+  
+  let depth = 0;
+  let maxDepth = 0;
+  for (const c of expr) {
+    if (c === "(") { depth++; maxDepth = Math.max(maxDepth, depth); }
+    if (c === ")") depth--;
+    if (depth < 0) return "Несогласованные скобки";
+  }
+  if (depth !== 0) return "Несогласованные скобки";
+  if (maxDepth > MAX_DEPTH) return "Слишком глубокая вложенность";
+  
+  if (/[+\-*/]{2,}/.test(expr.replace(/\(-/g, "(0-"))) return "Некорректные операторы";
+  if (/\d\(/.test(expr)) return "Отсутствует оператор";
+  
+  return null;
+}
+
 export function calculate(expression: string): number | string {
   const sanitized = expression.replace(/\s/g, "");
   if (!sanitized) return "Пустое выражение";
   if (!/^[0-9+\-*/().]+$/.test(sanitized)) return "Недопустимые символы";
+  
+  const validationError = validateExpression(sanitized);
+  if (validationError) return validationError;
   
   try {
     const tokens = tokenize(sanitized);
