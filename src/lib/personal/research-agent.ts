@@ -79,7 +79,7 @@ export function prepareResearchSources(input: readonly ResearchSource[]): Resear
     const url = normalizedUrl(item.url);
     const title = typeof item.title === "string" ? item.title.trim().slice(0, 180) : "";
     const snippet = typeof item.snippet === "string" ? item.snippet.trim().slice(0, 2_000) : "";
-    if (!url || !title || !snippet) {
+    if (!url || !title) {
       rejected.push(item.url || "(пустой URL)");
       continue;
     }
@@ -98,6 +98,8 @@ export function prepareResearchSources(input: readonly ResearchSource[]): Resear
     const tokens = sourceTokens[index];
     const overlaps = sourceTokens.filter((other, otherIndex) =>
       otherIndex !== index &&
+      tokens.size > 0 &&
+      other.size > 0 &&
       new URL(sources[otherIndex].url).hostname !== new URL(source.url).hostname &&
       [...tokens].filter((token) => other.has(token)).length >= 3,
     ).length;
