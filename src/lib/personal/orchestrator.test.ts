@@ -106,7 +106,7 @@ test("capabilities response distinguishes project scaffolds from tested executio
   assert.match(turn.text, /стартовых проектов и шаблонов/);
   assert.match(turn.text, /не означает, что приложение уже собрано или протестировано/);
   assert.match(turn.text, /только в изолированной Docker-песочнице/);
-  assert.match(turn.text, /Python, C\\+\\+, Java, Rust и Swift пока не подключены/);
+  assert.match(turn.text, /Python, C\+\+, Java, Rust и Swift пока не подключены/);
   assert.doesNotMatch(turn.text, /готовый к запуску/);
 });
 
