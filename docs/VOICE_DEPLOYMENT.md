@@ -64,3 +64,49 @@ redistributing the model independently.
 - Model: https://huggingface.co/rhasspy/piper-voices/tree/v1.0.0/ru/ru_RU/irina/medium
 - Runtime: https://pypi.org/project/piper-tts/
 - Piper Python API: https://github.com/OHF-Voice/piper1-gpl/blob/main/docs/API_PYTHON.md
+
+
+## Offline Whisper transcription
+
+The `POST /api/transcribe` route accepts WAV uploads only (maximum 10 MiB),
+applies a per-process request limit, writes audio to a unique private temporary
+file, and removes that file after transcription. It invokes the local
+`whisper-cli` executable and never falls back to a hosted speech API.
+
+Install the CLI and the pinned Russian-capable base model on the application
+host:
+
+```sh
+bash scripts/install-whisper.sh
+```
+
+The installer builds whisper.cpp from the pinned upstream commit for release
+`v1.9.6`, downloads the model from a pinned Hugging Face revision, and verifies
+the full SHA-256 checksum before use. Build requirements: Git, CMake, a C++
+compiler, curl and sha256sum. The model is approximately 148 MB. The generated
+binary is stored at `.local/bin/whisper-cli`; the model is stored at
+`models/ggml-base.bin`. Neither is committed to Git.
+
+The runtime defaults to those project-local paths. For a custom deployment,
+set server-only variables:
+
+- `WHISPER_CPP_BIN`: absolute path to `whisper-cli`.
+- `WHISPER_MODEL`: absolute path to the GGML model.
+- `WHISPER_LANG`: transcription language (default `ru`).
+- `WHISPER_THREADS`: CPU threads, bounded to 1–16.
+- `WHISPER_TIMEOUT_MS`: request timeout, bounded to 5–300 seconds.
+
+Send a WAV file with `Content-Type: audio/wav`. The current endpoint does not
+accept browser MediaRecorder WebM/MP4 output; the client must encode or convert
+audio to WAV before upload. The browser Web Speech adapter is a separate,
+potentially network-backed option and must not be described as offline Whisper.
+
+```sh
+curl --fail --header 'Content-Type: audio/wav' \
+  --data-binary @sample.wav \
+  http://127.0.0.1:8080/api/transcribe
+```
+
+The transcription route currently uses process-local rate limiting. Deploy
+behind a trusted reverse proxy that sets and sanitizes client IP headers; do
+not treat forwarded IP headers from arbitrary clients as authenticated identity.
