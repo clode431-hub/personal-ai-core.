@@ -1,0 +1,28 @@
+[Unit]
+Description=PERSONAL AI Core application server
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=personal-ai
+Group=personal-ai
+WorkingDirectory=/opt/personal-ai/app
+EnvironmentFile=/etc/personal-ai.env
+Environment=NODE_ENV=production
+Environment=HOST=127.0.0.1
+Environment=PORT=8080
+ExecStart=/usr/bin/node /opt/personal-ai/app/.output/server/index.mjs
+Restart=on-failure
+RestartSec=5
+TimeoutStartSec=180
+TimeoutStopSec=30
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/srv/personal-ai /opt/personal-ai/app/.output
+UMask=0077
+
+[Install]
+WantedBy=multi-user.target
