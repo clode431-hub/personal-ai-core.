@@ -136,3 +136,17 @@ test("safety preflight takes priority over autonomous multi-action planning", ()
   assert.match(turn.text, /Не могу создавать вредоносное ПО/);
   assert.doesNotMatch(turn.text, /План действий/);
 });
+
+test("research and current-information requests use live web retrieval instead of returning only a plan", () => {
+  for (const prompt of [
+    "исследуй актуальное состояние WebGPU",
+    "проверь актуальность документации React",
+    "последние новости о запуске миссии",
+    "сравни по данным два процессора",
+  ]) {
+    const turn = orchestrate(prompt, []);
+    assert.equal(turn.sources[0]?.id, "web");
+    assert.equal(turn.neuralUser, prompt);
+    assert.match(turn.neuralContext ?? "", /веб-исследование/);
+  }
+});
