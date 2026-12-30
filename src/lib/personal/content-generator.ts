@@ -200,7 +200,7 @@ export function generateContent(request: string): GeneratedContent {
     kind: "script",
     title,
     description: "Текстовый сценарий или план.",
-    files: [{ path: "script.md", content: `# ${title}\n\n${request}\n\n## Шаги\n1. Определи цель\n2. Собери материалы\n3. Создай черновик\n4. Улучши\n` }],
-    notes: ["Готово к редактированию"],
+    files: [{ path: "script.md", content: `# ${title}\n\n${request}\n\n## Цель\nОпредели, что должно получиться в итоге.\n\n## Шаги\n1. Собери материалы и ограничения\n2. Создай черновик\n3. Проверь и улучши\n4. Зафиксируй результат\n` }],
+    notes: ["Готово к редактированию", "Можно использовать как основу для кода или контента"],
   };
 }

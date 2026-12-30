@@ -181,9 +181,10 @@ export function buildProduct(request: string): BuiltProduct {
     files,
     readme,
     nextSteps: [
-      "Скачай файлы",
+      "Скачай или скопируй файлы",
       spec.platform === "web" ? "npm install && npm run dev" : "Открой в Xcode / Android Studio / Visual Studio",
       "Подключи свою модель или API",
+      "Настрой стиль и данные под себя",
       "Собери и распространяй",
     ],
   };
