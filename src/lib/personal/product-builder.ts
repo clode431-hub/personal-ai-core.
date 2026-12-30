@@ -49,7 +49,7 @@ export function parseProductRequest(text: string): ProductSpec {
   if (/код|code|программ/.test(text)) features.push("code");
   if (!features.length) features.push("core");
   const tech =
-    platform === "ios" ? ["Swift", "SwiftUI"] :
+    platform === "ios" ? ["Swift", "SwiftUI", "Modern UI"] :
     platform === "android" ? ["Kotlin", "Compose"] :
     platform === "windows" ? ["C#", "WPF"] :
     platform === "game" ? ["Python", "Pygame"] :

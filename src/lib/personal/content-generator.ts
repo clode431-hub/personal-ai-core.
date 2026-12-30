@@ -88,7 +88,7 @@ function musicContent(title: string): GeneratedContent {
   return {
     kind: "music",
     title,
-    description: "Структура трека + простой MIDI-подобный скрипт.",
+    description: "Структура трека с мелодией и секциями (Intro, Main, Bridge, Outro).",
     files: [
       {
         path: "track.py",
