@@ -94,3 +94,30 @@ export function summarizeLearning(store: LearningStore): {
     topTags,
   };
 }
+
+
+export function reflect(store: LearningStore, question: string, answer: string): LearningStore {
+  const score = estimateScore(question, answer);
+  const tags = extractTags(question);
+  return addExample(store, question, answer, score, tags, "reflection");
+}
+
+function estimateScore(question: string, answer: string): number {
+  let score = 0.5;
+  if (answer.length > 50) score += 0.1;
+  if (answer.length > 200) score += 0.1;
+  if (answer.includes("```")) score += 0.1;
+  if (question.length > 10 && answer.length > 10) score += 0.1;
+  if (/ошибка|error|fail/i.test(answer)) score -= 0.2;
+  return Math.max(0, Math.min(1, score));
+}
+
+function extractTags(text: string): string[] {
+  const tags: string[] = [];
+  if (/код|code|программ/i.test(text)) tags.push("code");
+  if (/игра|game/i.test(text)) tags.push("game");
+  if (/сайт|web|html/i.test(text)) tags.push("web");
+  if (/музык|music/i.test(text)) tags.push("music");
+  if (/видео|video/i.test(text)) tags.push("video");
+  return tags;
+}
