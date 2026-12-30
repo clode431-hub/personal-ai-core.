@@ -21,22 +21,6 @@ export type LocalModelStatus = {
   checkedAt: string;
 };
 
-function modelEndpoint(): string {
-  const configured = env("LLAMA_SERVER_URL");
-  if (!configured) {
-    throw new ModelGatewayError("config_error", "Локальная модель не настроена: отсутствует LLAMA_SERVER_URL.");
-  }
-  let base: URL;
-  try {
-    base = new URL(configured);
-  } catch {
-    throw new ModelGatewayError("config_error", "LLAMA_SERVER_URL должен быть корректным абсолютным URL.");
-  }
-  if ((base.protocol !== "http:" && base.protocol !== "https:") || base.username || base.password) {
-    throw new ModelGatewayError("config_error", "LLAMA_SERVER_URL должен использовать HTTP(S) без встроенных учётных данных.");
-  }
-  return new URL("/v1/chat/completions", base).toString();
-}
 
 const requestSchema = z.object({
   question: z.string().trim().min(1).max(12_000),
@@ -65,7 +49,6 @@ export const generateWithLocalModel = createServerFn({ method: "POST" })
   .handler(async ({ data }): Promise<ModelReply> => {
     const runtime = readModelRuntimeConfig(env);
     return withModelRequestLimits(data, runtime.maxRequestBytes, runtime.maxConcurrentRequests, async () => {
-      const endpoint = modelEndpoint();
       const apiKey = env("LLAMA_API_KEY");
     const route = routeTask(data.question);
     const profile = resolveModelProfile(route.role, env);
