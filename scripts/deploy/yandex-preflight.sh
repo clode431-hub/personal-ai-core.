@@ -22,7 +22,7 @@ else
 fi
 
 for bin in git curl ca-certificates; do
-  if command -v "$bin" >/dev/null 2>&1 || [ "$bin" = ca-certificates ] && dpkg-query -W -f=''${Status}'' ca-certificates 2>/dev/null | grep -q 'install ok installed'; then
+  if command -v "$bin" >/dev/null 2>&1 || [ "$bin" = ca-certificates ] && dpkg-query -W -f='\${Status}' ca-certificates 2>/dev/null | grep -q 'install ok installed'; then
     info "$bin: available"
   else
     warn "$bin: missing"
