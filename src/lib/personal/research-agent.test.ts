@@ -26,6 +26,17 @@ test("plans complementary source checks and does not invent pages", () => {
   assert.match(plan.compare, /Противоречия/);
 });
 
+
+test("research plan creates distinct complementary live-search queries", () => {
+  const plan = planResearch("WebGPU в Safari");
+  assert.equal(plan.steps.length, 4);
+  assert.match(plan.steps[0].query, /WebGPU в Safari/);
+  assert.match(plan.steps[1].query, /спецификация документация данные/);
+  assert.match(plan.steps[2].query, /независимый анализ проблемы противоречия/);
+  assert.match(plan.steps[3].query, /дата обновления актуальность/);
+  assert.equal(new Set(plan.steps.map((step) => step.query)).size, 4);
+});
+
 test("normalizes and deduplicates safe web sources", () => {
   const result = prepareResearchSources([
     { title: "Spec", url: "https://example.org/spec#top", snippet: "The architecture defines instruction formats and registers." },
