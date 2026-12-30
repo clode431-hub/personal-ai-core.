@@ -27,7 +27,7 @@ function gameContent(title: string): GeneratedContent {
   return {
     kind: "game",
     title,
-    description: "Простая игра на Python (Pygame) с основным циклом.",
+    description: "Простая игра на Python (Pygame) с очками, объектами и управлением.",
     files: [
       {
         path: "game.py",

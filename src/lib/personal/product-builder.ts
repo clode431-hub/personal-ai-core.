@@ -167,6 +167,7 @@ namespace ${spec.name.replace(/[^A-Za-z0-9]/g, "") || "App"}
 }
 
 export function buildProduct(request: string): BuiltProduct {
+  // Multi-platform product generation: web, iOS, Android, Windows
   const spec = parseProductRequest(request);
   const files =
     spec.platform === "ios" ? iosScaffold(spec) :
