@@ -190,6 +190,7 @@ export function buildProduct(request: string): BuiltProduct {
       "Подключи свою модель или API",
       "Настрой стиль и данные под себя",
       "Собери и распространяй",
+      "Готово к показу",
     ],
   };
 }
