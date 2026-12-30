@@ -89,7 +89,7 @@ class Parser {
 export function calculate(expression: string): number | string {
   if (typeof expression !== "string" || !expression.trim()) return "Пустое выражение";
   if (expression.length > MAX_EXPRESSION_LENGTH) return "Выражение слишком длинное";
-  if (!/^[\d\s.+*/()\-]+$/.test(expression)) return "Недопустимые символы";
+  if (!/^[\d\s.+*/()-]+$/.test(expression)) return "Недопустимые символы";
   try {
     const result = new Parser(expression).parse();
     return Number.isFinite(result) ? result : "Ошибка";

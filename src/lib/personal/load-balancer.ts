@@ -53,7 +53,7 @@ export function selectServer(strategy: LoadBalanceStrategy = "round-robin"): Ser
     case "random":
       return healthy[Math.floor(Math.random() * healthy.length)];
     
-    case "weighted":
+    case "weighted": {
       const totalWeight = healthy.reduce((sum, s) => sum + s.weight, 0);
       let random = Math.random() * totalWeight;
       for (const server of healthy) {
@@ -61,6 +61,7 @@ export function selectServer(strategy: LoadBalanceStrategy = "round-robin"): Ser
         if (random <= 0) return server;
       }
       return healthy[0];
+    }
     
     default:
       return healthy[0];
