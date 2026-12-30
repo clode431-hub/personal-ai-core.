@@ -71,3 +71,46 @@ test("local engine fails closed for invalid requests and malformed responses", a
     globalThis.fetch = originalFetch;
   }
 });
+
+test("local chat inference preserves message roles and specialist sampling settings", async () => {
+  const originalFetch = globalThis.fetch;
+  let requestedUrl = "";
+  let requestedBody: Record<string, unknown> | undefined;
+  globalThis.fetch = async (input, init) => {
+    requestedUrl = String(input);
+    requestedBody = JSON.parse(String(init?.body)) as Record<string, unknown>;
+    return new Response(JSON.stringify({
+      model: "qwen-local",
+      choices: [{ message: { content: "Локальный чат ответил." }, finish_reason: "stop" }],
+      usage: { total_tokens: 31 },
+    }), { status: 200, headers: { "content-type": "application/json" } });
+  };
+  try {
+    const engine = createLocalEngine("http://127.0.0.1:8081");
+    const result = await engine.generateChat({
+      model: "qwen-local",
+      messages: [
+        { role: "system", content: "Системные правила" },
+        { role: "user", content: "Привет" },
+      ],
+      maxTokens: 512,
+      temperature: 0.2,
+      topP: 0.9,
+      frequencyPenalty: 0,
+      presencePenalty: 0,
+      repeatPenalty: 1.05,
+      minP: 0.05,
+      apiKey: "local-secret",
+    });
+    assert.equal(requestedUrl, "http://127.0.0.1:8081/v1/chat/completions");
+    assert.deepEqual(requestedBody?.messages, [
+      { role: "system", content: "Системные правила" },
+      { role: "user", content: "Привет" },
+    ]);
+    assert.equal(requestedBody?.max_tokens, 512);
+    assert.equal(requestedBody?.top_p, 0.9);
+    assert.deepEqual(result, { text: "Локальный чат ответил.", tokensUsed: 31, finishReason: "stop" });
+  } finally {
+    globalThis.fetch = originalFetch;
+  }
+});
