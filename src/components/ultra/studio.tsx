@@ -78,7 +78,7 @@ const TOOLS: { id: Tab; title: string; icon: typeof Cpu; memory?: boolean }[] = 
   { id: "code", title: "Код и разработка", icon: Code2 },
   { id: "files", title: "Работа с файлами", icon: ListChecks },
   { id: "memory", title: "Планы и задачи", icon: LayoutGrid, memory: true },
-  { id: "voice", title: "Другие инструменты", icon: AudioLines },
+  { id: "voice", title: "Голос и создание", icon: AudioLines },
 ];
 
 const STARTERS = [

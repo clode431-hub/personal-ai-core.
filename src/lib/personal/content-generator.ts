@@ -177,7 +177,7 @@ function websiteContent(title: string): GeneratedContent {
 <body>
   <div class="wrap">
     <h1>${title}</h1>
-    <p>Готовый одностраничный сайт. Замени текст и добавь свои данные.</p>
+    <p>Готовый одностраничный сайт. Замени текст, добавь свои данные и залей на хостинг.</p>
     <a class="btn" href="#">Начать</a>
   </div>
 </body>
