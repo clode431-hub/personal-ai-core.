@@ -25,6 +25,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { RichText } from "@/components/ultra/render";
+import { searchQuery } from "@/lib/ultra/web";
 import { RegisterForm } from "@/components/ultra/register-form";
 import {
   adapterFromB64,
@@ -477,12 +478,12 @@ export function Studio() {
         // is configured. Keep the compact on-device core as an automatic
         // fallback; neither path replaces or deletes the other.
         try {
-          if (turn.neuralContext?.startsWith("Пользователь просит найти в интернете:")) {
+          if (turn.neuralContext?.includes("веб-исследование:")) {
             const { searchWeb } = await import("@/lib/personal/web-search");
             const { fetchResearchPage } = await import("@/lib/personal/research-fetch");
             const { formatHits } = await import("@/lib/ultra/web");
             const result = await searchWeb({
-              data: { query: turn.neuralUser, limit: 6 },
+              data: { query: searchQuery(turn.neuralUser) || turn.neuralUser, limit: 6 },
             });
             const pages = await Promise.allSettled(
               result.results.slice(0, 3).map((hit) => fetchResearchPage({ data: { url: hit.url } })),
