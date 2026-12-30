@@ -83,24 +83,45 @@ function webScaffold(spec: ProductSpec): GeneratedFile[] {
 
 type Msg = { role: "user" | "assistant"; text: string };
 
+const API_URL = import.meta.env.VITE_API_URL || "";
+
 export default function App() {
   const [input, setInput] = useState("");
   const [messages, setMessages] = useState<Msg[]>([
     { role: "assistant", text: "Привет. Я ${spec.name}. Чем помочь?" }
   ]);
+  const [loading, setLoading] = useState(false);
 
-  function send() {
+  async function send() {
     const text = input.trim();
-    if (!text) return;
-    setMessages((prev) => [...prev, { role: "user", text }, { role: "assistant", text: "Готов. Что дальше?" }]);
+    if (!text || loading) return;
+    setMessages((prev) => [...prev, { role: "user", text }]);
     setInput("");
+    setLoading(true);
+    try {
+      if (API_URL) {
+        const res = await fetch(API_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: text }),
+        });
+        const data = await res.json();
+        setMessages((prev) => [...prev, { role: "assistant", text: data.reply || data.text || "Ответ получен." }]);
+      } else {
+        setMessages((prev) => [...prev, { role: "assistant", text: "API не настроен. Укажи VITE_API_URL в .env для подключения модели." }]);
+      }
+    } catch (e) {
+      setMessages((prev) => [...prev, { role: "assistant", text: "Ошибка: " + (e instanceof Error ? e.message : "неизвестно") }]);
+    } finally {
+      setLoading(false);
+    }
   }
 
   return (
     <div style={{ minHeight: "100vh", background: "#0e0e0c", color: "#f5f0e8", fontFamily: "system-ui, sans-serif", display: "flex", flexDirection: "column" }}>
       <header style={{ padding: "16px 24px", borderBottom: "1px solid #222" }}>
         <h1 style={{ margin: 0, fontSize: 22 }}>${spec.name}</h1>
-        <p style={{ margin: "4px 0 0", opacity: 0.5, fontSize: 13 }}>MVP • Готов к работе</p>
+        <p style={{ margin: "4px 0 0", opacity: 0.5, fontSize: 13 }}>{API_URL ? "Подключён к API" : "Локальный режим"}</p>
       </header>
       <main style={{ flex: 1, overflow: "auto", padding: 24, maxWidth: 720, margin: "0 auto", width: "100%" }}>
         {messages.map((m, i) => (
@@ -108,11 +129,12 @@ export default function App() {
             <span style={{ display: "inline-block", background: m.role === "user" ? "#7c3aed" : "#1a1a17", padding: "10px 16px", borderRadius: 18, maxWidth: "80%" }}>{m.text}</span>
           </div>
         ))}
+        {loading && <div style={{ opacity: 0.5 }}>Думаю…</div>}
       </main>
       <footer style={{ padding: 16, borderTop: "1px solid #222" }}>
         <div style={{ display: "flex", gap: 8, maxWidth: 720, margin: "0 auto" }}>
-          <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Сообщение…" style={{ flex: 1, background: "#1a1a17", border: "1px solid #333", borderRadius: 24, padding: "12px 18px", color: "inherit", outline: "none" }} />
-          <button onClick={send} style={{ background: "#7c3aed", color: "white", border: "none", borderRadius: 24, padding: "0 22px", cursor: "pointer", fontWeight: 500 }}>Отправить</button>
+          <input value={input} onChange={(e) => setInput(e.target.value)} onKeyDown={(e) => e.key === "Enter" && send()} placeholder="Сообщение…" disabled={loading} style={{ flex: 1, background: "#1a1a17", border: "1px solid #333", borderRadius: 24, padding: "12px 18px", color: "inherit", outline: "none" }} />
+          <button onClick={send} disabled={loading} style={{ background: "#7c3aed", color: "white", border: "none", borderRadius: 24, padding: "0 22px", cursor: "pointer", fontWeight: 500 }}>Отправить</button>
         </div>
       </footer>
     </div>
@@ -122,6 +144,7 @@ export default function App() {
     },
     { path: "src/index.css", content: `* { box-sizing: border-box; }\nbody { margin: 0; }\n` },
     { path: "vite.config.ts", content: `import { defineConfig } from "vite";\nimport react from "@vitejs/plugin-react";\n\nexport default defineConfig({ plugins: [react()] });\n` },
+    { path: ".env.example", content: `# Укажи URL API для подключения модели\nVITE_API_URL=https://your-api.example.com/chat\n` },
     { path: "tsconfig.json", content: `{\n  "compilerOptions": {\n    "target": "ES2022",\n    "module": "ESNext",\n    "jsx": "react-jsx",\n    "strict": true,\n    "moduleResolution": "bundler",\n    "skipLibCheck": true\n  },\n  "include": ["src"]\n}\n` },
   ];
 }
