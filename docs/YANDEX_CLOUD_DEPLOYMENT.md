@@ -140,7 +140,7 @@ test -f .output/server/index.mjs
 
 If the current Nitro version emits a different entrypoint, inspect the build output and update the service command rather than guessing. Run the server bound to loopback behind the HTTPS proxy. Set `HOST=127.0.0.1` and `PORT=8080` where supported by the generated Nitro server.
 
-The build runs the repository migration script when `DATABASE_URL` is set. Back up PostgreSQL before deploying schema changes. The migration script skips when no database URL is set; that is not a production-ready auth setup.
+The build-time environment file must be sourced before the build: `VITE_AUTH_ENABLED` is a client build-time flag and `DATABASE_URL` is read by the migration script during build. The build runs the repository migration script when `DATABASE_URL` is set. Back up PostgreSQL before deploying schema changes. The migration script skips when no database URL is set; that is not a production-ready auth setup.
 
 ## Configure the app-to-model bridge
 
