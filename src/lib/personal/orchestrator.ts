@@ -183,26 +183,14 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
     );
   }
 
+  if (/(схем|schema|таблиц|table|баз данных|database)/i.test(clean) && /(сделай|создай|напиши|сгенерируй|разработай)/i.test(clean)) {
+    const requestedName = clean.replace(/.*?(?:схем\\w*|таблиц\\w*|баз\\w* данных|database schema)\\s*/i, "").trim();
+    const file = generateSchema(requestedName || "items");
+    const summary = `Схема базы данных создана:\\n\\n• ${file.path}`;
+    return finish(summary, "инструмент", mode, plan, [{ kind: "tool", id: "schema-generator", text: file.path }], null, undefined, learningStore);
+  }
+
   if (/(игра|музык|видео|ролик|сценарий|трек)/i.test(clean) && /(сделай|создай|напиши|сгенерируй)/i.test(clean)) {
-    if (/вспомни|найди в памяти|search memory|что ты знаешь о/i.test(clean)) {
-      const results = searchMemory(clean);
-      const summary = results.length
-        ? `Нашёл в памяти:\n\n${results.map(r => "• " + r.text.slice(0, 100)).join("\n")}`
-        : "В памяти ничего не нашёл по этому запросу.";
-      return finish(summary, "инструмент", mode, plan, [], null, undefined, learningStore);
-    }
-
-    if (/запомни|remember/i.test(clean)) {
-      const item = remember(clean);
-      return finish("Запомнил.", "инструмент", mode, plan, [], null, undefined, learningStore);
-    }
-
-    if (/схем|schema|таблиц|table|баз/i.test(clean)) {
-      const file = generateSchema(clean.slice(0, 30));
-      const summary = `Схема базы данных создана:\n\n• ${file.path}`;
-      return finish(summary, "инструмент", mode, plan, [{ kind: "tool", id: "schema-generator", text: file.path }], null, undefined, learningStore);
-    }
-
     if (/api|эндпоинт|endpoint|роут|route/i.test(clean)) {
       const file = generateApiEndpoint(clean.slice(0, 30));
       const summary = `API-эндпоинт создан:\n\n• ${file.path}`;
