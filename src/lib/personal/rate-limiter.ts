@@ -27,6 +27,18 @@ export function checkRateLimit(key: string): { allowed: boolean; remaining: numb
   return { allowed: entry.count <= MAX_REQUESTS, remaining };
 }
 
+export function cleanupExpired(): number {
+  const now = Date.now();
+  let cleaned = 0;
+  for (const [key, entry] of limits) {
+    if (now > entry.resetAt) {
+      limits.delete(key);
+      cleaned++;
+    }
+  }
+  return cleaned;
+}
+
 export function resetRateLimit(key: string): void {
   limits.delete(key);
 }
