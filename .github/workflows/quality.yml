@@ -35,7 +35,7 @@ jobs:
       - name: Training script unit tests
         run: python3 -m unittest discover -s scripts/training -p 'test_*.py' -v
       - name: Shell syntax
-        run: sh -n scripts/models/run-llama-server.sh && sh -n scripts/models/download-qwen3-1.7b.sh && sh -n scripts/train.sh && bash -n scripts/sandbox/run-in-docker.sh && bash -n scripts/ccn/package-release.sh && bash -n scripts/install-voice.sh
+        run: sh -n scripts/models/run-llama-server.sh && sh -n scripts/models/download-qwen3-1.7b.sh && sh -n scripts/train.sh && bash -n scripts/sandbox/run-in-docker.sh && bash -n scripts/ccn/package-release.sh && bash -n scripts/install-voice.sh && bash -n scripts/install-whisper.sh
       - name: Build isolated engineering sandbox
         run: docker build --pull -t personal-ai-toolchain:ci -f docker/sandbox/Dockerfile .
       - name: Smoke-test isolated engineering sandbox
