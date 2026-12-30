@@ -38,7 +38,7 @@ BASE_URL = "${baseUrl}"
 ${endpoints.map(e => `
 def ${e.path.replace(/[/{}]/g, "_").replace(/^_/, "")}(data=None):
     """${e.description}"""
-    res = requests.${e.method.lower()}(f"{BASE_URL}${e.path}", json=data)
+    res = requests.${e.method.toLowerCase()}(f"{BASE_URL}${e.path}", json=data)
     return res.json()
 `).join("")}
 `;
