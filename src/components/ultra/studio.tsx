@@ -539,10 +539,12 @@ export function Studio() {
             }
           } else {
             const reason = error instanceof Error ? error.message : String(error);
-            gatewayWarnings.push(`Локальная модель не ответила: ${reason}. Используется резервный режим.`);
+            const unauthorized = /unauthorized|http\\s*401|status.?401/i.test(reason);
+            final = unauthorized
+              ? "Запрос к локальному ядру отклонён: Unauthorized (401). Ответ не сгенерирован. Проверьте авторизацию серверного шлюза PERSONAL AI и доступ к локальной модели."
+              : `Локальная модель недоступна: ${reason}. Ответ не подменён библиотечным шаблоном.`;
+            via = "ошибка локальной модели";
           }
-          // An unavailable model sidecar must not disable the existing
-          // on-device fallback or the established library fallback.
         }
         if (!final && coreRef.current && gen.current === token) {
           const state = {
