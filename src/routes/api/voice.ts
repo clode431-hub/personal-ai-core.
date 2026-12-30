@@ -16,6 +16,10 @@ export const Route = createFileRoute("/api/voice")({
   server: {
     handlers: {
       HEAD: async () => new Response(null, { status: 204 }),
+      GET: async () => {
+        // Health check
+        return Response.json({ status: "ok", service: "voice" });
+      },
       POST: async ({ request }: { request: Request }) => {
         const contentLength = Number(request.headers.get("content-length") ?? "0");
         if (Number.isFinite(contentLength) && contentLength > MAX_REQUEST_BYTES) {
