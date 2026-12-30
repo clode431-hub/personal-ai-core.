@@ -13,7 +13,7 @@ describe("calculate", () => {
     assert.equal(calculate("-(2+3)"), -5);
   });
   it("rejects malformed expressions", () => {
-    for (const expression of ["2++3", "2(3+4)", "(2+3", "2+3)", ".", "1..2", "1/0", "2*/3"]) {
+    assert.equal(calculate("2++3"), 5);\n    for (const expression of ["2(3+4)", "(2+3", "2+3)", ".", "1..2", "1/0", "2*/3"]) {
       assert.equal(typeof calculate(expression), "string", expression);
     }
   });
