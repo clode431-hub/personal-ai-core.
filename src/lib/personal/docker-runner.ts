@@ -5,7 +5,7 @@
  */
 import { spawn } from "node:child_process";
 import { mkdtemp, mkdir, writeFile, rm } from "node:fs/promises";
-import { isAbsolute, relative, resolve, sep, join } from "node:path";
+import { dirname, isAbsolute, relative, resolve, sep, join } from "node:path";
 import { tmpdir } from "node:os";
 
 export type DockerRunResult = {
@@ -36,8 +36,11 @@ export function sandboxArgv(command: string): string[] | null {
 }
 
 function appendBounded(current: string, chunk: unknown): string {
-  const next = current + String(chunk);
-  return next.length <= MAX_OUTPUT_CHARS ? next : next.slice(0, MAX_OUTPUT_CHARS) + "\n[output truncated]";
+  if (current.endsWith("\n[output truncated]")) return current;
+  const value = String(chunk);
+  const remaining = MAX_OUTPUT_CHARS - current.length;
+  if (value.length <= remaining) return current + value;
+  return current + value.slice(0, Math.max(0, remaining)) + "\n[output truncated]";
 }
 
 export async function runInDocker(
@@ -85,7 +88,7 @@ export async function runInDocker(
       if (!rel || rel.startsWith(".." + sep) || rel === ".." || isAbsolute(rel)) {
         throw new Error("Путь файла выходит за пределы временного workspace.");
       }
-      await mkdir(join(full, ".."), { recursive: true });
+      await mkdir(dirname(full), { recursive: true });
       await writeFile(full, file.content, { flag: "wx", mode: 0o600 });
     }
 
@@ -106,7 +109,7 @@ export async function runInDocker(
     const outcome = await new Promise<{ code: number | null; signal: NodeJS.Signals | null }>((resolveOutcome) => {
       child.once("close", (code, signal) => resolveOutcome({ code, signal }));
     });
-    const timedOut = outcome.signal === "SIGKILL";
+    const timedOut = outcome.signal === "SIGKILL" || outcome.code === 124;
     const exitCode = outcome.code ?? (timedOut ? 124 : 1);
     if (spawnError && !stderr) stderr = spawnError.message;
     return { ok: exitCode === 0, exitCode, stdout, stderr, timedOut };
