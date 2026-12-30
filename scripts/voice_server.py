@@ -1,16 +1,20 @@
-"""Local neural voice. One process, one model, wav bytes on stdout."""
+"""Local neural voice. One process, one model, WAV bytes on stdout."""
 import io
 import json
+import os
 import sys
 import wave
+from pathlib import Path
 
-from piper import PiperVoice
-from piper.config import SynthesisConfig
+from piper_tts import PiperVoice, SynthesisConfig
 
-import os
-VOICE = os.environ.get("PIPER_VOICE", "/workspace/voices/ru_RU-irina-medium.onnx")
+ROOT = Path(__file__).resolve().parents[1]
+VOICE = Path(os.environ.get(
+    "PIPER_VOICE",
+    str(ROOT / "voices" / "ru_RU-irina-medium.onnx"),
+)).expanduser()
 
-# Prosody only. Irina has one speaker, so mood is pace, steadiness and level.
+# Prosody only. Irina has one speaker, so mood changes pace and expression.
 MOODS = {
     "calm": SynthesisConfig(length_scale=1.05, noise_scale=0.32, noise_w_scale=0.4, volume=0.82, sentence_silence=0.2),
     "warm": SynthesisConfig(length_scale=1.16, noise_scale=0.58, noise_w_scale=0.66, volume=0.8, sentence_silence=0.28),
@@ -21,7 +25,12 @@ MOODS = {
 
 
 def main() -> None:
-    voice = PiperVoice.load(VOICE)
+    if not VOICE.is_file():
+        raise FileNotFoundError(f"Piper voice model not found: {VOICE}")
+    if not Path(f"{VOICE}.json").is_file():
+        raise FileNotFoundError(f"Piper voice config not found: {VOICE}.json")
+
+    voice = PiperVoice.load(str(VOICE))
     sys.stdout.buffer.write(b"READY\n")
     sys.stdout.buffer.flush()
     for line in sys.stdin:
