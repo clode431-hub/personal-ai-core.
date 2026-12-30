@@ -23,6 +23,7 @@ import { generateContent } from "./content-generator.ts";
 import { generateProjectStructure } from "./project-structure.ts";
 import { generateApiEndpoint } from "./api-generator.ts";
 import { generateSchema } from "./schema-generator.ts";
+import { remember, searchMemory } from "./memory-search.ts";
 import { detectLanguage, replyGuidance } from "./languages.ts";
 
 export type Source = {
@@ -183,6 +184,19 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
   }
 
   if (/(игра|музык|видео|ролик|сценарий|трек)/i.test(clean) && /(сделай|создай|напиши|сгенерируй)/i.test(clean)) {
+    if (/вспомни|найди в памяти|search memory|что ты знаешь о/i.test(clean)) {
+      const results = searchMemory(clean);
+      const summary = results.length
+        ? `Нашёл в памяти:\n\n${results.map(r => "• " + r.text.slice(0, 100)).join("\n")}`
+        : "В памяти ничего не нашёл по этому запросу.";
+      return finish(summary, "инструмент", mode, plan, [], null, undefined, learningStore);
+    }
+
+    if (/запомни|remember/i.test(clean)) {
+      const item = remember(clean);
+      return finish("Запомнил.", "инструмент", mode, plan, [], null, undefined, learningStore);
+    }
+
     if (/схем|schema|таблиц|table|баз/i.test(clean)) {
       const file = generateSchema(clean.slice(0, 30));
       const summary = `Схема базы данных создана:\n\n• ${file.path}`;
