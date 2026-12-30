@@ -27,7 +27,7 @@ export function getWhisperConfig(): WhisperConfig {
   const rawThreads = Number(process.env.WHISPER_THREADS ?? "4");
   const rawTimeout = Number(process.env.WHISPER_TIMEOUT_MS ?? "120000");
   return {
-    binaryPath: process.env.WHISPER_CPP_BIN?.trim() || "whisper-cli",
+    binaryPath: process.env.WHISPER_CPP_BIN?.trim() || path.join(process.cwd(), ".local", "bin", process.platform === "win32" ? "whisper-cli.exe" : "whisper-cli"),
     modelPath: process.env.WHISPER_MODEL?.trim() || "models/ggml-base.bin",
     language: process.env.WHISPER_LANG?.trim() || "ru",
     threads: Number.isInteger(rawThreads) ? Math.min(16, Math.max(1, rawThreads)) : 4,
