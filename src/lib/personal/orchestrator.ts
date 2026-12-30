@@ -20,6 +20,7 @@ import { safetyBlockRequest } from "./safety-block.ts";
 import { addExample, createEmptyStore, type LearningStore } from "./self-learning.ts";
 import { buildProduct, parseProductRequest } from "./product-builder.ts";
 import { generateContent } from "./content-generator.ts";
+import { generateProjectStructure } from "./project-structure.ts";
 import { detectLanguage, replyGuidance } from "./languages.ts";
 
 export type Source = {
@@ -180,6 +181,12 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
   }
 
   if (/(игра|музык|видео|ролик|сценарий|трек)/i.test(clean) && /(сделай|создай|напиши|сгенерируй)/i.test(clean)) {
+    if (/структур|structure|каркас|scaffold/i.test(clean) && /проект|project/i.test(clean)) {
+      const files = generateProjectStructure(clean.slice(0, 30));
+      const summary = `Структура проекта:\n\n${files.map(f => "• " + f.path).join("\n")}`;
+      return finish(summary, "инструмент", mode, plan, files.map(f => ({ kind: "tool", id: "project-structure", text: f.path })), null, undefined, learningStore);
+    }
+
     const content = generateContent(clean);
     const summary = [
       `Контент: ${content.title} (${content.kind})`,
