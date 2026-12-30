@@ -104,11 +104,37 @@ function androidScaffold(spec: ProductSpec): GeneratedFile[] {
   ];
 }
 
+function windowsScaffold(spec: ProductSpec): GeneratedFile[] {
+  return [
+    {
+      path: "Program.cs",
+      content: `using System;
+using System.Windows.Forms;
+
+namespace ${spec.name.replace(/[^A-Za-z0-9]/g, "") || "App"}
+{
+    static class Program
+    {
+        [STAThread]
+        static void Main()
+        {
+            Application.EnableVisualStyles();
+            Application.SetCompatibleTextRenderingDefault(false);
+            MessageBox.Show("${spec.name}", "Personal AI Product");
+        }
+    }
+}
+`,
+    },
+  ];
+}
+
 export function buildProduct(request: string): BuiltProduct {
   const spec = parseProductRequest(request);
   const files =
     spec.platform === "ios" ? iosScaffold(spec) :
     spec.platform === "android" ? androidScaffold(spec) :
+    spec.platform === "windows" ? windowsScaffold(spec) :
     webScaffold(spec);
 
   const readme = `# ${spec.name}\n\n${spec.description}\n\nПлатформа: ${spec.platform}\nТехнологии: ${spec.tech.join(", ")}\n\n## Запуск\n\n${spec.platform === "web" ? "npm install && npm run dev" : "Открой в соответствующей IDE и собери проект."}\n`;
