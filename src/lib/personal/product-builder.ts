@@ -160,7 +160,7 @@ namespace ${spec.name.replace(/[^A-Za-z0-9]/g, "") || "App"}
         {
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            MessageBox.Show("${spec.name}\n\nГотовый каркас. Добавь свою логику.", "Personal AI Product");
+            MessageBox.Show("${spec.name}\n\nГотовый каркас MVP. Добавь свою логику.", "Personal AI Product");
         }
     }
 }

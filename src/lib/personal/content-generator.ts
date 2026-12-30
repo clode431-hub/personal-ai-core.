@@ -156,7 +156,7 @@ function websiteContent(title: string): GeneratedContent {
   return {
     kind: "website",
     title,
-    description: "Простой одностраничный сайт.",
+    description: "Готовый одностраничный сайт с современным дизайном. Открой и используй.",
     files: [
       {
         path: "index.html",
