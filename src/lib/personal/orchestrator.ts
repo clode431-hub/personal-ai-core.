@@ -119,6 +119,22 @@ export function orchestrate(question: string, memory: Memory[], now?: Date, lear
     return finish("Я слушаю.", "инструмент", mode, plan, [], null, undefined, learningStore);
   }
 
+  if (/что ты умеешь|возможности|capabilities|что можешь/i.test(clean)) {
+    const summary = `Я — Personal AI MVP. Могу:
+
+• Создать полный web-продукт (Vite + React)
+• Сделать iOS-приложение (SwiftUI)
+• Собрать Android-приложение (Kotlin Compose)
+• Создать Windows-приложение (C#)
+• Написать игру (Pygame)
+• Сгенерировать трек или сценарий видео
+• Создать одностраничный сайт
+• Отвечать на вопросы и писать код
+
+Скажи, что нужно — сделаю.`;
+    return finish(summary, "инструмент", mode, plan, [], null, undefined, learningStore);
+  }
+
   const lang = detectLanguage(clean);
   const langHint = replyGuidance(lang);
 
