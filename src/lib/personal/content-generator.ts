@@ -151,12 +151,51 @@ function videoContent(title: string): GeneratedContent {
   };
 }
 
+
+function websiteContent(title: string): GeneratedContent {
+  return {
+    kind: "website",
+    title,
+    description: "Простой одностраничный сайт.",
+    files: [
+      {
+        path: "index.html",
+        content: `<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>${title}</title>
+  <style>
+    body { margin: 0; font-family: system-ui, sans-serif; background: #0e0e0c; color: #f5f0e8; }
+    .wrap { max-width: 720px; margin: 0 auto; padding: 64px 24px; }
+    h1 { font-size: 48px; margin: 0 0 16px; }
+    p { opacity: 0.75; line-height: 1.6; }
+    .btn { display: inline-block; margin-top: 24px; background: #7c3aed; color: white; padding: 12px 24px; border-radius: 999px; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>${title}</h1>
+    <p>Готовый одностраничный сайт. Замени текст и добавь свои данные.</p>
+    <a class="btn" href="#">Начать</a>
+  </div>
+</body>
+</html>
+`,
+      },
+    ],
+    notes: ["Открой index.html в браузере", "Можно залить на любой хостинг"],
+  };
+}
+
 export function generateContent(request: string): GeneratedContent {
   const kind = detectKind(request);
   const title = request.slice(0, 60).replace(/[?!.]/g, "").trim() || "Контент";
   if (kind === "game") return gameContent(title);
   if (kind === "music") return musicContent(title);
   if (kind === "video") return videoContent(title);
+  if (kind === "website") return websiteContent(title);
   return {
     kind: "script",
     title,
