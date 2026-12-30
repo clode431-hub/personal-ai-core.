@@ -1,6 +1,7 @@
 /**
- * Speech recognition interface for Personal AI Core.
- * Converts speech to text for voice input.
+ * Optional browser speech recognition adapter.
+ * This adapter is browser-provided and may use a vendor service; it is not
+ * the offline Whisper path used by the local transcription endpoint.
  */
 
 export type SpeechRecognitionResult = {
@@ -15,6 +16,16 @@ export type SpeechRecognitionEngine = {
   recognize: (audioData: ArrayBuffer) => Promise<SpeechRecognitionResult>;
 };
 
+type BrowserSpeechAlternative = { transcript: string; confidence: number };
+type BrowserSpeechResult = ArrayLike<BrowserSpeechAlternative>;
+type BrowserSpeechEvent = { results: ArrayLike<BrowserSpeechResult> };
+type BrowserSpeechRecognition = {
+  lang: string;
+  onresult: ((event: BrowserSpeechEvent) => void) | null;
+  onerror: (() => void) | null;
+  start: () => void;
+};
+
 export function createWebSpeechEngine(): SpeechRecognitionEngine {
   return {
     name: "web-speech",
@@ -27,13 +38,21 @@ export function createWebSpeechEngine(): SpeechRecognitionEngine {
           reject(new Error("Speech recognition not available"));
           return;
         }
-        const recognition = new (window as unknown as { webkitSpeechRecognition: new () => SpeechRecognition }).webkitSpeechRecognition();
+        const Constructor = (window as unknown as {
+          webkitSpeechRecognition: new () => BrowserSpeechRecognition;
+        }).webkitSpeechRecognition;
+        const recognition = new Constructor();
         recognition.lang = "ru-RU";
-        recognition.onresult = (event: SpeechRecognitionEvent) => {
+        recognition.onresult = (event) => {
           const result = event.results[0];
+          const alternative = result?.[0];
+          if (!alternative) {
+            reject(new Error("Speech recognition returned no result"));
+            return;
+          }
           resolve({
-            text: result[0].transcript,
-            confidence: result[0].confidence,
+            text: alternative.transcript,
+            confidence: alternative.confidence,
             language: "ru",
           });
         };
