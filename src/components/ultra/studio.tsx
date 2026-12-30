@@ -1248,7 +1248,7 @@ export function Studio() {
                 <span className="h-8 w-8 rounded-full bg-gold" />
               </div>
               <h2 className="mt-6 text-3xl font-semibold">
-                {listening ? "Слушаю" : speaking || busy ? "Говорю" : live ? "Диалог" : MOODS.find((m) => m.id === mood)?.label}
+                {listening ? "Слушаю" : speaking || busy ? "Говорю" : live ? "Диалог" : "Готов"}
               </h2>
               <p className="mt-3 max-w-sm leading-relaxed text-mist">
                 Нажми «Диалог» один раз. Говори — я отвечу и снова слушаю, пока не нажмёшь «Стоп».
@@ -1282,18 +1282,7 @@ export function Studio() {
                   {listening ? "Слышу…" : "Микрофон"}
                 </button>
               </div>
-              <div className="mt-4 flex flex-wrap justify-center gap-2">
-                {MOODS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setMood(item.id)}
-                    className={`h-9 rounded-full px-3 text-sm ${mood === item.id ? "bg-gold font-medium text-ink" : "border border-ivory/10 text-ivory"}`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+              <p className="mt-4 text-center text-xs text-mist">Голос ровный и уверенный. Тон подбирается автоматически.</p>
             </section>
           ) : null}
 
