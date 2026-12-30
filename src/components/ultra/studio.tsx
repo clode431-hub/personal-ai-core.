@@ -25,6 +25,7 @@ import {
   Trash2,
 } from "lucide-react";
 import { RichText } from "@/components/ultra/render";
+import { RegisterForm } from "@/components/ultra/register-form";
 import {
   adapterFromB64,
   adapterToB64,
@@ -82,8 +83,10 @@ const TOOLS: { id: Tab; title: string; icon: typeof Cpu; memory?: boolean }[] = 
 
 const STARTERS = [
   "Кто ты",
-  "Переверни строку на JS",
-  "Калькулятор одной страницей",
+  "Создай полный web-продукт",
+  "Сделай iOS-приложение",
+  "Напиши простую игру",
+  "Сгенерируй сценарий видео",
   "Как тебя учить",
 ];
 
@@ -1586,6 +1589,9 @@ function Intro({ onDone }: { onDone: (profile: Profile) => void }) {
       >
         Продолжить без аккаунта
       </button>
+      <div className="mt-5">
+        <RegisterForm onDone={onDone} />
+      </div>
       {note ? <p role="alert" className="mt-3 text-center text-sm text-gold">{note}</p> : null}
       <div className="mt-5 rounded-2xl border border-ivory/10 bg-panel p-4">
         <p className="text-sm font-medium">Код на почту</p>
